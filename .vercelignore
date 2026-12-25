@@ -1,0 +1,12 @@
+# Files the Vercel CLI must not upload when deploying from this folder.
+# (When this file exists the CLI no longer reads .gitignore, so everything is listed here.)
+.git
+.data
+.env*
+!.env.example
+.next
+node_modules
+.impeccable
+tsconfig.tsbuildinfo
+next-env.d.ts
+*.log
