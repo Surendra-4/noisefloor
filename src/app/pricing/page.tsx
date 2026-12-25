@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { planLimits } from '@/config/monitoring';
 import { site } from '@/config/site';
+import { pageMetadata } from '@/app/_lib/seo';
 import { LinkButton } from '@/components/Button';
 import { DataTable } from '@/components/DataTable';
 import { ArrowRightIcon } from '@/components/icons';
@@ -16,13 +16,15 @@ import { formatDay } from '@/components/format';
 import { PLAN_ROWS } from '@/content/pricing';
 import styles from './pricing.module.css';
 
-const DESCRIPTION = `${site.name} is free during its beta: the public results and data API cost nothing, and private monitors run on your own provider API key with up to ${planLimits.monitors} monitors of ${planLimits.promptsPerMonitor} prompts each. Paid plans are not decided.`;
+const DESCRIPTION = `${site.name} is free during its beta. Public results and the data API cost nothing; private monitors run on your own provider API key. Paid plans are not decided.`;
 
-export const metadata: Metadata = {
-  title: 'Pricing',
+export const metadata: Metadata = pageMetadata({
+  title: `${site.name} pricing: free in beta, on your own API key`,
+  absolute: true,
   description: DESCRIPTION,
-  alternates: { canonical: '/pricing', types: { 'text/markdown': '/pricing.md' } },
-};
+  path: '/pricing',
+  types: { 'text/markdown': '/pricing.md' },
+});
 
 export default function PricingPage() {
   const cost = monitorCostExample();

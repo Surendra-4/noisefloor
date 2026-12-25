@@ -8,15 +8,17 @@ import { ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { PAGE_DATES } from '@/content/dates';
 import { slackBody, webhookBody } from '@/server/alerts/deliver';
 import { alertFor, type ChangeDetail } from '@/server/monitors/alerts';
+import { pageMetadata } from '../../_lib/seo';
 import { DocsPager, DocsRail, docsSubCrumbs } from '../_nav';
 
 const DESCRIPTION = `When a ${site.name} monitor sends an alert, what the alert contains, and the exact JSON a webhook receives, plus Slack and email delivery.`;
 
-export const metadata: Metadata = {
-  title: 'Docs: alerts and webhooks',
+export const metadata: Metadata = pageMetadata({
+  title: 'Alerts and webhook payload for private monitors',
   description: DESCRIPTION,
-  alternates: { canonical: '/docs/alerts' },
-};
+  path: '/docs/alerts',
+  image: '/docs/opengraph-image',
+});
 
 const TOC: TocEntry[] = [
   { id: 'when-alerts-are-sent', label: 'When alerts are sent' },

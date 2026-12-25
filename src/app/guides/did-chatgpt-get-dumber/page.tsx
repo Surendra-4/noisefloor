@@ -4,27 +4,25 @@ import { Suspense } from 'react';
 import { site } from '@/config/site';
 import { formatDay } from '@/components/format';
 import { articleLd, breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
-import { ProseTable, ReadPage, type TocEntry } from '@/components/read/ReadPage';
+import { ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { Rich } from '@/components/read/Rich';
 import { References, Src } from '@/components/read/Sources';
 import { coverageSentence, publicCoverage } from '@/content/coverage';
 import { PAGE_DATES } from '@/content/dates';
 import { fmt, suiteNumbers, times } from '@/content/numbers';
+import { EXAMPLES, P, pts } from '@/content/sample-size';
 import { loadSiteSummary } from '@/app/_lib/data';
+import { pageMetadata } from '@/app/_lib/seo';
+import { SampleSizeTable } from '../llm-eval-sample-size/SampleSizeTable';
 
 const PATH = '/guides/did-chatgpt-get-dumber';
-const TITLE = 'Did ChatGPT get dumber? How to tell a real model change from noise';
+const TITLE = 'Did ChatGPT get dumber? How to tell a real change from noise';
 const DESCRIPTION =
-  'Why the “did the model get worse?” argument keeps coming back, what model makers have actually confirmed, and how to check for yourself with fixed prompts, repeated runs and a little arithmetic.';
+  'Why “did the model get worse?” keeps coming back, which incidents model makers confirmed, and how to check for yourself with fixed prompts and repeated runs.';
 const dates = PAGE_DATES.guideChatgpt;
 const crumbs = [{ href: '/guides', label: 'Guides' }];
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: PATH },
-  openGraph: { type: 'article', title: TITLE, description: DESCRIPTION, url: PATH },
-};
+export const metadata: Metadata = pageMetadata({ title: TITLE, absolute: true, description: DESCRIPTION, path: PATH, type: 'article' });
 
 const TOC: TocEntry[] = [
   { id: 'short-answer', label: 'The short answer' },
@@ -44,33 +42,36 @@ const TOC: TocEntry[] = [
   { id: 'sources', label: 'Sources' },
 ];
 
-/** The worked example: pass rate 80%, comparing a "before" and an "after" sample of equal size. */
-const P = 0.8;
-const Z95 = 1.959964;
-const Z80 = 0.841621;
-const EXAMPLES = [
-  { label: '50 prompts, 1 answer each', n: 50 },
-  { label: '50 prompts, 5 answers each', n: 250 },
-  { label: '50 prompts, 5 answers each, 4 runs', n: 1000 },
-].map((e) => {
-  const se = Math.sqrt((2 * P * (1 - P)) / e.n);
-  return { ...e, se, margin: Z95 * se, detectable: (Z95 + Z80) * se };
-});
-const pts = (x: number) => `${fmt(x * 100, 1)} points`;
-
 /** Whether real results exist yet, and since when: read from the cached site summary the home page uses. */
 async function Coverage() {
   const summary = await loadSiteSummary();
   return <Rich text={coverageSentence(publicCoverage(summary))} />;
 }
 
+/**
+ * Two live model pages as examples, from the same cached summary: the first tracked model with a reading,
+ * and the first after it from another maker. Nothing is shown until two such models exist.
+ */
+async function ModelExamples() {
+  const { models } = await loadSiteSummary();
+  const scored = models.filter((m) => m.active && !m.simulated && m.latest.quality !== null);
+  const first = scored[0];
+  const second = first && scored.find((m) => m.vendor !== first.vendor);
+  if (!first || !second) return null;
+  return (
+    <>
+      {' '}
+      Each tracked model has a page with its daily results and their intervals, such as{' '}
+      <Link href={`/models/${first.id}`}>{first.name}</Link> and <Link href={`/models/${second.id}`}>{second.name}</Link>.
+    </>
+  );
+}
+
 export default function GuidePage() {
   const [one, five] = EXAMPLES;
   return (
     <>
-      <JsonLd
-        data={articleLd({ type: 'Article', headline: TITLE, description: DESCRIPTION, path: PATH, published: dates.published, modified: dates.updated })}
-      />
+      <JsonLd data={articleLd({ headline: TITLE, description: DESCRIPTION, path: PATH, published: dates.published, modified: dates.updated })} />
       <JsonLd data={breadcrumbLd(crumbs, { label: 'Did ChatGPT get dumber?', path: PATH })} />
       <ReadPage
         title="Did ChatGPT get dumber?"
@@ -168,55 +169,52 @@ export default function GuidePage() {
           The two most detailed public accounts of a model &ldquo;getting worse&rdquo; both trace the problem to the
           machinery around the model rather than to a new model.
         </p>
-        <ul>
-          <li>
-            <strong>Claude, August to September 2025.</strong> Anthropic&rsquo;s{' '}
-            <Src id="anthropicSep2025">postmortem</Src> describes three overlapping infrastructure bugs. From 5 August,
-            some Claude Sonnet 4 requests were sent to servers configured for a longer context window; a load-balancing
-            change on 29 August made it worse, and at the worst hour on 31 August 16% of Sonnet 4 requests were affected.
-            From 25 August a server misconfiguration produced stray tokens, such as Thai or Chinese characters in English
-            answers. A change to token selection the same day triggered a latent compiler bug. Fixes rolled out through
-            September. Anthropic wrote:{' '}
-            <Src id="anthropicSep2025">
-              &ldquo;We never reduce model quality due to demand, time of day, or server load.&rdquo;
-            </Src>{' '}
-            It also said its own evaluations missed the problem, partly because{' '}
-            <Src id="anthropicSep2025">&ldquo;we relied too heavily on noisy evaluations.&rdquo;</Src>
-          </li>
-          <li>
-            <strong>Claude Code, March to April 2026.</strong> Anthropic traced user reports to{' '}
-            <Src id="anthropicApr2026">three changes</Src> in Claude Code, the Claude Agent SDK and Claude Cowork: the
-            default reasoning effort was lowered from high to medium on 4 March and restored on 7 April; a caching change
-            shipped on 26 March cleared the model&rsquo;s earlier reasoning on every turn until it was fixed on 10 April;
-            and a system-prompt instruction to cut verbosity, added on 16 April, was reverted on 20 April after one
-            evaluation showed a 3% drop. The post states:{' '}
-            <Src id="anthropicApr2026">&ldquo;The API was not impacted.&rdquo;</Src>
-          </li>
-          <li>
-            <strong>GPT-4o in ChatGPT, April 2025.</strong> OpenAI rolled back an update to GPT-4o in ChatGPT that it said
-            made the model{' '}
-            <Src id="openaiSycophancy">&ldquo;overly flattering or agreeable&rdquo;</Src>. In a{' '}
-            <Src id="openaiSycophancy2">follow-up</Src> it said its offline evaluations{' '}
-            &ldquo;weren&rsquo;t broad or deep enough to catch sycophantic behavior&rdquo;. This was a deliberate model
-            update in the ChatGPT app.
-          </li>
-          <li>
-            <strong>GPT-4 Turbo &ldquo;laziness&rdquo;, January 2024.</strong> OpenAI released a new GPT-4 Turbo preview
-            model{' '}
-            <Src id="openaiJan2024">
-              &ldquo;intended to reduce cases of &lsquo;laziness&rsquo; where the model doesn&rsquo;t complete a
-              task&rdquo;
-            </Src>
-            , and introduced an alias that always points to the latest preview model.
-          </li>
-          <li>
-            <strong>Gemini 2.5 Pro, May 2025.</strong> When Google released a new preview, it announced:{' '}
-            <Src id="googleMay2025">
-              &ldquo;The previous iteration (03-25) now points to the most recent version (05-06)&rdquo;
-            </Src>
-            . Developers calling the dated id received a different model.
-          </li>
-        </ul>
+        {/* One heading per incident, so each can be linked to (#claude-2025) and read on its own. */}
+        <h4 id="claude-2025">Claude, August to September 2025</h4>
+        <p>
+          Anthropic&rsquo;s <Src id="anthropicSep2025">postmortem</Src> describes three overlapping infrastructure bugs.
+          From 5 August, some Claude Sonnet 4 requests were sent to servers configured for a longer context window; a
+          load-balancing change on 29 August made it worse, and at the worst hour on 31 August 16% of Sonnet 4 requests
+          were affected. From 25 August a server misconfiguration produced stray tokens, such as Thai or Chinese characters
+          in English answers. A change to token selection the same day triggered a latent compiler bug. Fixes rolled out
+          through September. Anthropic wrote:{' '}
+          <Src id="anthropicSep2025">
+            &ldquo;We never reduce model quality due to demand, time of day, or server load.&rdquo;
+          </Src>{' '}
+          It also said its own evaluations missed the problem, partly because{' '}
+          <Src id="anthropicSep2025">&ldquo;we relied too heavily on noisy evaluations.&rdquo;</Src>
+        </p>
+        <h4 id="claude-code-2026">Claude Code, March to April 2026</h4>
+        <p>
+          Anthropic traced user reports to <Src id="anthropicApr2026">three changes</Src> in Claude Code, the Claude Agent
+          SDK and Claude Cowork: the default reasoning effort was lowered from high to medium on 4 March and restored on 7
+          April; a caching change shipped on 26 March cleared the model&rsquo;s earlier reasoning on every turn until it was
+          fixed on 10 April; and a system-prompt instruction to cut verbosity, added on 16 April, was reverted on 20 April
+          after one evaluation showed a 3% drop. The post states:{' '}
+          <Src id="anthropicApr2026">&ldquo;The API was not impacted.&rdquo;</Src>
+        </p>
+        <h4 id="gpt-4o-2025">GPT-4o in ChatGPT, April 2025</h4>
+        <p>
+          OpenAI rolled back an update to GPT-4o in ChatGPT that it said made the model{' '}
+          <Src id="openaiSycophancy">&ldquo;overly flattering or agreeable&rdquo;</Src>. In a{' '}
+          <Src id="openaiSycophancy2">follow-up</Src> it said its offline evaluations{' '}
+          &ldquo;weren&rsquo;t broad or deep enough to catch sycophantic behavior&rdquo;. This was a deliberate model update
+          in the ChatGPT app.
+        </p>
+        <h4 id="gpt-4-turbo-2024">GPT-4 Turbo &ldquo;laziness&rdquo;, January 2024</h4>
+        <p>
+          OpenAI released a new GPT-4 Turbo preview model{' '}
+          <Src id="openaiJan2024">
+            &ldquo;intended to reduce cases of &lsquo;laziness&rsquo; where the model doesn&rsquo;t complete a task&rdquo;
+          </Src>
+          , and introduced an alias that always points to the latest preview model.
+        </p>
+        <h4 id="gemini-2-5-pro-2025">Gemini 2.5 Pro, May 2025</h4>
+        <p>
+          When Google released a new preview, it announced:{' '}
+          <Src id="googleMay2025">&ldquo;The previous iteration (03-25) now points to the most recent version (05-06)&rdquo;</Src>
+          . Developers calling the dated id received a different model.
+        </p>
 
         <h3 id="aliases-and-snapshots">Aliases, snapshots and retirements</h3>
         <p>
@@ -316,32 +314,7 @@ export default function GuidePage() {
           sits inside that margin: one run of 50 prompts cannot tell it from noise. To catch a real drop four times out of
           five you need it to be about (1.96 + 0.84) &times; {fmt(one.se, 3)} = {pts(one.detectable)}.
         </p>
-        <ProseTable caption="What a before-and-after comparison can see, at an 80% pass rate">
-          <thead>
-            <tr>
-              <th scope="col">Sample on each side</th>
-              <th scope="col" data-num>
-                Answers
-              </th>
-              <th scope="col" data-num>
-                95% margin
-              </th>
-              <th scope="col" data-num>
-                Drop caught 4 times in 5
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {EXAMPLES.map((e) => (
-              <tr key={e.n}>
-                <th scope="row">{e.label}</th>
-                <td data-num>{fmt(e.n)}</td>
-                <td data-num>&plusmn;{pts(e.margin)}</td>
-                <td data-num>{pts(e.detectable)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </ProseTable>
+        <SampleSizeTable />
         <p>
           The pattern is the square-root law: to halve the change you can see, you need four times the answers. Five
           answers per prompt brings the detectable drop down to {pts(five.detectable)}; spreading the same work over
@@ -368,6 +341,9 @@ export default function GuidePage() {
           the numbers behind it. The{' '}
           <Link href="/methodology">methodology</Link> sets out the statistics, and the{' '}
           <Link href="/changes">change log</Link> lists every flag.
+          <Suspense fallback={null}>
+            <ModelExamples />
+          </Suspense>
         </p>
         <p>It cannot see:</p>
         <ul>

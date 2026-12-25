@@ -10,4 +10,9 @@ export const site = {
   repoUrl: process.env.NEXT_PUBLIC_REPO_URL || null,
   /** Contact address shown in the footer and used as the reply-to on emails. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || null,
+  /** Licence of the published data, as a URL; emitted in Dataset markup when set. */
+  dataLicenceUrl: process.env.NEXT_PUBLIC_DATA_LICENCE_URL || null,
+  /** Search engine verification values; the owner gets them from each webmaster tool. */
+  googleVerification: process.env.GOOGLE_SITE_VERIFICATION || null,
+  bingVerification: process.env.BING_SITE_VERIFICATION || null,
 } as const;

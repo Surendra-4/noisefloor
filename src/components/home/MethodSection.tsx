@@ -33,9 +33,15 @@ export function MethodSection({ suite, falseAlarmsPerYear, example }: MethodSect
         <h2 id="method-title" className="section-title">
           How it works
         </h2>
-        <Link href="/methodology" className="link-standalone">
-          Read the full method
-        </Link>
+        {/* The two links stay together at the right of the heading line (under it on phones). */}
+        <div className="section-head">
+          <Link href="/methodology" className="link-standalone">
+            Read the full method
+          </Link>
+          <Link href="/guides/did-chatgpt-get-dumber" className="link-standalone">
+            Did a model really get worse? How to tell
+          </Link>
+        </div>
       </div>
 
       <div className={styles.steps}>

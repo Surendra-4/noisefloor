@@ -9,18 +9,20 @@ import { breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { PAGE_DATES } from '@/content/dates';
 import { checkLimits, fmt } from '@/content/numbers';
+import { pageMetadata } from '../../_lib/seo';
 import { DocsPager, DocsRail, docsSubCrumbs } from '../_nav';
 import styles from './checks.module.css';
 
 const DESCRIPTION = `Every check type a ${site.name} monitor can use to grade a reply, with its fields and a real example from the public test suite.`;
 
-export const metadata: Metadata = {
-  title: 'Docs: check reference',
-  description: DESCRIPTION,
-  alternates: { canonical: '/docs/checks' },
-};
-
 const TYPES = Object.keys(CHECK_KINDS) as CheckType[];
+
+export const metadata: Metadata = pageMetadata({
+  title: `Check reference: ${TYPES.length} ways to grade a model reply`,
+  description: DESCRIPTION,
+  path: '/docs/checks',
+  image: '/docs/opengraph-image',
+});
 
 /** The first public suite item that uses a check of this type, with that check. */
 function suiteExample(type: CheckType): { itemId: string; prompt: string; check: Check } | null {

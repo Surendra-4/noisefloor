@@ -9,15 +9,12 @@ import { ProseTable, ReadPage, type TocEntry } from '@/components/read/ReadPage'
 import { matureRows, powerProfile } from '@/content/audit';
 import { PAGE_DATES } from '@/content/dates';
 import { checkLimits, fmt, monitorCostExample, monitorLevels, share, usd } from '@/content/numbers';
+import { pageMetadata } from '../_lib/seo';
 import { DocsPager, DocsRail } from './_nav';
 
-const DESCRIPTION = `How to set up a private ${site.name} monitor on your own prompts and API key: prompts, checks, samples, schedule, sensitivity, baseline resets, beta limits and supported providers.`;
+const DESCRIPTION = `Set up a private ${site.name} monitor on your own prompts and API key: prompts, checks, samples, schedule, sensitivity, baseline resets, limits and providers.`;
 
-export const metadata: Metadata = {
-  title: 'Docs: set up a private monitor',
-  description: DESCRIPTION,
-  alternates: { canonical: '/docs' },
-};
+export const metadata: Metadata = pageMetadata({ title: 'Docs: set up a private monitor', description: DESCRIPTION, path: '/docs' });
 
 const TOC: TocEntry[] = [
   { id: 'what-a-monitor-does', label: 'What a monitor does' },
@@ -95,7 +92,7 @@ export default function DocsPage() {
           </li>
           <li>
             <strong>Let it calibrate.</strong> The first {monitorDetectConfig.minBaseline} completed runs set the
-            baseline and cannot raise an alert. From the next run on, each run is compared with up to the{' '}
+            baseline and cannot raise a change alert. From the next run on, each run is compared with up to the{' '}
             {monitorDetectConfig.maxBaseline} most recent normal runs.
           </li>
         </ol>

@@ -26,8 +26,11 @@ export interface FaqGroup {
 
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
-/** `coverage` says whether real results exist yet; the page computes it from the cached site summary. */
-export function buildFaq(coverage: PublicCoverage): FaqGroup[] {
+/**
+ * `coverage` says whether real results exist yet, and `testedApis` is how many real model APIs are in the
+ * daily run; the page computes both from the cached site summary.
+ */
+export function buildFaq(coverage: PublicCoverage, testedApis: number): FaqGroup[] {
   const pub = powerProfile('public');
   const two = pub ? matureRows(pub).find((r) => Math.abs(r.size - 0.02) < 1e-9) : undefined;
   const publicNull = AUDIT.nullAudit?.find((r) => r.profile === 'public');
@@ -46,6 +49,14 @@ export function buildFaq(coverage: PublicCoverage): FaqGroup[] {
           answer: [
             `${site.name} is a daily quality monitor for AI model APIs. Every day it sends the same ${s.items} questions to each tracked model, ${times(s.reps)} each, grades the answers with fixed rules, and flags a model only when its results move by more than normal run-to-run variation.`,
             `It charts quality, refusals, speed, output length and cost for each model over time. Signed-in developers can put their own prompts under the same check with a [private monitor](/docs). ${coverageSentence(coverage)}`,
+          ],
+        },
+        {
+          id: 'tracks-chatgpt',
+          question: `Does ${site.name} track ChatGPT or Claude?`,
+          answer: [
+            `No. ${site.name} tests ${formatPlural(testedApis, 'model API')} that can carry the daily run on a free tier, listed on the [models page](/models).`,
+            'It does not test any chat app, and the largest paid models are not on the list. A [private monitor](/private-monitors) can run your own prompts against other models on your own API key.',
           ],
         },
         {
@@ -101,8 +112,8 @@ export function buildFaq(coverage: PublicCoverage): FaqGroup[] {
           id: 'which-models',
           question: 'Which models are tracked, and how are they chosen?',
           answer: [
-            `${TRACKED_MODELS.length} model APIs are configured, serving models from ${list(vendors)}: ${list(TRACKED_MODELS.map((m) => m.name))}.`,
-            `The list is limited to models whose API can carry the full daily test free of charge, and is set in one configuration file, so it may change.${hosted.count > 0 ? ` ${hosted.count === 1 ? '1 is an open-weight model' : `${hosted.count} are open-weight models`} served by a provider that did not make ${hosted.count === 1 ? 'it' : 'them'}: ${hosted.hosts}. The provider decides how it serves a model, so such a result describes that provider's serving and can differ from another provider's.` : ''} Prices come from the pricing page of whoever serves the model. ${pinned === 0 ? `None of the ${TRACKED_MODELS.length} is a pinned snapshot according to whoever serves it: each is a name` : `${pinned} of the ${TRACKED_MODELS.length} are pinned snapshots according to whoever serves them; the rest are names`} that can be pointed at a newer model, which ${site.name} watches for and reports as a re-point.`,
+            `${TRACKED_MODELS.length} model APIs are configured, serving models from ${list(vendors)}: ${list(TRACKED_MODELS.map((m) => `[${m.name}](/models/${m.id})`))}.`,
+            `The list is limited to models whose API can carry the full daily test free of charge, and is set in one configuration file, so it may change.${hosted.count > 0 ? ` ${hosted.count === 1 ? '1 is an open-weight model' : `${hosted.count} are open-weight models`} served by a provider that did not make ${hosted.count === 1 ? 'it' : 'them'}: ${hosted.hosts}. The provider decides how it serves a model, so such a result describes that provider's serving and can differ from another provider's.` : ''} Prices come from the pricing page of whoever serves the model. ${pinned === 0 ? `None of the ${TRACKED_MODELS.length} is a pinned snapshot according to whoever serves it: each is a name` : `${pinned} of the ${TRACKED_MODELS.length} are pinned snapshots according to whoever serves them; the rest are names`} that [can be pointed at a newer model](/guides/model-aliases-and-pinned-versions), which ${site.name} watches for and reports as a re-point.`,
           ],
         },
         {

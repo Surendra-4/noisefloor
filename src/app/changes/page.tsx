@@ -6,8 +6,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { StateBadge } from '@/components/StateBadge';
 import { detectConfig } from '@/config/monitoring';
 import { site } from '@/config/site';
+import { publicCoverage } from '@/content/coverage';
 import type { ChangeKind } from '@/db/read-models';
-import { loadChanges, loadModels } from '../_lib/data';
+import { loadChanges, loadModels, loadSiteSummary } from '../_lib/data';
+import { pageMetadata } from '../_lib/seo';
 import styles from './page.module.css';
 
 const KINDS: ChangeKind[] = ['shift', 'anomaly', 'alias'];
@@ -15,15 +17,13 @@ const KINDS: ChangeKind[] = ['shift', 'anomaly', 'alias'];
 export async function generateMetadata(): Promise<Metadata> {
   const changes = await loadChanges();
   const latest = changes[0];
+  const since = latest ? null : publicCoverage(await loadSiteSummary()).since;
   const description = latest
     ? `Every change ${site.name} has flagged in an AI model API, newest first: ${changes.length} so far, the latest on ${formatDay(latest.detectedDay)}. Each with its size, 95% interval and evidence.`
-    : `Every change ${site.name} flags in an AI model API is listed here with its size, 95% interval and evidence. Nothing has been flagged yet.`;
-  return {
-    title: 'Flagged changes in AI models',
-    description,
-    alternates: { canonical: '/changes' },
-    openGraph: { siteName: site.name, title: `Flagged changes in AI models · ${site.name}`, description, url: '/changes' },
-  };
+    : since
+      ? `Every change ${site.name} flags in an AI model API, with its size, 95% interval and evidence. Nothing has been flagged since tracking began on ${formatDay(since)}.`
+      : `Every change ${site.name} flags in an AI model API is listed here with its size, 95% interval and evidence. Nothing has been flagged yet.`;
+  return pageMetadata({ title: 'Change log: flagged changes in AI model APIs', description, path: '/changes' });
 }
 
 /*

@@ -7,16 +7,18 @@ import { formatDay } from '@/components/format';
 import { breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { ProseTable, ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { PAGE_DATES } from '@/content/dates';
+import { pageMetadata } from '../../_lib/seo';
 import { CACHE_SECONDS } from '../../api/v1/_respond';
 import { DocsPager, DocsRail, docsSubCrumbs } from '../_nav';
 
 const DESCRIPTION = `The free, read-only ${site.name} data API: every tracked model's daily readings and every detected change as JSON, plus an Atom feed of flags.`;
 
-export const metadata: Metadata = {
-  title: 'Docs: public data API',
+export const metadata: Metadata = pageMetadata({
+  title: 'Public data API: AI model readings as JSON',
   description: DESCRIPTION,
-  alternates: { canonical: '/docs/api' },
-};
+  path: '/docs/api',
+  image: '/docs/opengraph-image',
+});
 
 /** The examples name a model the site really tracks, so an example path never points at a missing page. */
 const EXAMPLE_MODEL = TRACKED_MODELS.find((m) => !m.simulated);

@@ -3,19 +3,28 @@ import { cacheLife } from 'next/cache';
 import { detectConfig } from '@/config/monitoring';
 import { site } from '@/config/site';
 import { isBehaviourChange } from '@/components/changes/describe';
-import { toMetricKey } from '@/components/format';
+import { formatCount, formatPlural, toMetricKey } from '@/components/format';
 import { HomeView } from '@/components/home/HomeView';
-import { JsonLd, organization } from '@/components/read/JsonLd';
+import { JsonLd, organization, website } from '@/components/read/JsonLd';
 import type { MethodExample } from '@/components/home/MethodSection';
 import type { Day } from '@/core/types';
 import type { ChangeSummary, SiteSummary } from '@/db/read-models';
 import { loadChange, loadChanges, loadLatestItemOutcomes, loadLatestRunTime, loadModelDetail, loadSiteSummary } from './_lib/data';
+import { pageMetadata } from './_lib/seo';
 
-export const metadata: Metadata = {
-  title: { absolute: `${site.name}: ${site.tagline}` },
-  description: site.description,
-  alternates: { canonical: '/' },
-};
+/**
+ * The status headline stays the H1 (it is the product); the title and description carry the topic. The
+ * layout's title template does not apply to a page in its own segment, so the brand is written here.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const summary = await loadSiteSummary();
+  const apis = summary.models.filter((m) => m.active && !m.simulated).length;
+  const description =
+    apis > 0 && summary.suite.items > 0
+      ? `Every day ${site.name} sends the same ${formatCount(summary.suite.items)} questions to ${formatPlural(apis, 'AI model API')} and flags a model only when its results move more than normal variation. Free to read.`
+      : site.description;
+  return pageMetadata({ title: `Daily quality monitor for AI model APIs · ${site.name}`, absolute: true, description, path: '/' });
+}
 
 export default async function Home() {
   const [summary, changes, outcomes, runTime, today] = await Promise.all([
@@ -27,13 +36,7 @@ export default async function Home() {
   ]);
   const example = await pickExample(summary, changes);
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': 'WebSite', name: site.name, url: site.url, description: site.description, publisher: { '@id': organization['@id'] } },
-      organization,
-    ],
-  };
+  const jsonLd = { '@context': 'https://schema.org', '@graph': [website, organization] };
 
   return (
     <>

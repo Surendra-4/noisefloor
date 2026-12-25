@@ -7,6 +7,7 @@ import { changeTitle, describeChange, isBehaviourChange, KIND_LABELS } from '@/c
 import { MoversTable } from '@/components/changes/MoversTable';
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
 import { formatChangeSize, formatCount, formatDay, formatInterval, formatMetric, formatNumber, formatPValue, metricLabel, toMetricKey } from '@/components/format';
+import { changePageDescription, changePageTitle } from '@/components/models/reading';
 import { PageHeader } from '@/components/PageHeader';
 import { breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { Callout } from '@/components/Callout';
@@ -19,6 +20,7 @@ import type { ChangeDetail } from '@/db/read-models';
 import { publicThresholds } from '@/server/pipeline/thresholds';
 import { loadChange, loadChanges } from '../../_lib/data';
 import layout from '../../_lib/detail-page.module.css';
+import { pageMetadata } from '../../_lib/seo';
 import styles from './page.module.css';
 
 const ITEMS = new Map(CORE_SUITE.items.map((item) => [item.id, item]));
@@ -46,15 +48,13 @@ async function load(params: PageProps<'/changes/[id]'>['params']): Promise<Chang
 
 export async function generateMetadata({ params }: PageProps<'/changes/[id]'>): Promise<Metadata> {
   const c = await load(params);
-  const title = `${changeTitle(c)} (${formatDay(c.detectedDay)})`;
-  const description = `${c.simulated ? 'Simulated model. ' : ''}${describeChange(c, c.evidence)}`;
-  return {
-    title,
-    description,
-    alternates: { canonical: `/changes/${c.id}` },
-    openGraph: { siteName: site.name, type: 'article', title: `${title} · ${site.name}`, description, url: `/changes/${c.id}` },
-    twitter: { card: 'summary_large_image', title, description },
-  };
+  return pageMetadata({
+    title: changePageTitle(c),
+    absolute: true,
+    description: changePageDescription(c),
+    path: `/changes/${c.id}`,
+    type: 'article',
+  });
 }
 
 export default async function ChangePage({ params }: PageProps<'/changes/[id]'>) {

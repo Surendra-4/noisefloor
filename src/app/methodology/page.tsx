@@ -10,6 +10,7 @@ import { coverageSentence, publicCoverage } from '@/content/coverage';
 import { PAGE_DATES } from '@/content/dates';
 import { fmt, publicDetection as d, suiteNumbers as s, times } from '@/content/numbers';
 import { loadSiteSummary } from '../_lib/data';
+import { pageMetadata } from '../_lib/seo';
 import { AuditSection } from './_sections/Audit';
 import { DetectorSection, ScoringSection } from './_sections/Detector';
 import { LimitsSection, NoChangeSection } from './_sections/Rest';
@@ -17,15 +18,11 @@ import { SuiteSection } from './_sections/Suite';
 import { ThresholdsSection } from './_sections/Thresholds';
 
 const TITLE = 'Methodology';
-const DESCRIPTION = `How ${site.name} tests AI model APIs every day, grades the answers, and decides when a change is bigger than normal run-to-run variation: the suite, the statistics, the thresholds, the audit and the limits.`;
+const DOC_TITLE = 'Methodology: telling a model change from noise';
+const DESCRIPTION = `How ${site.name} tests AI model APIs each day, grades answers with fixed rules and flags a change only beyond normal variation: suite, statistics, audit, limits.`;
 const dates = PAGE_DATES.methodology;
 
-export const metadata: Metadata = {
-  title: 'Methodology: how a model change is told apart from noise',
-  description: DESCRIPTION,
-  alternates: { canonical: '/methodology' },
-  openGraph: { type: 'article', title: `${site.name} methodology`, description: DESCRIPTION, url: '/methodology' },
-};
+export const metadata: Metadata = pageMetadata({ title: DOC_TITLE, description: DESCRIPTION, path: '/methodology', type: 'article' });
 
 const TOC: TocEntry[] = [
   { id: 'in-short', label: 'In short' },
@@ -70,7 +67,8 @@ export default function MethodologyPage() {
     <>
       <JsonLd
         data={articleLd({
-          headline: `${site.name} methodology: how a model change is told apart from noise`,
+          type: 'Article',
+          headline: DOC_TITLE,
           description: DESCRIPTION,
           path: '/methodology',
           published: dates.published,

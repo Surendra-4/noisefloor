@@ -1,6 +1,8 @@
 /**
- * Every outside source the reading pages cite. Each entry was opened on 2026-12-20; quotes used on the
- * pages were checked word for word against the live page that day. Journal details come from Crossref.
+ * Every outside source the reading pages cite. Each entry was opened on 2026-12-20, except those marked
+ * "opened 2026-12-25", which were added for the three newer guides and the glossary; quotes used on the
+ * pages were checked word for word against the live page on the day it was opened. Journal details come
+ * from Crossref; arXiv details from the arXiv API.
  */
 
 export interface Source {
@@ -150,6 +152,23 @@ export const SOURCES = s({
     date: '10 Sep 2025',
     url: 'https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/',
   },
+  // opened 2026-12-25
+  atil2025: {
+    title: 'Non-Determinism of “Deterministic” LLM Settings',
+    // Thirteen authors; "et al." would print as "et al.." in the reference list, which adds its own full stop.
+    by: 'Berk Atil and colleagues',
+    venue: 'arXiv:2408.04667',
+    date: '2 Apr 2025 (v5)',
+    url: 'https://arxiv.org/abs/2408.04667',
+  },
+  // opened 2026-12-25
+  wang2025: {
+    title: 'Measuring all the noises of LLM Evals',
+    by: 'Sida I. Wang',
+    venue: 'arXiv:2512.21326',
+    date: '13 Oct 2026 (v3)',
+    url: 'https://arxiv.org/abs/2512.21326',
+  },
 
   // Other public trackers (described from their own pages)
   aiStupidLevel: {
@@ -220,6 +239,31 @@ export const SOURCES = s({
     venue: 'arXiv:2411.00640',
     date: '1 Nov 2024',
     url: 'https://arxiv.org/abs/2411.00640',
+  },
+  // opened 2026-12-25
+  chauvin2026: {
+    title: 'Log Probability Tracking of LLM APIs',
+    by: 'Timothée Chauvin, Erwan Le Merrer, François Taïani, Gilles Tredan',
+    venue: 'ICLR 2026; arXiv:2512.03816',
+    date: '27 Feb 2026 (v2)',
+    url: 'https://arxiv.org/abs/2512.03816',
+  },
+
+  // Refusals and model drift, for the glossary
+  // opened 2026-12-25
+  cui2025: {
+    title: 'OR-Bench: An Over-Refusal Benchmark for Large Language Models',
+    by: 'Justin Cui, Wei-Lin Chiang, Ion Stoica, Cho-Jui Hsieh',
+    venue: 'ICML 2025; arXiv:2405.20947',
+    date: '15 Jun 2025 (v5)',
+    url: 'https://arxiv.org/abs/2405.20947',
+  },
+  // opened 2026-12-25
+  ibmModelDrift: {
+    title: 'What Is Model Drift?',
+    by: 'IBM',
+    date: '16 Jul 2024',
+    url: 'https://www.ibm.com/think/topics/model-drift',
   },
 
   // Statistical method references

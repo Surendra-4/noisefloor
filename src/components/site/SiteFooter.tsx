@@ -26,12 +26,15 @@ const GROUPS: readonly FooterGroup[] = [
       { href: '/methodology', label: 'Methodology' },
       { href: '/faq', label: 'FAQ' },
       { href: '/guides', label: 'Guides' },
+      { href: '/glossary', label: 'Glossary' },
+      { href: '/about', label: 'About' },
     ],
   },
   {
     label: 'Monitors',
     links: [
       { href: '/monitors', label: 'Monitors' },
+      { href: '/private-monitors', label: 'Private monitors' },
       { href: '/docs', label: 'Docs' },
       { href: '/pricing', label: 'Pricing' },
     ],
@@ -82,7 +85,8 @@ export function SiteFooter() {
           <nav aria-label="Footer" className={styles.groups}>
             {GROUPS.map((g) => (
               <div key={g.label}>
-                <h2 className={styles.groupLabel}>{g.label}</h2>
+                {/* A label, not a heading: the page outline should end with the page's content, not navigation. */}
+                <p className={styles.groupLabel}>{g.label}</p>
                 <ul className={styles.links}>
                   {g.links.map((l) => (
                     <li key={l.href}>

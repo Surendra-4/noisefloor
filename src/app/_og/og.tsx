@@ -118,9 +118,11 @@ function ShareCard({ title, sentence, badge, note, outcomes, changed, simulated,
             fontWeight: 600,
             lineHeight: 1.1,
             letterSpacing: long ? -1.46 : -1.79,
-            // Balancing a title that will be clipped would push its end out of view.
+            // Balancing a title that will be clipped would push its end out of view, and clamping a balanced
+            // title adds a false "…" when it fills exactly two lines. So: a short title is balanced and never
+            // clamped; a long one wraps normally and is clamped to two lines.
             textWrap: long ? 'wrap' : 'balance',
-            lineClamp: 2,
+            ...(long ? { lineClamp: 2 } : {}),
           }}
         >
           {title}

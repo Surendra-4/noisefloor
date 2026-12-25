@@ -1,0 +1,11 @@
+/*
+ * The page's actions under the reading column, on the column's left edge. They sit outside `.prose`,
+ * whose link colour and underline would otherwise apply to the buttons.
+ */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-7);
+}

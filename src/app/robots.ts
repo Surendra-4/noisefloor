@@ -1,8 +1,12 @@
 import type { MetadataRoute } from 'next';
 import { site } from '@/config/site';
 
-/** Signed-in, auth and operator routes: nothing there is useful in a search result. */
-const PRIVATE = ['/monitors', '/account', '/login', '/signup', '/forgot-password', '/reset-password', '/verify-email', '/api/revalidate'];
+/**
+ * Only the operator endpoint is disallowed. The sign-in and account pages stay crawlable on purpose: they
+ * carry `noindex` (or redirect to a page that does), and a crawler only sees that tag if it may fetch the
+ * page. A disallowed URL that other pages link to can still be listed in results, with no description.
+ */
+const PRIVATE = ['/api/revalidate'];
 
 /**
  * Search and answer-engine crawlers, named so the intent is explicit: these surface and cite pages.

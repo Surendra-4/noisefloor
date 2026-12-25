@@ -5,6 +5,7 @@ import { LinkButton } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { formatDay, formatPlural, formatTimes } from '@/components/format';
 import {
+  DEFAULT_SORT,
   InactiveModelsTable,
   matchesSearch,
   ModelsTable,
@@ -14,14 +15,18 @@ import {
   presentMarks,
   searchWords,
   SORT_LABELS,
+  sortModels,
   type Sort,
   type SortKey,
 } from '@/components/models/ModelsTable';
+import { isPublishable } from '@/components/models/reading';
 import { PageHeader } from '@/components/PageHeader';
+import { JsonLd } from '@/components/read/JsonLd';
 import { site } from '@/config/site';
 import type { LatestItemOutcomes } from '@/db/queries';
 import type { ModelSummary } from '@/db/read-models';
 import { loadLatestItemOutcomes, loadSiteSummary } from '../_lib/data';
+import { pageMetadata } from '../_lib/seo';
 import { ModelsToolbar } from './ModelsToolbar';
 import styles from './page.module.css';
 
@@ -38,11 +43,21 @@ export async function generateMetadata(): Promise<Metadata> {
     active.length > 0
       ? `Daily quality, refusals, speed and cost for ${active.length} AI model APIs${lastRunDay ? `, last measured ${formatDay(lastRunDay)}` : ''}. Each with its 95% interval and the days since its last detected change.`
       : `Daily quality, refusals, speed and cost for AI model APIs, each with its 95% interval. First readings appear after the first daily run.`;
+  return pageMetadata({ title: 'AI model API quality and speed, tested daily', description, path: '/models' });
+}
+
+/** ItemList markup: the models whose pages are indexed (tracked, with a scored reading), in the table's default order. */
+function itemListLd(models: ModelSummary[]) {
+  const listed = sortModels(
+    models.filter((m) => m.active && isPublishable(m)),
+    DEFAULT_SORT,
+  );
   return {
-    title: 'AI models tracked daily',
-    description,
-    alternates: { canonical: '/models' },
-    openGraph: { siteName: site.name, title: `AI models tracked daily · ${site.name}`, description, url: '/models' },
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `AI model APIs tested daily by ${site.name}`,
+    numberOfItems: listed.length,
+    itemListElement: listed.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name, url: `${site.url}/models/${m.id}` })),
   };
 }
 
@@ -70,6 +85,7 @@ export default async function ModelsPage({ searchParams }: PageProps<'/models'>)
 
   return (
     <div className="page">
+      {active.some(isPublishable) ? <JsonLd data={itemListLd(summary.models)} /> : null}
       <PageHeader
         title="Models"
         description={`Every model ${site.name} sends its test suite to each day, with its latest readings.`}

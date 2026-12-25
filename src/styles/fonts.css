@@ -1,0 +1,20 @@
+/*
+ * The italic Inter face is loaded by its own next/font call with preload off (src/app/layout.tsx), so it
+ * has its own family. The elements that browsers set in italic use it; the upright stack follows as the
+ * fallback while it loads.
+ */
+em,
+i,
+cite,
+dfn,
+var {
+  font-family: var(--font-inter-italic), var(--font-sans);
+}
+
+/*
+ * Where one of those elements is set upright, it must go back to the upright family: the italic family has
+ * only an italic face, and a browser asked for normal style from it would still draw italics.
+ */
+.prose blockquote cite {
+  font-family: var(--font-sans);
+}

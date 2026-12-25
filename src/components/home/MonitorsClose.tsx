@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { planLimits } from '@/config/monitoring';
 import { LinkButton } from '../Button';
 import { ArrowRightIcon, BellIcon, KeyIcon, ListCheckIcon, PromptIcon } from '../icons';
@@ -53,6 +54,11 @@ export function MonitorsClose() {
           </LinkButton>
           <p className={styles.terms}>
             Free during the beta: up to {planLimits.monitors} monitors with {planLimits.promptsPerMonitor} prompts each.
+          </p>
+          <p>
+            <Link href="/private-monitors" className="link-standalone">
+              What a private monitor does
+            </Link>
           </p>
         </div>
       </div>

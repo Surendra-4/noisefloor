@@ -14,7 +14,9 @@ export function References({ ids }: { ids: SourceId[] }) {
         const s: (typeof SOURCES)[SourceId] & { venue?: string; date?: string } = SOURCES[id];
         return (
           <li key={id}>
-            {s.by}. <a href={s.url}>{s.title}</a>
+            {s.by}
+            {/[.]$/.test(s.by) ? ' ' : '. '}
+            <a href={s.url}>{s.title}</a>
             {/[?!.]$/.test(s.title) ? '' : '.'}
             {s.venue ? ` ${s.venue}` : ''}
             {s.date ? `${s.venue ? ',' : ''} ${s.date}` : ''}

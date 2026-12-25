@@ -30,6 +30,7 @@ The hosting is free. The model API calls are not: you pay each model provider fo
 9. [Run the daily workflow by hand](#9-run-the-daily-workflow-by-hand)
 10. [Optional: email with Resend](#10-optional-email-with-resend)
 11. [Optional: a custom domain](#11-optional-a-custom-domain)
+12. [Tell search engines the site exists](#12-tell-search-engines-the-site-exists)
 
 Then: [What it costs](#what-it-costs), [Day-two operations](#day-two-operations), [Known limits of this setup](#known-limits-of-this-setup), [Troubleshooting](#troubleshooting).
 
@@ -364,6 +365,29 @@ People signed in on the old address will have to sign in again on the new one.
 
 ---
 
+## 12. Tell search engines the site exists
+
+A new site is in no search index until someone tells the search engines about it. Do this once the name and the address are final, because a property is tied to one address.
+
+**Google Search Console**
+
+1. Open [search.google.com/search-console](https://search.google.com/search-console) and add a property of the type **URL prefix** with the site's full address. (A Domain property needs a domain you own; a `vercel.app` address cannot have one.)
+2. Choose the **HTML tag** method and copy the value inside `content="…"`.
+3. In Vercel, add the production variable `GOOGLE_SITE_VERIFICATION` with that value and **Redeploy**. The site then prints the tag on every page.
+4. Back in Search Console press **Verify**, then open **Sitemaps**, enter `sitemap.xml` and submit.
+5. Under **URL inspection**, request indexing once each for the home page, `/models`, `/methodology` and one guide.
+
+**Bing Webmaster Tools** (ChatGPT search and Copilot also draw on Bing's index)
+
+1. Open [bing.com/webmasters](https://www.bing.com/webmasters) and choose **Import from Google Search Console**, which carries the verification and the sitemap across.
+2. Or add the site by hand with the **HTML meta tag** method: put the `msvalidate.01` value in the production variable `BING_SITE_VERIFICATION`, redeploy, verify, and submit `sitemap.xml`.
+
+The menu names above may differ slightly from what the two tools show today.
+
+**What the site already publishes for crawlers:** `/robots.txt` (everything is open except the cache-refresh endpoint), `/sitemap.xml` (pages that may be indexed: a model appears once it has a scored reading), `/llms.txt`, `/models.md` and each model's `latest.md` (plain-text copies for AI assistants), the JSON API under `/api/v1`, and the change feed. When a data licence is chosen, set `NEXT_PUBLIC_DATA_LICENCE_URL` and the dataset markup carries it.
+
+---
+
 ## What it costs
 
 **Hosting: $0** at launch on the free plans above. GitHub Actions minutes are free if the repository is public.
@@ -467,6 +491,7 @@ Restore into a new database with `turso db shell <new-db> < noisefloor-2026-12-2
 | Vercel build log shows pnpm 9 or 10, or the install fails on `pnpm-workspace.yaml` settings | `ENABLE_EXPERIMENTAL_COREPACK` is missing | Add it with value `1` in Vercel, then redeploy. |
 | Vercel build fails at `pnpm db:migrate` | Wrong `DATABASE_URL` or `DATABASE_AUTH_TOKEN` in Vercel | Compare with `.env.deploy`; `pnpm preflight --env-file .env.deploy` tells you whether those values work. |
 | A push to a branch shows a **Canceled** deployment | Expected: only `main` builds | Nothing to do. |
+| No scheduled run appears under **Actions** (no "Daily run" at 03:41 UTC, no hourly "Monitors") although both workflows are enabled | GitHub can take a long time to start honouring the schedules of a new repository, and it skips scheduled runs when it is busy | Start the run by hand: **Actions → Daily run → Run workflow** (or `gh workflow run "Daily run"`). A run started by hand for the whole list counts as that day's run, and a second run on the same day only sends what is missing. If schedules still do not start after a day, disable and enable each workflow, or push a commit that changes its `cron` line. |
 | Site works but never shows new data | Daily run not calling the site, or calling the wrong address | The daily run log says `Revalidation returned HTTP …` or `request failed`. Check the `NEXT_PUBLIC_SITE_URL` variable in GitHub and that `CRON_SECRET` matches Vercel. Pages also refresh on their own within hours. |
 | `preflight --site` shows `/api/revalidate` HTTP 503 | `CRON_SECRET` not set in Vercel | Add it, redeploy. |
 | Daily run fails with `No model could be run` | No provider key secret is set, or every key is wrong | Step 8; check each model's line in the log. |

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Fragment } from 'react';
 import { Badge } from '@/components/Badge';
 import { CalibrationProgress } from '@/components/CalibrationProgress';
 import { ChangeLog } from '@/components/changes/ChangeLog';
@@ -13,21 +14,23 @@ import { modelAnswer, retiredAnswer } from '@/components/models/answer';
 import { CategoryMultiples } from '@/components/models/CategoryMultiples';
 import { itemRowId, ItemsTable } from '@/components/models/ItemsTable';
 import { presentMarks, servedBy } from '@/components/models/ModelsTable';
+import { isPublishable, modelDescription, readingSentence, relatedModels } from '@/components/models/reading';
 import { changedOn, errorsOnlyLabel, hasReading, RECORD_CATEGORIES, recordLabel } from '@/components/models/record';
 import { PageHeader } from '@/components/PageHeader';
-import { Panel } from '@/components/Panel';
+import { Panel, PanelBody, PanelFoot } from '@/components/Panel';
 import { breadcrumbLd, JsonLd, organization } from '@/components/read/JsonLd';
 import { Callout } from '@/components/Callout';
 import { SimulatedTag } from '@/components/SimulatedTag';
 import { StateBadge, STATUS_BADGES } from '@/components/StateBadge';
-import { METRICS, type MetricKey } from '@/config/metrics';
+import { METRICS, type MetricInfo, type MetricKey } from '@/config/metrics';
 import { TRACKED_MODELS } from '@/config/models';
 import { detectConfig, runConfig } from '@/config/monitoring';
 import { site } from '@/config/site';
 import { CORE_SUITE } from '@/core/suite';
-import type { MetricPoint, ModelDetail } from '@/db/read-models';
+import type { MetricPoint, ModelDetail, ModelSummary } from '@/db/read-models';
 import { loadChange, loadLatestItemOutcomes, loadModelDetail, loadModels } from '../../../_lib/data';
 import layout from '../../../_lib/detail-page.module.css';
+import { pageMetadata } from '../../../_lib/seo';
 import styles from './page.module.css';
 
 /** Days shown on each chart; the full series is in the API. */
@@ -67,27 +70,28 @@ async function load(params: PageProps<'/models/[provider]/[model]'>['params']): 
 export async function generateMetadata({ params }: PageProps<'/models/[provider]/[model]'>): Promise<Metadata> {
   const detail = await load(params);
   const s = detail.summary;
-  const answer = s.active ? modelAnswer(detail) : retiredAnswer(detail);
-  const title = `Did ${s.name} change? Daily quality, refusals and speed`;
-  const description = `${s.simulated ? 'Simulated model. ' : ''}${answer.headline} ${answer.detail[answer.detail.length - 1] ?? ''}`.trim();
-  return {
-    title,
-    description,
-    // A model no longer tracked keeps its page and history, out of search results.
-    ...(s.active ? {} : { robots: { index: false, follow: true } }),
-    alternates: { canonical: `/models/${s.id}` },
-    openGraph: { siteName: site.name, title: `${title} · ${site.name}`, description, url: `/models/${s.id}` },
-    twitter: { card: 'summary_large_image', title, description },
-  };
+  const publishable = isPublishable(s);
+  return pageMetadata({
+    title: `${s.name}: daily API quality and speed`,
+    absolute: true,
+    description: modelDescription(detail),
+    path: `/models/${s.id}`,
+    // Out of search results until there is a scored reading to show, and once the model is no longer
+    // tracked (its page and history stay up).
+    robots: s.active && publishable ? undefined : { index: false, follow: true },
+    // The Markdown twin exists only for a model with a reading (latest.md answers 404 otherwise).
+    types: publishable ? { 'text/markdown': `/models/${s.id}/latest.md` } : undefined,
+  });
 }
 
 export default async function ModelPage({ params }: PageProps<'/models/[provider]/[model]'>) {
   const detail = await load(params);
   const s = detail.summary;
   const last = s.lastChange;
-  const [evidence, records] = await Promise.all([
+  const [evidence, records, models] = await Promise.all([
     s.status === 'changed' && last?.kind === 'alias' ? loadChange(last.id).then((c) => c?.evidence) : undefined,
     loadLatestItemOutcomes(),
+    loadModels(),
   ]);
   const answer = s.active ? modelAnswer(detail, evidence) : retiredAnswer(detail);
   const recent = (points: MetricPoint[]) => points.slice(-WINDOW);
@@ -99,6 +103,19 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
   const extraFields = spec?.extraBody && Object.keys(spec.extraBody).length > 0 ? JSON.stringify(spec.extraBody) : null;
   const itemWindow = Math.min(30, detail.series.quality.length);
   const host = servedBy(s);
+  const related = relatedModels(s, models);
+  // The dated reading first (null for a model with none, a simulated one, or one no longer tracked), then who
+  // makes it. The reading already says it comes from the daily run of fixed questions, so the sentence about
+  // what the model is sent appears only when there is no reading to show.
+  const reading = readingSentence(detail, site.name);
+  const maker = `Made by ${s.vendor}${host ? `, served by ${host}` : ''}.`;
+  const about = !s.active
+    ? `${s.simulated ? 'A simulated model.' : maker} No longer tracked${s.lastDay ? `: its last run was on ${formatDay(s.lastDay)}` : ''}. Its page and history stay up.`
+    : s.simulated
+      ? 'A simulated model. Its readings come from a test provider, not from a real API.'
+      : reading
+        ? maker
+        : `${maker} ${site.name} sends it the same ${formatCount(CORE_SUITE.items.length)} questions through its API every day.`;
 
   // The latest run, question by question (the record line).
   const record = records.get(s.id) ?? null;
@@ -116,33 +133,12 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
   return (
     <div className="page">
       <JsonLd data={breadcrumbLd(crumbs, { label: s.name, path: `/models/${s.id}` })} />
-      {s.simulated || !s.firstDay ? null : (
-        <JsonLd
-          data={{
-            '@context': 'https://schema.org',
-            '@type': 'Dataset',
-            name: `${s.name} daily API measurements`,
-            description: `Daily quality, refusal rate, latency, output speed, output length, cost and API error rate for ${s.name} (${s.vendor}), measured by ${site.name} with a fixed test suite.`,
-            url: `${site.url}/models/${s.id}`,
-            creator: organization,
-            temporalCoverage: `${s.firstDay}/${s.lastDay}`,
-            variableMeasured: Object.values(METRICS).map((m) => m.label),
-            isAccessibleForFree: true,
-            distribution: { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${site.url}/api/v1/models/${s.id}` },
-          }}
-        />
-      )}
+      {isPublishable(s) ? <JsonLd data={datasetLd(detail)} /> : null}
 
       <PageHeader
         breadcrumbs={crumbs}
         title={s.name}
-        description={
-          !s.active
-            ? `${s.simulated ? 'A simulated model.' : `Made by ${s.vendor}${host ? `, served by ${host}` : ''}.`} No longer tracked${s.lastDay ? `: its last run was on ${formatDay(s.lastDay)}` : ''}. Its page and history stay up.`
-            : s.simulated
-              ? 'A simulated model. Its readings come from a test provider, not from a real API.'
-              : `Made by ${s.vendor}${host ? `, served by ${host}` : ''}. ${site.name} sends it the same ${formatCount(CORE_SUITE.items.length)} questions through its API every day.`
-        }
+        description={`${reading ?? ''} ${about}`.trim()}
         meta={
           <>
             <span>
@@ -167,6 +163,7 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
             ) : null}
             {s.lastDay && s.active ? <span>Last run {formatDay(s.lastDay)}</span> : null}
             {s.simulated ? <SimulatedTag /> : null}
+            <RelatedModels {...related} vendor={s.vendor} />
           </>
         }
         signal={
@@ -244,35 +241,41 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
         </section>
       ) : null}
 
-      {/* The answer (see detail-page.module.css): Panel, a hidden h2, the headline, its detail lines, the
-          standalone links, then the state badge and its meaning under a hairline. */}
+      {/* The answer (see detail-page.module.css), on the flush panel parts: a hidden h2, the headline, its
+          detail lines and the standalone links in the body; the state badge and its meaning in the foot band. */}
       <div className="section">
-        <Panel className={layout.answer} aria-labelledby="answer-title">
-          <h2 id="answer-title" className="visually-hidden">
-            Has it changed?
-          </h2>
-          <p className={`section-title ${layout.answerHeadline}`}>{answer.headline.replace(/\.$/, '')}</p>
-          {answer.detail.map((line) => (
-            <p key={line} className={layout.answerDetail}>
-              {line}
-            </p>
-          ))}
-          <p className={layout.links}>
-            {last ? (
-              <Link href={`/changes/${last.id}`} className="link-standalone">
-                Evidence for the last change in behaviour
+        <Panel flush aria-labelledby="answer-title">
+          <PanelBody className={layout.answer}>
+            <h2 id="answer-title" className="visually-hidden">
+              Has it changed?
+            </h2>
+            <p className={`section-title ${layout.answerHeadline}`}>{answer.headline.replace(/\.$/, '')}</p>
+            {answer.detail.map((line) => (
+              <p key={line} className={layout.answerDetail}>
+                {line}
+              </p>
+            ))}
+            <p className={layout.links}>
+              {last ? (
+                <Link href={`/changes/${last.id}`} className="link-standalone">
+                  Evidence for the last change in behaviour
+                </Link>
+              ) : null}
+              <Link href="/methodology" className="link-standalone">
+                How changes are detected
               </Link>
-            ) : null}
-            <Link href="/methodology" className="link-standalone">
-              How changes are detected
-            </Link>
-          </p>
+            </p>
+          </PanelBody>
           {/* While calibrating, the headline already says no change can be flagged yet; a model no longer
               tracked has no live state to explain. */}
           {s.status === 'calibrating' || !s.active ? null : (
-            <p className={layout.answerMeaning}>
-              <StateBadge status={s.status} size="sm" /> {STATUS_BADGES[s.status].meaning}
-            </p>
+            <PanelFoot
+              note={
+                <span className={layout.answerMeaning}>
+                  <StateBadge status={s.status} size="sm" /> <span>{STATUS_BADGES[s.status].meaning}</span>
+                </span>
+              }
+            />
           )}
         </Panel>
       </div>
@@ -409,4 +412,80 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
       </Callout>
     </div>
   );
+}
+
+/**
+ * The related-models line, as the last item of the header's meta row (one item, so it starts its own line
+ * rather than trailing the facts before it): the same model served by another host, then the rest of its
+ * maker's tracked models. Nothing when there are none.
+ */
+function RelatedModels({ sameModel, sameVendor, vendor }: { sameModel: ModelSummary[]; sameVendor: ModelSummary[]; vendor: string }) {
+  if (sameModel.length === 0 && sameVendor.length === 0) return null;
+  return (
+    <span>
+      {sameModel.length > 0 ? (
+        <>
+          The same model on {sameModel.length === 1 ? 'another host' : 'other hosts'}: <ModelLinks models={sameModel} />
+        </>
+      ) : null}
+      {sameModel.length > 0 && sameVendor.length > 0 ? ' · ' : null}
+      {sameVendor.length > 0 ? (
+        <>
+          Also from {vendor}: <ModelLinks models={sameVendor} />
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+/** Model names as links, in a sentence: "A, B and C". */
+function ModelLinks({ models }: { models: ModelSummary[] }) {
+  return models.map((m, i) => (
+    <Fragment key={m.id}>
+      {i === 0 ? null : i === models.length - 1 ? ' and ' : ', '}
+      <Link href={`/models/${m.id}`}>{m.name}</Link>
+    </Fragment>
+  ));
+}
+
+/** schema.org unit text for each metric unit. */
+const UNIT_TEXT: Record<MetricInfo['unit'], string> = {
+  share: 'fraction, 0 to 1',
+  ms: 'milliseconds',
+  tokens_per_s: 'tokens per second',
+  tokens: 'tokens',
+  usd_per_1k: 'US dollars per 1,000 answers',
+};
+
+/**
+ * Dataset markup for a model with a scored reading: this page is the canonical page of one daily table,
+ * with a JSON download. Optional values appear only when they exist (no licence is set yet).
+ */
+function datasetLd(detail: ModelDetail) {
+  const s = detail.summary;
+  const url = `${site.url}/models/${s.id}`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Dataset',
+    '@id': `${url}#dataset`,
+    name: `${s.name} daily API measurements`,
+    description: `Daily pass rate on fixed questions graded by rules in code, refusal rate, time to first token, output speed, output length, list-price cost and API error rate for ${s.name} (${s.vendor}), measured once a day by ${site.name}. Each daily value carries its sample size and, for rates, a 95% interval.`,
+    url,
+    keywords: [s.name, s.vendor, 'LLM evaluation', 'model drift', 'time to first token', 'refusal rate'],
+    creator: { '@type': 'Organization', '@id': organization['@id'], name: site.name, url: site.url },
+    isAccessibleForFree: true,
+    ...(site.dataLicenceUrl ? { license: site.dataLicenceUrl } : {}),
+    ...(s.firstDay && s.lastDay ? { temporalCoverage: `${s.firstDay}/${s.lastDay}` } : {}),
+    ...(s.lastDay ? { dateModified: s.lastDay } : {}),
+    ...(detail.suiteVersion ? { version: detail.suiteVersion } : {}),
+    measurementTechnique: `${site.url}/methodology`,
+    variableMeasured: Object.values(METRICS).map((m) => ({
+      '@type': 'PropertyValue',
+      name: m.label,
+      description: m.description,
+      unitText: UNIT_TEXT[m.unit],
+    })),
+    includedInDataCatalog: { '@type': 'DataCatalog', name: `${site.name} daily AI model API measurements`, url: `${site.url}/models` },
+    distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${site.url}/api/v1/models/${s.id}` }],
+  };
 }
