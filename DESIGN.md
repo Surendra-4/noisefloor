@@ -391,7 +391,7 @@ Density is that of a well-made data product: 56px table rows, 14px interface tex
 - Inter for everything, weights 400 to 600, tabular figures for numbers.
 - Soft corners scaled to size, from 6px badges to 12px containers.
 - The record line as the single signature graphic, drawn in dark ink.
-- Motion limited to 120ms hover and focus feedback and the record lines' one-time reveal on the home page.
+- Motion limited to 120ms hover, press and focus feedback, 200ms for a part that opens or closes, and the record lines' one-time reveal on the home page.
 
 ## Colors
 
@@ -475,7 +475,7 @@ Each state has four tokens: a mark for shapes and chart marks (at least 3:1 on w
 
 ## Layout
 
-The page is a single centred column, 77rem at most (74rem of content between two 1.5rem gutters). The gutter scales from 16px on phones to 24px from about 625px wide (`clamp(1rem, 0.25rem + 3.2vw, 1.5rem)`). The top bar, the body and the footer share one left and one right edge on every page. Reading pages set text in a 42rem column with a 15rem aside; prose runs at a 68ch measure.
+The page is a single centred column, 77rem at most (74rem of content between two 1.5rem gutters). The gutter scales from 16px on phones to 24px from about 625px wide (`clamp(1rem, 0.25rem + 3.2vw, 1.5rem)`). The top bar, the body and the footer share one left and one right edge on every page. Reading pages set text in a 42rem column with a 15rem aside; prose runs at a 68ch measure. The account page and the monitor form use the same 15rem sticky aside at the right from 64rem: who is signed in, the page's sections and the plan count on the account page; the page's sections and the live "Each run" summary on the monitor form. Below 64rem the aside folds into the column.
 
 Spacing is a 4px-based scale of nine steps (4, 8, 12, 16, 24, 32, 48, 64, 96px). The vertical rhythm is fixed:
 - Bar to first content: 48px, 32px on phones.
@@ -486,7 +486,7 @@ Spacing is a 4px-based scale of nine steps (4, 8, 12, 16, 24, 32, 48, 64, 96px).
 
 Sizes for things you touch come from their own scale: 32px compact controls (segmented items from 40rem), 40px default controls and the smallest tap target, 52px for a section's one main action (the hero search, large buttons); table rows 56px, table heads and dense rows 40px; the top bar 64px.
 
-Breakpoints are 40rem (tables unstack, the question scale appears, help text drops to 13px), 56rem (desktop navigation, the page header's side column, the wider section rhythm) and 64rem (the record key moves beside its heading, the widest table columns).
+Breakpoints are 40rem (tables unstack, the question scale appears, help text drops to 13px), 56rem (desktop navigation, the page header's side column, the wider section rhythm) and 64rem (the record key moves beside its heading, the widest table columns, the side rail). One table adds a step: the monitors list shows its Schedule column only from 77rem, the full page width, because six columns do not fit below it.
 
 On phones, entity tables (home results, the models list, monitors) stack each row into a full-bleed block padded by the gutter, separated by hairlines only: name and state, maker and pass rate, then the record line. Tables of figures keep their frame and scroll sideways. Tap targets stay at least 40px high; help, callout and empty-state text stays at least 14px.
 
@@ -532,7 +532,9 @@ Plain web buttons: confident, short, never decorated.
 - **Disabled / Loading:** disabled is Slate Mist with Muted Slate text, a Hairline border and no shadow; loading keeps the label and adds a 16px spinner, still under reduced motion.
 - **Focus:** 2px Action Blue outline, 2px offset.
 
-**The One Primary Rule.** One primary button per view. Every other action is secondary or quiet.
+**The One Primary Rule.** One primary button per view. Every other action is secondary or quiet. A form that opens on demand (see Form disclosure) carries the view's primary as its submit while it is open; forms in one view share a group, so only one is open at a time.
+
+**Pressed.** Every button goes down 1px while pressed and a secondary button loses its rest lift, with no transition: the press is immediate.
 
 ### Badges
 - **Style:** a 12px state shape plus the state word, 14px medium. Small badges are plain (shape and word, no fill) for table cells and list rows. Medium badges are 28px pills with the state tint, state border and full rounding, for page headers and panels.
@@ -545,13 +547,17 @@ Plain web buttons: confident, short, never decorated.
 
 ### Panels and Empty States
 - **Panel:** Paper White, 1px Hairline, 12px corners, 24px padding (16px on phones). No shadow.
-- **Empty state:** sits where the data would be. A dashed Strong Hairline box with 12px corners and 48px by 24px padding (32px by 16px on phones), a 15px semibold "No X yet" title, a 14px muted body saying what will appear and when, and at most one secondary action.
+- **Panel parts:** a flush panel drops its own padding and is built from parts with a Hairline between them. The head holds the 20px title, a 14px Muted Slate intro and, at the right end of the title line, a Meter or a badge (never a button). Rows or a body follow. The foot is a Slate Wash band one row tall (56px) with the frame's inner corners: a 13px Muted Slate note at the left (14px on phones), the panel's own action at the right. The frame never clips, so a confirmation can float past its edge. The answer panel on a model page and a monitor page is built this way: the headline, its detail and links in the body, the state badge and its one-sentence meaning in the foot band. A prompt card in the monitor form is a flush panel too: a 56px head (title, move and remove controls), the name and prompt, and its checks as a Slate Wash band at the foot.
+- **Item rows:** saved things (keys, channels, the sign-in address) are rows, not sentences: an 18px Subtle Slate icon that names the kind, the name in 15px medium Ink Slate with an optional plain badge on its line, one or two 13px Subtle Slate fact lines, and the row's actions at the right (under the text on phones). Rows are split by Slate Mist hairlines and take the panel's side padding.
+- **Form disclosure:** a form that adds or changes something sits behind its own action as the list's last row: a 56px row in link blue with a 16px plus ("Add provider key") that turns to a cross when open; hover is Slate Wash. It is a native disclosure, starts open when the list is empty or the form has a result to show, and opens over 200ms where the browser can animate height. The open form holds a primary submit and a quiet Cancel. A form that changes one thing ("Change password") has no plus: its label ends in the inline disclosure's chevron, which turns when open.
+- **Empty state:** sits where the data would be. A dashed Strong Hairline box with 12px corners and 48px by 24px padding (32px by 16px on phones), the dotted no-reading mark (the record key's own drawing, 56px wide in Muted Ink), a 15px semibold "No X yet" title, a 14px muted body saying what will appear and when, and at most one secondary action.
 
 ### Inputs / Fields
 - **Style:** 40px tall, 8px corners, Control Border, Paper White, 16px text, 12px side padding; placeholder in Subtle Slate. Labels are 14px medium Ink Slate above the field, 8px gap; "(optional)" in regular Subtle Slate; help text is Subtle Slate, 14px on phones and 13px from 40rem.
 - **Focus:** the border turns Action Blue and the 2px focus ring appears at a 2px offset. Hover darkens the border to Muted Slate.
 - **Error / Disabled:** an invalid field takes the changed mark as its border, with the message below in the changed text colour beside a 16px alert icon. Disabled fields are Slate Mist with a Hairline border and Muted Slate text.
 - **Select and textarea:** selects draw their own 16px chevron; textareas start at 120px, and a monospace variant carries prompts and JSON.
+- **Choice lists:** radio choices for one setting (how often a monitor runs, its sensitivity, where alerts go) are one joined list: a single frame with 8px outer corners, rows split by the Strong Hairline, each row a radio, a 14px medium label and one line of help. The chosen row takes the Action Blue border and Blue Wash, drawn over its neighbours' edges; an unavailable row is Slate Wash with Subtle Slate text.
 - **Hero search:** the one large field: 52px tall, 10px corners, rest lift, a 16px search icon inside the left edge and a 40px Action Blue search button with 6px corners set inside the right edge.
 
 ### Navigation
@@ -560,17 +566,18 @@ Plain web buttons: confident, short, never decorated.
 - **Breadcrumbs:** 14px Muted Slate links with chevron separators, the current page in Ink Slate. They never start with "Home"; top-level pages have none.
 - **Segmented control:** a Slate Mist track with 4px padding and 8px corners; items 14px medium Muted Slate; the current item is a Paper White segment with the rest lift. 40px tall on phones, 32px from 40rem.
 - **Links:** links in sentences are underlined at 1px and thicken to 2px on hover. Standalone links ("See all changes") are 14px medium blue with no underline until hover and sit at the right end of a section's heading line. Linked headings and row titles stay Ink Slate and underline on hover.
-- **Inline disclosure:** a link-blue 14px medium label followed by a 16px chevron that turns 180° when open, at least 40px tall.
+- **Inline disclosure:** a link-blue 14px medium label followed by a 16px chevron that turns 180° when open, at least 40px tall. Inline disclosures, reading-page folds and form disclosures open and close over 200ms where the browser can animate to an automatic height, and simply open elsewhere.
 
 ### Tables
 - **Frame:** 1px Hairline, 12px corners, Paper White; a wide table scrolls sideways inside its frame.
 - **Head:** 40px, 13px medium Muted Slate on Slate Wash, a Hairline below.
 - **Rows:** 56px, cells 8px by 16px with the first and last cells inset 24px, middle-aligned, Slate Mist separators, 14px Graphite text. A cell's main value is 15px medium Ink Slate; the line under it is 13px Subtle Slate. Dense tables use 40px rows.
-- **Linked rows:** the row name's link covers the whole row; the row turns Slate Wash on hover and ends in a 48px chevron cell. Model and monitor rows run in one order: name with sub-line, record line or recent runs, pass rate, state, page-specific columns, chevron.
+- **Linked rows:** the row name's link covers the whole row; the row turns Slate Wash on hover and ends in a 48px chevron cell whose chevron darkens and leans 2px toward where the row leads. Model and monitor rows run in one order: name with sub-line, record line or recent runs, pass rate, state, page-specific columns, chevron.
 
 ### Readouts and Small Marks
 - **Stat:** label 13px medium Muted Slate, value 24px semibold tabular Ink Slate, interval 14px Subtle Slate. No boxes; the grid groups them.
-- **Calibration progress:** a row of 14px by 6px round segments, done in Record Ink and the rest in Hairline, then "Day 3 of 7" in 14px tabular Muted Slate.
+- **Meter:** a count against a small limit: a row of 14px by 6px round segments, the used ones in Record Ink and the rest in Hairline, then the count in words in 14px tabular Muted Slate ("1 of 5", "3 of 3 monitors"). The words carry the number; the segments are hidden from screen readers.
+- **Calibration progress:** a Meter worded "Day 3 of 7" (public models) or "Run 3 of 7" (monitors).
 - **Simulated tag:** 20px tall, dashed Control Border, Slate Mist fill, 6px corners, 12px medium Muted Slate. It sits on every piece of mock data.
 - **Tooltip:** Ink Slate ground, white 13px text, 8px corners, 8px by 12px padding, float shadow. Near either edge it slides inward and stays inside the line or plot.
 - **Code:** blocks on Slate Wash with a Hairline, 10px corners, 16px by 24px padding, 14px mono at 1.6. Inline code on Slate Mist with 6px corners.
@@ -593,14 +600,14 @@ Daily series on model and change pages: a 2px Record Ink line over the opaque In
 ## Do's and Don'ts
 
 ### Do:
-- **Do** take every colour, size, radius, shadow and duration from src/styles/tokens.css, and compose the shared Button, Form, Badge, Callout, Panel, EmptyState, InlineDisclosure, DataTable, CalibrationProgress, PageHeader and SegmentedNav instead of restyling them in a module.
+- **Do** take every colour, size, radius, shadow and duration from src/styles/tokens.css, and compose the shared Button, Form, Badge, Callout, Panel (with its head, body and foot), ItemList, FormDisclosure, EmptyState, InlineDisclosure, DataTable, Meter, CalibrationProgress, PageHeader and SegmentedNav instead of restyling them in a module.
 - **Do** pair every state colour with its word and its shape (circle, diamond, triangle, half-filled disc, square), and set state words in the state's text token.
 - **Do** show a model's day as a record line wherever model rows appear, headed by the question scale and explained by the record key once per table.
 - **Do** set numbers in tabular figures and names in proportional figures.
 - **Do** size controls on the control scale: 32px compact, 40px default and minimum tap target, 52px for a section's one main action; 56px rows, 40px heads and dense rows.
-- **Do** keep one primary (blue) button per view; other actions are secondary, and Cancel, Clear, Edit and Copy are quiet.
+- **Do** keep one primary (blue) button per view; other actions are secondary, and Cancel, Clear, Edit and Copy are quiet. Show saved things as item rows and put the form that adds one behind a form disclosure.
 - **Do** separate with a 1px Hairline (#E2E8F0) or a Slate Wash (#F8FAFC) ground before reaching for a shadow.
-- **Do** keep motion to 120ms expo-out hover and focus feedback plus the home page's record-line reveal, and leave everything still under reduced motion.
+- **Do** keep motion to 120ms expo-out hover, press and focus feedback, 200ms for a disclosure opening or closing, plus the home page's record-line reveal, and leave everything still under reduced motion.
 - **Do** copy any token change into the share-image palette in src/app/_og/og.tsx.
 
 ### Don't:

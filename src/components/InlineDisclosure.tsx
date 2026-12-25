@@ -17,7 +17,7 @@ export interface InlineDisclosureProps {
  */
 export function InlineDisclosure({ label, children, className }: InlineDisclosureProps) {
   return (
-    <details className={className ? `${styles.disclosure} ${className}` : styles.disclosure} suppressHydrationWarning>
+    <details className={className ? `${styles.disclosure} ${className}` : styles.disclosure} data-reveal="" suppressHydrationWarning>
       <summary className={styles.summary}>
         <span className={styles.label}>{label}</span>
         <ChevronDownIcon size={16} className={styles.chevron} />

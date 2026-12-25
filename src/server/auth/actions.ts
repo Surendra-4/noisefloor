@@ -110,7 +110,7 @@ export async function resendVerification(): Promise<ActionResult> {
 /** Fields: currentPassword, newPassword. Signs out other sessions; this one stays signed in. */
 export async function changePassword(_prev: Prev, form: FormData): Promise<ActionResult> {
   const user = await actionUser('/account');
-  const { data, failure } = parseForm(z.object({ currentPassword: z.string().min(1), newPassword: password }), form);
+  const { data, failure } = parseForm(z.object({ currentPassword: z.string().min(1, { error: 'Enter your current password.' }), newPassword: password }), form);
   if (failure) return failure;
   const result = await attempt(() => flows.changePassword(getDb(), user.id, data.currentPassword, data.newPassword));
   if (result.failure) return result.failure;

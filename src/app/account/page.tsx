@@ -1,21 +1,26 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
-import { EmptyState } from '@/components/EmptyState';
-import { formatPlural } from '@/components/format';
-import { PageHeader } from '@/components/PageHeader';
-import { Panel } from '@/components/Panel';
 import { Callout } from '@/components/Callout';
-import { CheckIcon } from '@/components/icons';
+import { EmptyState } from '@/components/EmptyState';
+import { formatDay, formatPlural } from '@/components/format';
+import { CheckIcon, CodeIcon, HashIcon, KeyIcon, MailIcon } from '@/components/icons';
+import { Item, ItemList, ItemMeta } from '@/components/ItemList';
+import { Meter } from '@/components/Meter';
+import { PageHeader } from '@/components/PageHeader';
+import { Panel, PanelBody, PanelFoot, PanelHead } from '@/components/Panel';
 import { Confirm } from '@/components/app/Confirm';
+import { Contents, type TocEntry } from '@/components/read/ReadPage';
+import { OpenOnHash } from '@/components/read/OpenOnHash';
 import { planLimits } from '@/config/monitoring';
 import { PROVIDERS } from '@/core/providers/registry';
 import { getDb } from '@/db/client';
 import { deleteChannel, deleteProviderKey } from '@/server/accounts/actions';
 import { listChannels } from '@/server/accounts/channels';
 import { keyProviders, listProviderKeys } from '@/server/accounts/keys';
+import { getAccountCreatedAt } from '@/server/accounts/profile';
 import { logOut } from '@/server/auth/actions';
 import { requireUser } from '@/server/auth/current-user';
 import { PASSWORD_MIN } from '@/server/auth/password';
@@ -39,6 +44,14 @@ export const metadata: Metadata = { title: 'Account', robots: { index: false } }
 export const instant = false;
 
 const CHANNEL_KINDS = { email: 'Email', slack: 'Slack', webhook: 'Webhook' } as const;
+const CHANNEL_ICONS = { email: MailIcon, slack: HashIcon, webhook: CodeIcon } as const;
+
+const SECTIONS: TocEntry[] = [
+  { id: 'signin', label: 'Sign-in' },
+  { id: 'keys', label: 'Provider keys' },
+  { id: 'alerts', label: 'Alert channels' },
+  { id: 'delete', label: 'Delete account' },
+];
 
 export default function AccountPage() {
   return (
@@ -54,201 +67,287 @@ export default function AccountPage() {
           </form>
         }
       />
-      <AccountSections />
+      <AccountSettings />
+      {/* /account#password opens the change-password form it points at. */}
+      <OpenOnHash />
     </div>
   );
 }
 
-async function AccountSections() {
+async function AccountSettings() {
   const user = await requireUser('/account');
   const db = getDb();
-  const [keys, channels, monitors] = await Promise.all([listProviderKeys(db, user.id), listChannels(db, user.id), listMonitors(db, user.id)]);
+  const [keys, channels, monitors, createdAt] = await Promise.all([
+    listProviderKeys(db, user.id),
+    listChannels(db, user.id),
+    listMonitors(db, user.id),
+    getAccountCreatedAt(db, user.id),
+  ]);
   // Key summaries carry only a count; the monitors' own records say which key each one uses.
   const details = await Promise.all(monitors.map((m) => getMonitor(db, user.id, m.id)));
-  const usedBy = (keyId: string) => details.filter((d) => d?.keyId === keyId).map((d) => d!.name);
+  const usedBy = (keyId: string) => details.flatMap((d) => (d?.keyId === keyId ? [{ id: d.id, name: d.name }] : []));
   const emailOn = isEmailConfigured();
   const emailUnavailable = !emailOn
     ? 'Unavailable: this installation has no email service set up.'
     : !user.emailVerified
       ? 'Confirm your email address first.'
       : null;
+  // Only one add form opens by itself: a new account starts with the key it needs before anything else.
+  const keyFormOpen = keys.length === 0;
+  const monitorWords = `${monitors.length} of ${formatPlural(planLimits.monitors, 'monitor')}`;
 
   return (
-    <div>
-      <Section id="email" title="Email" intro="Where we reach you about your account.">
-        <p className={styles.email}>
-          <span className={styles.address}>{user.email}</span>
-          {user.emailVerified ? (
-            <Badge tone="ok" size="md" icon={<CheckIcon size={12} />}>
-              Confirmed
-            </Badge>
-          ) : (
-            <Badge tone="neutral" size="md" icon={<PendingShape />}>
-              Not confirmed
-            </Badge>
-          )}
-        </p>
-        {user.emailVerified ? (
-          <p className={styles.text}>Alerts and password-reset links can be sent to this address.</p>
-        ) : emailOn ? (
-          <>
-            <p className={styles.text}>
-              Confirming your address lets you receive alerts by email and reset your password if you forget it.
+    <div className={styles.layout}>
+      <aside className={styles.aside} aria-label="Account summary">
+        <div className={styles.identity}>
+          <span className={styles.monogram} aria-hidden="true">
+            {Array.from(user.email)[0]?.toLocaleUpperCase()}
+          </span>
+          <div className={styles.who}>
+            <p className={styles.address}>
+              <Email address={user.email} />
             </p>
-            <ResendVerification email={user.email} />
-          </>
-        ) : (
-          <p className={styles.text}>
-            This installation has no email service set up, so addresses cannot be confirmed. Monitors still run, and alerts can
-            go to Slack or a webhook.
-          </p>
-        )}
-      </Section>
-
-      <Section
-        id="keys"
-        title="Provider keys"
-        intro={`Monitors call the model on your own key. Up to ${planLimits.providerKeys} keys.`}
-      >
-        {keys.length > 0 ? (
-          <ul className={styles.list} aria-label="Saved keys">
-            {keys.map((k) => {
-              const names = usedBy(k.id);
-              return (
-                <li key={k.id} className={styles.item}>
-                  <div className={styles.itemText}>
-                    <span className={styles.itemTitle}>{k.label}</span>
-                    <span className={styles.itemMeta}>
-                      {PROVIDERS[k.provider]?.label ?? k.provider} · ends in <code className={styles.last4}>{k.last4}</code>
-                    </span>
-                    <span className={styles.itemMeta}>{names.length > 0 ? `Used by ${names.join(', ')}` : 'Not used by any monitor'}</span>
-                  </div>
-                  <div className={styles.itemActions}>
-                    <Confirm
-                      trigger="Delete"
-                      triggerLabel={`Delete ${k.label}`}
-                      align="end"
-                      confirmLabel="Delete key"
-                      action={deleteProviderKey}
-                      fields={{ id: k.id }}
-                    >
-                      <p>
-                        Delete “{k.label}”? It is removed from this server at once.
-                        {names.length > 0 ? ` First switch ${names.join(', ')} to another key; a key in use cannot be deleted.` : ''}
-                      </p>
-                    </Confirm>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <EmptyState inline title="No keys yet">
-            Add one below to create your first monitor.
-          </EmptyState>
-        )}
-        <div className={styles.subsection}>
-          <div className={styles.subhead}>
-            <h3 className="section-subtitle">Add provider key</h3>
-            <p className={styles.text}>
-              Keys are encrypted before they are stored and are used only to run your own monitors; after saving, only the last 4
-              characters are ever shown.
-            </p>
+            {createdAt ? <p className={styles.since}>Member since {formatDay(createdAt)}</p> : null}
           </div>
-          {keys.length < planLimits.providerKeys ? (
-            <KeyForm providers={keyProviders.map(({ id, label, keysUrl }) => ({ id, label, keysUrl }))} />
-          ) : (
-            <Callout variant="caution" word="Limit reached" size="sm" as="div">
-              <p>You have {planLimits.providerKeys} keys, the most this plan allows. Delete one to add another.</p>
-            </Callout>
-          )}
         </div>
-      </Section>
-
-      <Section
-        id="alerts"
-        title="Alert channels"
-        intro={`Where alerts go when a monitor flags a change or keeps failing. Every channel gets every alert. Up to ${planLimits.alertChannels}.`}
-      >
-        {channels.length > 0 ? (
-          <ul className={styles.list} aria-label="Alert channels">
-            {channels.map((c) => (
-              <li key={c.id} className={styles.item}>
-                <div className={styles.itemText}>
-                  <span className={styles.itemTitle}>{c.label}</span>
-                  <span className={styles.itemMeta}>
-                    {CHANNEL_KINDS[c.kind]} · {c.destination}
-                  </span>
-                </div>
-                <div className={styles.itemActions}>
-                  <TestAlert id={c.id} destination={c.destination} />
-                  <Confirm
-                    trigger="Delete"
-                    triggerLabel={`Delete ${c.label}`}
-                    align="end"
-                    confirmLabel="Delete channel"
-                    action={deleteChannel}
-                    fields={{ id: c.id }}
-                  >
-                    <p>Delete “{c.label}”? Alerts stop going there at once.</p>
-                  </Confirm>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState inline title="No channels yet">
-            Until you add one, changes show only on your monitor pages.
-          </EmptyState>
-        )}
-        <div className={styles.subsection}>
-          <h3 className="section-subtitle">Add channel</h3>
-          {channels.length < planLimits.alertChannels ? (
-            <ChannelForm email={user.email} emailUnavailable={emailUnavailable} />
-          ) : (
-            <Callout variant="caution" word="Limit reached" size="sm" as="div">
-              <p>You have {planLimits.alertChannels} channels, the most this plan allows. Delete one to add another.</p>
-            </Callout>
-          )}
-        </div>
-      </Section>
-
-      <Section id="password" title="Password" intro="Changing it signs you out everywhere else.">
-        <ChangePasswordForm email={user.email} passwordMin={PASSWORD_MIN} />
-      </Section>
-
-      <Section id="delete" title="Delete account" intro="Permanent. There is no undo and no backup to restore from.">
-        <Callout variant="changed" word="Warning" size="sm" as="div">
-          <p>
-            Deletes your account and everything in it: {formatPlural(monitors.length, 'monitor')} with all their runs, results and
-            history, {formatPlural(keys.length, 'saved key')} and {formatPlural(channels.length, 'alert channel')}. Scheduled runs stop at
-            once.
-            {monitors.length > 0 ? (
-              <>
-                {' '}
-                To keep a monitor’s setup, copy its prompts from its page under <Link href="/monitors">Monitors</Link> first.
-              </>
-            ) : null}
+        <div className={styles.contents}>
+          <p className={styles.asideTitle} aria-hidden="true">
+            On this page
           </p>
-        </Callout>
-        <DeleteAccountForm />
-      </Section>
+          <Contents entries={SECTIONS} />
+        </div>
+        <div className={styles.plan}>
+          <p className={styles.asideTitle}>Free beta plan</p>
+          <Meter value={monitors.length} max={planLimits.monitors} label={`${monitorWords} used`}>
+            {monitorWords}
+          </Meter>
+          <ul className={styles.planLinks}>
+            <li>
+              <Link href="/monitors" className="link-standalone">
+                Your monitors
+              </Link>
+            </li>
+            <li>
+              <Link href="/pricing" className="link-standalone">
+                Plan limits
+              </Link>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <div className={styles.panels}>
+        <Panel as="section" flush id="signin" className={styles.panel} aria-labelledby="signin-heading">
+          <PanelHead title="Sign-in" titleId="signin-heading" intro="The email address and password you sign in with." />
+          <ItemList label="Sign-in details">
+            <Item
+              id="email"
+              icon={<MailIcon />}
+              title={<Email address={user.email} />}
+              tag={
+                user.emailVerified ? (
+                  <Badge tone="ok" size="sm" icon={<CheckIcon size={12} />}>
+                    Confirmed
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral" size="sm" icon={<PendingShape />}>
+                    Not confirmed
+                  </Badge>
+                )
+              }
+              actions={emailOn && !user.emailVerified ? <ResendVerification email={user.email} /> : undefined}
+            >
+              <ItemMeta>
+                {user.emailVerified
+                  ? 'Alerts and password-reset links can be sent to this address.'
+                  : emailOn
+                    ? 'Confirming your address lets you receive alerts by email and reset your password if you forget it.'
+                    : 'This installation has no email service set up, so addresses cannot be confirmed. Monitors still run, and alerts can go to Slack or a webhook.'}
+              </ItemMeta>
+            </Item>
+          </ItemList>
+          <ChangePasswordForm email={user.email} passwordMin={PASSWORD_MIN} />
+        </Panel>
+
+        <Panel as="section" flush id="keys" className={styles.panel} aria-labelledby="keys-heading">
+          <PanelHead
+            title="Provider keys"
+            titleId="keys-heading"
+            intro="Monitors call the model on your own key."
+            aside={
+              <Meter
+                value={keys.length}
+                max={planLimits.providerKeys}
+                label={`${keys.length} of ${formatPlural(planLimits.providerKeys, 'provider key')} saved`}
+              />
+            }
+          />
+          {keys.length > 0 ? (
+            <ItemList label="Saved keys">
+              {keys.map((k) => {
+                const using = usedBy(k.id);
+                const names = using.map((m) => m.name);
+                return (
+                  <Item
+                    key={k.id}
+                    icon={<KeyIcon />}
+                    title={k.label}
+                    actions={
+                      <Confirm
+                        trigger="Delete"
+                        triggerLabel={`Delete ${k.label}`}
+                        align="end"
+                        confirmLabel="Delete key"
+                        action={deleteProviderKey}
+                        fields={{ id: k.id }}
+                      >
+                        <p>
+                          Delete “{k.label}”? It is removed from this server at once.
+                          {names.length > 0 ? ` First switch ${names.join(', ')} to another key; a key in use cannot be deleted.` : ''}
+                        </p>
+                      </Confirm>
+                    }
+                  >
+                    <ItemMeta>
+                      {PROVIDERS[k.provider]?.label ?? k.provider} · ends in <code>{k.last4}</code>
+                    </ItemMeta>
+                    <ItemMeta>
+                      {using.length > 0 ? (
+                        <>
+                          Used by{' '}
+                          {using.map((m, i) => (
+                            <Fragment key={m.id}>
+                              {i > 0 ? ', ' : null}
+                              <Link href={`/monitors/${m.id}`}>{m.name}</Link>
+                            </Fragment>
+                          ))}
+                        </>
+                      ) : (
+                        'Not used by any monitor'
+                      )}
+                    </ItemMeta>
+                  </Item>
+                );
+              })}
+            </ItemList>
+          ) : (
+            <PanelBody>
+              <EmptyState inline title="No keys yet">
+                Add one to create your first monitor.
+              </EmptyState>
+            </PanelBody>
+          )}
+          {keys.length < planLimits.providerKeys ? (
+            <KeyForm providers={keyProviders.map(({ id, label, keysUrl }) => ({ id, label, keysUrl }))} startOpen={keyFormOpen} />
+          ) : (
+            <PanelBody>
+              <Callout variant="caution" word="Limit reached" size="sm" as="div">
+                <p>You have {planLimits.providerKeys} keys, the most this plan allows. Delete one to add another.</p>
+              </Callout>
+            </PanelBody>
+          )}
+          <PanelFoot note="Keys are encrypted before they are stored and are used only to run your own monitors. After saving, only the last 4 characters are ever shown." />
+        </Panel>
+
+        <Panel as="section" flush id="alerts" className={styles.panel} aria-labelledby="alerts-heading">
+          <PanelHead
+            title="Alert channels"
+            titleId="alerts-heading"
+            intro="Where alerts go when a monitor flags a change or keeps failing. Every channel gets every alert."
+            aside={
+              <Meter
+                value={channels.length}
+                max={planLimits.alertChannels}
+                label={`${channels.length} of ${formatPlural(planLimits.alertChannels, 'alert channel')} saved`}
+              />
+            }
+          />
+          {channels.length > 0 ? (
+            <ItemList label="Alert channels">
+              {channels.map((c) => {
+                const KindIcon = CHANNEL_ICONS[c.kind];
+                return (
+                  <Item
+                    key={c.id}
+                    icon={<KindIcon />}
+                    title={c.label}
+                    actions={
+                      <>
+                        <TestAlert id={c.id} destination={c.destination} />
+                        <Confirm
+                          trigger="Delete"
+                          triggerLabel={`Delete ${c.label}`}
+                          align="end"
+                          confirmLabel="Delete channel"
+                          action={deleteChannel}
+                          fields={{ id: c.id }}
+                        >
+                          <p>Delete “{c.label}”? Alerts stop going there at once.</p>
+                        </Confirm>
+                      </>
+                    }
+                  >
+                    <ItemMeta>
+                      {CHANNEL_KINDS[c.kind]} · {c.destination}
+                    </ItemMeta>
+                  </Item>
+                );
+              })}
+            </ItemList>
+          ) : (
+            <PanelBody>
+              <EmptyState inline title="No channels yet">
+                Until you add one, changes show only on your monitor pages.
+              </EmptyState>
+            </PanelBody>
+          )}
+          {channels.length < planLimits.alertChannels ? (
+            <ChannelForm email={user.email} emailUnavailable={emailUnavailable} startOpen={channels.length === 0 && !keyFormOpen} />
+          ) : (
+            <PanelBody>
+              <Callout variant="caution" word="Limit reached" size="sm" as="div">
+                <p>You have {planLimits.alertChannels} channels, the most this plan allows. Delete one to add another.</p>
+              </Callout>
+            </PanelBody>
+          )}
+        </Panel>
+
+        <Panel as="section" flush id="delete" className={styles.panel} aria-labelledby="delete-heading">
+          <PanelHead title="Delete account" titleId="delete-heading" intro="Permanent. There is no undo and no backup to restore from." />
+          <PanelBody>
+            <Callout variant="changed" word="Warning" size="sm" as="div">
+              <p>
+                Deletes your account and everything in it: {formatPlural(monitors.length, 'monitor')} with all their runs, results and
+                history, {formatPlural(keys.length, 'saved key')} and {formatPlural(channels.length, 'alert channel')}. Scheduled runs stop
+                at once.
+                {monitors.length > 0 ? (
+                  <>
+                    {' '}
+                    To keep a monitor’s setup, copy its prompts from its page under <Link href="/monitors">Monitors</Link> first.
+                  </>
+                ) : null}
+              </p>
+            </Callout>
+          </PanelBody>
+          <PanelFoot note="Your password is asked for before anything is deleted.">
+            <DeleteAccountForm />
+          </PanelFoot>
+        </Panel>
+      </div>
     </div>
   );
 }
 
-/** One setting: the shared Panel, its heading and intro on the left from 896px, the controls on the right. */
-function Section({ id, title, intro, children }: { id: string; title: string; intro: string; children: ReactNode }) {
+/** An email address that, when it must wrap, wraps after the @ rather than inside a word. */
+function Email({ address }: { address: string }) {
+  const at = address.lastIndexOf('@');
+  if (at <= 0) return address;
   return (
-    <Panel as="section" id={id} className={`section ${styles.section}`} aria-labelledby={`${id}-heading`}>
-      <div className={styles.sectionHead}>
-        <h2 id={`${id}-heading`} className="section-title">
-          {title}
-        </h2>
-        <p className="section-intro">{intro}</p>
-      </div>
-      <div className={styles.sectionBody}>{children}</div>
-    </Panel>
+    <>
+      {address.slice(0, at + 1)}
+      <wbr />
+      {address.slice(at + 1)}
+    </>
   );
 }
 

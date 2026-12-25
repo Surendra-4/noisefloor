@@ -196,9 +196,16 @@
   width: 1rem;
   height: 1rem;
   vertical-align: middle;
-  transition: color var(--duration-fast) var(--ease-out);
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    translate var(--duration-fast) var(--ease-out);
 }
 
 .table tbody tr:hover td[data-chevron] {
   color: var(--color-text);
+}
+
+/* The chevron leans toward where the row leads. */
+.table tbody tr:hover td[data-chevron] svg {
+  translate: 2px 0;
 }

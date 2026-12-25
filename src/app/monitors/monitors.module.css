@@ -5,8 +5,21 @@
  *   phones:  rows stack edge to edge: name | state; model | pass rate; the trace across; when it last ran
  *   sm:      Monitor | Recent runs | Pass rate | State | chevron
  *   md:      + Last run
- *   lg:      + Schedule
+ *   lg:      the name and state columns widen
+ *   77rem:   + Schedule (the page at its full width)
  */
+
+/* ---- Header: the count against the plan as a meter, then the plan's name, as one fact ----
+   Both parts are a line of the meta's own size, so their words share a baseline; a narrow phone
+   moves the plan's name under the meter rather than past the edge. */
+
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  color: var(--color-text-muted);
+}
 
 /* ---- Columns: the name, pass rate and state as wide as on the models list ---- */
 
@@ -52,7 +65,11 @@
   .stateHead {
     width: 11rem;
   }
+}
 
+/* The schedule's words ("Only when you press Run now") need the full page width (--page-max, 77rem):
+   any narrower and the table runs past its frame, clipping the chevrons and squeezing the names. */
+@media (min-width: 77rem) {
   .scheduleHead,
   .schedule {
     display: table-cell;
@@ -161,6 +178,11 @@
 
 .flag[data-kind='anomaly'] {
   color: var(--state-watching-text);
+}
+
+/* "14 h ago" stays in one piece: a narrow column breaks after the comma, never inside the time. */
+.flagWhen {
+  white-space: nowrap;
 }
 
 .times,
@@ -339,18 +361,12 @@
   }
 }
 
-/* ---- First run: three steps in order, in one panel ---- */
-
-.firstRun {
-  display: grid;
-  gap: var(--space-5);
-}
+/* ---- First run: the panel's head, the three steps in its body, the check reference in its foot ---- */
 
 .steps {
   display: grid;
   margin: 0;
   padding: 0;
-  border-top: var(--border-width) solid var(--color-border-subtle);
   list-style: none;
 }
 
@@ -364,6 +380,11 @@
 
 .step + .step {
   border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+/* The body's padding is the space above the first step and below the last. */
+.step:first-child {
+  padding-top: 0;
 }
 
 .step:last-child {
@@ -417,12 +438,6 @@
   min-height: var(--control-md);
 }
 
-.guideLink {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
-}
-
 @media (min-width: 56rem) {
   .steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -430,7 +445,7 @@
   }
 
   .step {
-    padding-bottom: 0;
+    padding-block: 0;
   }
 
   .step + .step {

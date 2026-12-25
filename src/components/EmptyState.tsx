@@ -13,8 +13,8 @@ export interface EmptyStateProps {
 }
 
 /**
- * The one empty state, in the place the data would occupy: a dashed box with a title, what will appear and
- * when, and at most one secondary action. `inline` drops the box for use inside a panel.
+ * The one empty state, in the place the data would occupy: a dashed box with the dotted no-reading mark, a
+ * title, what will appear and when, and at most one secondary action. `inline` drops the box for use inside a panel.
  *
  *   <EmptyState title="No changes yet">Changes appear here the day the detector flags one.</EmptyState>
  */
@@ -32,6 +32,10 @@ export function EmptyState({ title, children, action, inline }: EmptyStateProps)
   }
   return (
     <div className={styles.empty}>
+      {/* The record key's own drawing for "No reading yet": the site's mark for something not there yet. */}
+      <svg className={styles.mark} width="56" height="6" viewBox="0 0 56 6" aria-hidden="true" focusable="false">
+        <path d="M1 3H55" />
+      </svg>
       <p className="component-title">{title}</p>
       {children ? <div className={styles.body}>{children}</div> : null}
       {action ? <div className={styles.action}>{action}</div> : null}

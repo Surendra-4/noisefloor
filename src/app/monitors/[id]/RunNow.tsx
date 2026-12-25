@@ -11,10 +11,11 @@ import { runMonitorNow } from '@/server/monitors/actions';
 import styles from './monitor.module.css';
 
 /**
- * Runs the monitor inline. The action only answers when the run is over (up to about four
- * minutes), so while it works the button is disabled and an elapsed-time counter shows it is alive;
- * there is no per-request progress to report, and none is pretended. The status takes a line of its
- * own under the page's buttons, in room the header keeps for it, so nothing beside it moves.
+ * Runs the monitor inline: the page's one primary button (Pause and Resume are secondary, Edit is
+ * quiet). The action only answers when the run is over (up to about four minutes), so while it works
+ * the button is disabled and an elapsed-time counter shows it is alive; there is no per-request
+ * progress to report, and none is pretended. The status takes a line of its own under the page's
+ * buttons, in room the header keeps for it, so nothing beside it moves.
  */
 export function RunNow({ id, requests }: { id: string; requests: number }) {
   const { state, pending, form } = useActionForm(runMonitorNow, { focusOnFailure: true });
@@ -41,7 +42,7 @@ export function RunNow({ id, requests }: { id: string; requests: number }) {
       className={styles.actionForm}
     >
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="secondary" loading={pending}>
+      <Button type="submit" variant="primary" loading={pending}>
         {pending ? 'Running…' : 'Run now'}
       </Button>
       <div aria-live="polite" className={styles.actionStatus}>

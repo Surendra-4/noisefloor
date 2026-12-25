@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { Badge } from '@/components/Badge';
 import { LinkButton } from '@/components/Button';
 import { DataTable } from '@/components/DataTable';
+import { Meter } from '@/components/Meter';
 import { PageHeader } from '@/components/PageHeader';
-import { Panel } from '@/components/Panel';
+import { Panel, PanelBody, PanelFoot, PanelHead } from '@/components/Panel';
 import { SimulatedTag } from '@/components/SimulatedTag';
 import { StateBadge } from '@/components/StateBadge';
 import { Trace } from '@/components/charts/Trace';
@@ -73,8 +74,12 @@ async function MonitorList() {
         description={DESCRIPTION}
         meta={
           <>
-            <span>
-              {monitors.length} of {formatPlural(planLimits.monitors, 'monitor')} on the free beta plan
+            {/* The count against the plan as a meter; the plan's name follows it on the same line. */}
+            <span className={styles.plan}>
+              <Meter value={monitors.length} max={planLimits.monitors}>
+                {monitors.length} of {formatPlural(planLimits.monitors, 'monitor')}
+              </Meter>
+              <span>on the free beta plan</span>
             </span>
             <span>Up to {formatPlural(planLimits.promptsPerMonitor, 'prompt')} each</span>
             {atLimit ? <span>Delete a monitor to add another</span> : null}
@@ -202,7 +207,10 @@ function Row({ monitor: m, runs, events, now }: { monitor: MonitorSummary; runs:
           <span className={styles.flag} data-kind={flag.kind}>
             <AlertIcon size={14} />
             <span>
-              {EVENT_WORDS[flag.kind](flag.direction === 'down')}, <When ms={flag.createdAt} now={now} />
+              {EVENT_WORDS[flag.kind](flag.direction === 'down')},{' '}
+              <span className={styles.flagWhen}>
+                <When ms={flag.createdAt} now={now} />
+              </span>
             </span>
           </span>
         ) : null}
@@ -239,75 +247,84 @@ function Row({ monitor: m, runs, events, now }: { monitor: MonitorSummary; runs:
   );
 }
 
-/** The first-run state: three steps in order, with the first unfinished one as the main action. */
+/**
+ * The first-run state: three steps in order on the flush panel parts. The first unfinished step holds the
+ * page's one primary button; a later step's way in is a plain link until its turn comes.
+ */
 function FirstRun({ hasKey }: { hasKey: boolean }) {
   return (
-    <Panel aria-labelledby="first-run-heading" className={styles.firstRun}>
-      <div>
-        <h2 id="first-run-heading" className="section-title">
-          Set up your first monitor
-        </h2>
-        <p className="section-intro">
-          A monitor sends your prompts to a model again and again, grades every reply with your checks, and alerts you when the pass
-          rate moves more than its normal run-to-run variation. It takes about five minutes.
-        </p>
-      </div>
-      <ol className={styles.steps}>
-        <li className={styles.step} data-done={hasKey ? '' : undefined}>
-          <span className={styles.marker} aria-hidden="true">
-            {hasKey ? <CheckIcon size={14} /> : '1'}
-          </span>
-          <h3 className="component-title">Add provider key</h3>
-          <p className={styles.stepText}>
-            Monitors call the model on your own API key, so you pay your provider directly. Keys are stored encrypted.
-          </p>
-          <div className={styles.stepAction}>
-            {hasKey ? (
-              <p className={styles.stepDone}>
-                <Badge tone="ok" size="md" icon={<CheckIcon size={12} />}>
-                  Done
-                </Badge>
-                You have a key saved.
-              </p>
-            ) : (
-              <LinkButton href="/account#keys">Add provider key</LinkButton>
-            )}
-          </div>
-        </li>
-        <li className={styles.step}>
-          <span className={styles.marker} aria-hidden="true">
-            2
-          </span>
-          <h3 className="component-title">Write prompts and checks</h3>
-          <p className={styles.stepText}>
-            Use the prompts your product depends on, each with pass/fail checks such as “contains”, “is valid JSON” or “answer
-            equals”.
-          </p>
-          <div className={styles.stepAction}>
-            <LinkButton href="/monitors/new" variant={hasKey ? 'primary' : 'secondary'}>
-              Create monitor
-            </LinkButton>
-          </div>
-        </li>
-        <li className={styles.step}>
-          <span className={styles.marker} aria-hidden="true">
-            3
-          </span>
-          <h3 className="component-title">Pick a schedule</h3>
-          <p className={styles.stepText}>
-            Hourly or daily. The first {monitorDetectConfig.minBaseline} runs learn what normal looks like; after that, a change beyond
-            normal variation sends an alert.
-          </p>
-          <div className={styles.stepAction}>
-            <Link href="/docs/alerts" className={`link-standalone ${styles.stepLink}`}>
-              How alerts work
-            </Link>
-          </div>
-        </li>
-      </ol>
-      <p className={styles.guideLink}>
-        New to writing checks? <Link href="/docs/checks">Read the check reference</Link>.
-      </p>
+    <Panel flush aria-labelledby="first-run-heading">
+      <PanelHead
+        title="Set up your first monitor"
+        titleId="first-run-heading"
+        intro="A monitor sends your prompts to a model again and again, grades every reply with your checks, and alerts you when the pass rate moves more than its normal run-to-run variation. It takes about five minutes."
+      />
+      <PanelBody>
+        <ol className={styles.steps}>
+          <li className={styles.step} data-done={hasKey ? '' : undefined}>
+            <span className={styles.marker} aria-hidden="true">
+              {hasKey ? <CheckIcon size={14} /> : '1'}
+            </span>
+            <h3 className="component-title">Add provider key</h3>
+            <p className={styles.stepText}>
+              Monitors call the model on your own API key, so you pay your provider directly. Keys are stored encrypted.
+            </p>
+            <div className={styles.stepAction}>
+              {hasKey ? (
+                <p className={styles.stepDone}>
+                  <Badge tone="ok" size="md" icon={<CheckIcon size={12} />}>
+                    Done
+                  </Badge>
+                  You have a key saved.
+                </p>
+              ) : (
+                <LinkButton href="/account#keys">Add provider key</LinkButton>
+              )}
+            </div>
+          </li>
+          <li className={styles.step}>
+            <span className={styles.marker} aria-hidden="true">
+              2
+            </span>
+            <h3 className="component-title">Write prompts and checks</h3>
+            <p className={styles.stepText}>
+              Use the prompts your product depends on, each with pass/fail checks such as “contains”, “is valid JSON” or “answer
+              equals”.
+            </p>
+            <div className={styles.stepAction}>
+              {hasKey ? (
+                <LinkButton href="/monitors/new">Create monitor</LinkButton>
+              ) : (
+                <Link href="/monitors/new" className={`link-standalone ${styles.stepLink}`}>
+                  Create monitor
+                </Link>
+              )}
+            </div>
+          </li>
+          <li className={styles.step}>
+            <span className={styles.marker} aria-hidden="true">
+              3
+            </span>
+            <h3 className="component-title">Pick a schedule</h3>
+            <p className={styles.stepText}>
+              Hourly or daily. The first {monitorDetectConfig.minBaseline} runs learn what normal looks like; after that, a change beyond
+              normal variation sends an alert.
+            </p>
+            <div className={styles.stepAction}>
+              <Link href="/docs/alerts" className={`link-standalone ${styles.stepLink}`}>
+                How alerts work
+              </Link>
+            </div>
+          </li>
+        </ol>
+      </PanelBody>
+      <PanelFoot
+        note={
+          <>
+            New to writing checks? <Link href="/docs/checks">Read the check reference</Link>.
+          </>
+        }
+      />
     </Panel>
   );
 }

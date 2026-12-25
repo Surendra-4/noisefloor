@@ -1,6 +1,6 @@
-/* Calibration progress: N small segments (done in the chart line colour) then "Day d of N". */
+/* Meter: N small segments (used ones in the chart line colour), then the count in words. */
 
-.progress {
+.meter {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);

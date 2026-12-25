@@ -2,16 +2,18 @@
  * Shared by the model and change pages (sections, titles and intros use the global .section,
  * .section-title and .section-intro).
  *
- * The answer to "has it changed?" (model page; the monitor page uses the same composition). The Panel
- * sits inside the section rather than being one, so the global section-title spacing rule never adds
- * to the panel's own gap:
+ * The answer to "has it changed?" (the model page and the monitor page use the same composition), on
+ * the flush panel parts. The Panel sits inside the section rather than being one, so the global
+ * section-title spacing rule never adds to the panel's own gap:
  *   <div className="section">
- *     <Panel className={layout.answer} aria-labelledby="answer-title">
- *       <h2 id="answer-title" className="visually-hidden">Has it changed?</h2>
- *       <p className={`section-title ${layout.answerHeadline}`}>{headline, no full stop}</p>
- *       <p className={layout.answerDetail}>{one line of evidence}</p>        (one per line)
- *       <p className={layout.links}><Link className="link-standalone">…</Link>…</p>
- *       <p className={layout.answerMeaning}><StateBadge size="sm" /> {meaning}</p>   (optional)
+ *     <Panel flush aria-labelledby="answer-title">
+ *       <PanelBody className={layout.answer}>
+ *         <h2 id="answer-title" className="visually-hidden">Has it changed?</h2>
+ *         <p className={`section-title ${layout.answerHeadline}`}>{headline, no full stop}</p>
+ *         <p className={layout.answerDetail}>{one line of evidence}</p>        (one per line)
+ *         <p className={layout.links}><Link className="link-standalone">…</Link>…</p>
+ *       </PanelBody>
+ *       <PanelFoot note={<span className={layout.answerMeaning}><StateBadge size="sm" /> <span>{meaning}</span></span>} />   (optional)
  *     </Panel>
  *   </div>
  */
@@ -37,17 +39,12 @@
   line-height: var(--leading-body);
 }
 
-/* The state in words: a sub-group of the panel, so a hairline sets it off. */
+/* The state in words, in the answer's foot band: the small badge, then its one-sentence meaning. */
 .answerMeaning {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding-top: var(--space-4);
-  border-top: var(--border-width) solid var(--color-border-subtle);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-ui);
+  gap: var(--space-1) var(--space-3);
 }
 
 /* A row of standalone links (each a .link-standalone). */

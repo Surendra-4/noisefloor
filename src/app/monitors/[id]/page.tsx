@@ -8,7 +8,7 @@ import { DataTable } from '@/components/DataTable';
 import { EmptyState } from '@/components/EmptyState';
 import { HeaderCounter } from '@/components/HeaderCounter';
 import { PageHeader } from '@/components/PageHeader';
-import { Panel } from '@/components/Panel';
+import { Panel, PanelBody, PanelFoot } from '@/components/Panel';
 import { Callout } from '@/components/Callout';
 import { SimulatedTag } from '@/components/SimulatedTag';
 import { Stat, StatGroup } from '@/components/Stat';
@@ -153,28 +153,36 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
       />
 
       <div className={`section ${styles.overview}`}>
-        {/* The answer: the same composition as a public model's "Has it changed?" (detail-page.module.css). */}
-        <Panel aria-labelledby="answer-title" className={layout.answer}>
-          <h2 id="answer-title" className="visually-hidden">
-            Has it changed?
-          </h2>
-          <p className={`section-title ${layout.answerHeadline}`}>{headline(status, m).replace(/\.$/, '')}</p>
-          {nextRun ? <p className={layout.answerDetail}>{nextRun}</p> : null}
-          <p className={layout.links}>
-            {m.events.length > 0 ? (
-              <Link href="#events-heading" className="link-standalone">
-                See the events
+        {/* The answer, on the flush panel parts: the headline, when it runs next and the links in the body
+            (the type of a public model's "Has it changed?", detail-page.module.css); the state in words in
+            the foot band. */}
+        <Panel flush aria-labelledby="answer-title">
+          <PanelBody className={layout.answer}>
+            <h2 id="answer-title" className="visually-hidden">
+              Has it changed?
+            </h2>
+            <p className={`section-title ${layout.answerHeadline}`}>{headline(status, m).replace(/\.$/, '')}</p>
+            {nextRun ? <p className={layout.answerDetail}>{nextRun}</p> : null}
+            <p className={layout.links}>
+              {m.events.length > 0 ? (
+                <Link href="#events-heading" className="link-standalone">
+                  See the events
+                </Link>
+              ) : null}
+              <Link href="/docs/alerts" className="link-standalone">
+                How alerts work
               </Link>
-            ) : null}
-            <Link href="/docs/alerts" className="link-standalone">
-              How alerts work
-            </Link>
-          </p>
+            </p>
+          </PanelBody>
           {/* While calibrating, and before any run, the headline already says it all. */}
           {status === 'calibrating' || status === 'no_data' ? null : (
-            <p className={layout.answerMeaning}>
-              <StateBadge status={status} size="sm" /> {MONITOR_STATE_MEANINGS[status]}
-            </p>
+            <PanelFoot
+              note={
+                <span className={layout.answerMeaning}>
+                  <StateBadge status={status} size="sm" /> <span>{MONITOR_STATE_MEANINGS[status]}</span>
+                </span>
+              }
+            />
           )}
         </Panel>
 
@@ -284,10 +292,13 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
             </tr>
           </tbody>
         </DataTable>
-        <div className={styles.manage}>
+        {/* What can be done to this monitor as a whole, under its setup at the table's right edge, as the
+            page's own actions sit at the right of the header. */}
+        <div role="group" aria-labelledby="setup-heading" className={styles.manage}>
           <Confirm
             trigger="Reset baseline"
             tone="primary"
+            align="end"
             confirmLabel="Reset baseline"
             action={resetBaseline}
             fields={{ id: m.id }}
@@ -299,7 +310,7 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
             </p>
             <p>Past runs and events stay on this page.</p>
           </Confirm>
-          <Confirm trigger="Delete monitor" confirmLabel={`Delete “${m.name}”`} action={deleteMonitor} fields={{ id: m.id }}>
+          <Confirm trigger="Delete monitor" confirmLabel={`Delete “${m.name}”`} action={deleteMonitor} fields={{ id: m.id }} align="end">
             <p>
               Delete “{m.name}”? Its {formatPlural(m.prompts.length, 'prompt')}, every run, every stored reply and its event history
               are deleted, and its alerts stop. This cannot be undone.

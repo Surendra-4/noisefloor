@@ -57,6 +57,12 @@
   background: var(--button-bg-active);
 }
 
+/* Pressed: the button goes down one pixel and loses its rest lift. */
+.button:active:not(:disabled, [aria-disabled='true']) {
+  box-shadow: none;
+  translate: 0 1px;
+}
+
 .button:focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);

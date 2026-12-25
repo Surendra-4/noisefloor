@@ -332,10 +332,19 @@
   }
 }
 
+/* Reset baseline and Delete monitor: one group, closer to the table than the section's own gaps, so it
+   reads as acting on what the table describes. At the table's right edge from sm; the confirmations open
+   leftwards from there. */
 .manage {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-3);
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 40rem) {
+  .manage {
+    justify-content: flex-end;
+  }
 }

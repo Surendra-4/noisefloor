@@ -320,6 +320,30 @@ header + .section {
   overflow-wrap: anywhere;
 }
 
+/*
+ * Disclosures that mark themselves data-reveal open and close over --duration-base where the browser can
+ * animate to an automatic height; elsewhere they simply open. The clip margin keeps a focus ring on the
+ * last control inside from being cut. Floating confirmations do not take it (they must not be clipped).
+ */
+@supports (interpolate-size: allow-keywords) {
+  details[data-reveal] {
+    interpolate-size: allow-keywords;
+  }
+
+  details[data-reveal]::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    overflow-clip-margin: 4px;
+    transition:
+      block-size var(--duration-base) var(--ease-out),
+      content-visibility var(--duration-base) allow-discrete;
+  }
+
+  details[data-reveal][open]::details-content {
+    block-size: auto;
+  }
+}
+
 /* Touch screens: standalone links are at least one control tall. */
 @media (pointer: coarse) {
   .link-standalone {

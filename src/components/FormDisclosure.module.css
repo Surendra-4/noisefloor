@@ -1,0 +1,87 @@
+/*
+ * Form disclosure: a row-height summary in link blue ("+ Add provider key") that opens a form in place.
+ * Inside a flush panel it takes the panel's side padding and sits under the rows as their last row.
+ */
+
+.disclosure {
+  min-width: 0;
+  scroll-margin-top: calc(var(--header-height) + var(--space-5));
+}
+
+/* After rows or a body it is split from them by the row hairline. */
+:where(ul, div) + .disclosure {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row);
+  padding-inline: var(--panel-pad, 0);
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-ui);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-link-hover);
+}
+
+/* Rows draw the focus ring inset, so it is not cut by the panel's frame. */
+.summary:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-width));
+  border-radius: var(--radius-sm);
+}
+
+/* The last row of a panel keeps the frame's inner corners while it is closed. */
+.disclosure:last-child:not([open]) > .summary {
+  border-radius: 0 0 calc(var(--radius-xl) - var(--border-width)) calc(var(--radius-xl) - var(--border-width));
+}
+
+.plus {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+/* Open: the plus turns into a cross, which closes the form again. */
+.disclosure[open] > .summary .plus {
+  transform: rotate(45deg);
+}
+
+/* An edit row ("Change password") ends in the inline disclosure's chevron, which turns when it is open. */
+.chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.disclosure[open] > .summary .chevron {
+  transform: rotate(180deg);
+}
+
+/* The form keeps a form's width however wide the panel is. */
+.body {
+  padding: var(--space-2) var(--panel-pad, 0) var(--panel-pad, var(--space-5));
+}
+
+.body > * {
+  max-width: 34rem;
+}

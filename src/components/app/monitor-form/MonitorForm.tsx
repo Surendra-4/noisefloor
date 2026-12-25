@@ -48,6 +48,14 @@ export interface MonitorFormProps {
 /** `checksSchema` allows this many checks per prompt. */
 const MAX_CHECKS = 20;
 
+/** The form's sections, for the "On this page" list in the side rail (wide screens only). */
+const SECTIONS = [
+  { id: 'mf-model', label: 'Model' },
+  { id: 'mf-request', label: 'Request' },
+  { id: 'mf-prompts', label: 'Prompts' },
+  { id: 'mf-schedule', label: 'Schedule and alerts' },
+];
+
 const SENSITIVITY_HINTS: Record<Sensitivity, string> = {
   low: 'Flags only large changes.',
   medium: 'A balance between missed changes and false alarms.',
@@ -265,427 +273,457 @@ export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, min
       className={styles.form}
       noValidate
     >
-      <noscript>
-        <Callout variant="notice" title="This form needs JavaScript" titleAs="p">
-          <p>The prompt and check editor runs in your browser. Turn on JavaScript for this site to create or edit a monitor.</p>
-        </Callout>
-      </noscript>
+      <div className={styles.fields}>
+        <noscript>
+          <Callout variant="notice" title="This form needs JavaScript" titleAs="p">
+            <p>The prompt and check editor runs in your browser. Turn on JavaScript for this site to create or edit a monitor.</p>
+          </Callout>
+        </noscript>
 
-      <div ref={summary} tabIndex={-1} className={styles.summary}>
-        {failure && (!failure.named || Object.keys(errors).length > 0) ? (
-          failure.focusSummary ? (
-            // Focus comes here, which reads it; as an alert as well it would be read twice.
-            <Callout variant="changed" size="sm" word="Error" as="div">
-              <div>{failure.message}</div>
-            </Callout>
-          ) : (
-            <FormError key={failure.id}>{failure.message}</FormError>
-          )
-        ) : null}
-      </div>
-
-      {monitor ? <input type="hidden" name="id" value={monitor.id} /> : null}
-      <input type="hidden" name="prompts" value={JSON.stringify(payload)} />
-
-      <section className={styles.section} aria-labelledby="mf-model">
-        <div className={styles.sectionHead}>
-          <h2 id="mf-model" className="section-title">
-            Model
-          </h2>
-          <p className="section-intro">The model to watch, and the key the monitor uses to call it.</p>
-        </div>
-        <Field label="Monitor name" help="For you, in the list and in alerts, e.g. “Support bot answers”." error={errors.name}>
-          <Input name="name" value={fields.name} onChange={(e) => set('name', e.target.value)} maxLength={80} autoComplete="off" data-path="name" />
-        </Field>
-        <div className={styles.pair}>
-          <Field label="Provider" help="The API your product sends its requests to." error={errors.provider}>
-            <Select
-              name="provider"
-              value={fields.provider}
-              onChange={(e) => {
-                const next = e.target.value;
-                setFields((f) => ({ ...f, provider: next, keyId: keys.find((k) => k.provider === next)?.id ?? '' }));
-                setAddingKey(false);
-                edited('provider', 'keyId');
-              }}
-              data-path="provider"
-            >
-              {providers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Model" help={provider?.modelHint} error={errors.apiModel}>
-            <Input
-              name="apiModel"
-              value={fields.apiModel}
-              onChange={(e) => set('apiModel', e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              autoCapitalize="none"
-              className={styles.mono}
-              data-path="apiModel"
-            />
-          </Field>
+        <div ref={summary} tabIndex={-1} className={styles.summary}>
+          {failure && (!failure.named || Object.keys(errors).length > 0) ? (
+            failure.focusSummary ? (
+              // Focus comes here, which reads it; as an alert as well it would be read twice.
+              <Callout variant="changed" size="sm" word="Error" as="div">
+                <div>{failure.message}</div>
+              </Callout>
+            ) : (
+              <FormError key={failure.id}>{failure.message}</FormError>
+            )
+          ) : null}
         </div>
 
-        {providerKeys.length > 0 ? (
-          <div className={styles.keyRow}>
-            <Field label="API key" help="The monitor sends every request on this key." error={errors.keyId}>
-              <Select name="keyId" value={fields.keyId} onChange={(e) => set('keyId', e.target.value)} data-path="keyId">
-                {providerKeys.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.label} (ends in {k.last4})
+        {monitor ? <input type="hidden" name="id" value={monitor.id} /> : null}
+        <input type="hidden" name="prompts" value={JSON.stringify(payload)} />
+
+        <section className={styles.section} aria-labelledby="mf-model">
+          <div className={styles.sectionHead}>
+            <h2 id="mf-model" className="section-title">
+              Model
+            </h2>
+            <p className="section-intro">The model to watch, and the key the monitor uses to call it.</p>
+          </div>
+          <Field label="Monitor name" help="For you, in the list and in alerts, e.g. “Support bot answers”." error={errors.name}>
+            <Input name="name" value={fields.name} onChange={(e) => set('name', e.target.value)} maxLength={80} autoComplete="off" data-path="name" />
+          </Field>
+          <div className={styles.pair}>
+            <Field label="Provider" help="The API your product sends its requests to." error={errors.provider}>
+              <Select
+                name="provider"
+                value={fields.provider}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setFields((f) => ({ ...f, provider: next, keyId: keys.find((k) => k.provider === next)?.id ?? '' }));
+                  setAddingKey(false);
+                  edited('provider', 'keyId');
+                }}
+                data-path="provider"
+              >
+                {providers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
                   </option>
                 ))}
               </Select>
             </Field>
-            {provider && !addingKey ? (
-              <Button
-                variant="quiet"
-                className={styles.inlineAction}
-                onClick={() => setAddingKey(true)}
-                icon={<PlusIcon size={16} />}
-                iconPosition="start"
-                data-focus="add-key"
-              >
-                Add another {provider.label} key
-              </Button>
-            ) : null}
+            <Field label="Model" help={provider?.modelHint} error={errors.apiModel}>
+              <Input
+                name="apiModel"
+                value={fields.apiModel}
+                onChange={(e) => set('apiModel', e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="none"
+                className={styles.mono}
+                data-path="apiModel"
+              />
+            </Field>
           </div>
-        ) : (
-          <input type="hidden" name="keyId" value="" />
-        )}
-        {provider && (providerKeys.length === 0 || addingKey) ? (
-          <InlineKeyAdd
-            provider={provider}
-            first={providerKeys.length === 0}
-            error={providerKeys.length === 0 ? errors.keyId : undefined}
-            onKeyInput={() => edited('keyId')}
-            onAdded={(id) => {
-              set('keyId', id);
-              setAddingKey(false);
-              // The first key's menu is drawn by the refreshed page, so this may wait a render or two.
-              focusNext('select[name="keyId"]');
-            }}
-            onCancel={
-              providerKeys.length > 0
-                ? () => {
-                    setAddingKey(false);
-                    focusNext(focusAt('add-key'));
-                  }
-                : undefined
-            }
-          />
-        ) : null}
-      </section>
 
-      <section className={styles.section} aria-labelledby="mf-request">
-        <div className={styles.sectionHead}>
-          <h2 id="mf-request" className="section-title">
-            Request
-          </h2>
-          <p className="section-intro">Sent with every prompt, the way your product sends it.</p>
-        </div>
-        <Field
-          label="System prompt"
-          required={false}
-          help="Sent before every prompt, as your product sends it. Leave empty if you use none."
-          error={errors.system}
-        >
-          <Textarea
-            name="system"
-            value={fields.system}
-            onChange={(e) => set('system', e.target.value)}
-            rows={3}
-            data
-            maxLength={limits.maxPromptChars}
-            className={styles.grow}
-            data-path="system"
-          />
-        </Field>
-        <div className={styles.pair}>
-          <Field label="Output token cap" help={`Per reply, up to ${formatCount(limits.maxOutputTokens)}. Bounds what each request can cost.`} error={errors.maxOutputTokens}>
-            <Input
-              name="maxOutputTokens"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={limits.maxOutputTokens}
-              value={fields.maxOutputTokens}
-              onChange={(e) => set('maxOutputTokens', e.target.value)}
-              className={styles.number}
-              data-path="maxOutputTokens"
+          {providerKeys.length > 0 ? (
+            <div className={styles.keyRow}>
+              <Field label="API key" help="The monitor sends every request on this key." error={errors.keyId}>
+                <Select name="keyId" value={fields.keyId} onChange={(e) => set('keyId', e.target.value)} data-path="keyId">
+                  {providerKeys.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.label} (ends in {k.last4})
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {provider && !addingKey ? (
+                <Button
+                  variant="quiet"
+                  className={styles.inlineAction}
+                  onClick={() => setAddingKey(true)}
+                  icon={<PlusIcon size={16} />}
+                  iconPosition="start"
+                  data-focus="add-key"
+                >
+                  Add another {provider.label} key
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <input type="hidden" name="keyId" value="" />
+          )}
+          {provider && (providerKeys.length === 0 || addingKey) ? (
+            <InlineKeyAdd
+              provider={provider}
+              first={providerKeys.length === 0}
+              error={providerKeys.length === 0 ? errors.keyId : undefined}
+              onKeyInput={() => edited('keyId')}
+              onAdded={(id) => {
+                set('keyId', id);
+                setAddingKey(false);
+                // The first key's menu is drawn by the refreshed page, so this may wait a render or two.
+                focusNext('select[name="keyId"]');
+              }}
+              onCancel={
+                providerKeys.length > 0
+                  ? () => {
+                      setAddingKey(false);
+                      focusNext(focusAt('add-key'));
+                    }
+                  : undefined
+              }
             />
-          </Field>
+          ) : null}
+        </section>
+
+        <section className={styles.section} aria-labelledby="mf-request">
+          <div className={styles.sectionHead}>
+            <h2 id="mf-request" className="section-title">
+              Request
+            </h2>
+            <p className="section-intro">Sent with every prompt, the way your product sends it.</p>
+          </div>
           <Field
-            label="Samples per prompt"
-            help={`1 to ${limits.maxSamplesPerPrompt}. Models answer differently each time; more samples detect smaller changes.`}
-            error={errors.samplesPerPrompt}
+            label="System prompt"
+            required={false}
+            help="Sent before every prompt, as your product sends it. Leave empty if you use none."
+            error={errors.system}
           >
-            <Input
-              name="samplesPerPrompt"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={limits.maxSamplesPerPrompt}
-              value={fields.samplesPerPrompt}
-              onChange={(e) => set('samplesPerPrompt', e.target.value)}
-              className={styles.number}
-              data-path="samplesPerPrompt"
+            <Textarea
+              name="system"
+              value={fields.system}
+              onChange={(e) => set('system', e.target.value)}
+              rows={3}
+              data
+              maxLength={limits.maxPromptChars}
+              className={styles.grow}
+              data-path="system"
             />
           </Field>
-        </div>
-      </section>
+          <div className={styles.pair}>
+            <Field label="Output token cap" help={`Per reply, up to ${formatCount(limits.maxOutputTokens)}. Bounds what each request can cost.`} error={errors.maxOutputTokens}>
+              <Input
+                name="maxOutputTokens"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={limits.maxOutputTokens}
+                value={fields.maxOutputTokens}
+                onChange={(e) => set('maxOutputTokens', e.target.value)}
+                className={styles.number}
+                data-path="maxOutputTokens"
+              />
+            </Field>
+            <Field
+              label="Samples per prompt"
+              help={`1 to ${limits.maxSamplesPerPrompt}. Models answer differently each time; more samples detect smaller changes.`}
+              error={errors.samplesPerPrompt}
+            >
+              <Input
+                name="samplesPerPrompt"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={limits.maxSamplesPerPrompt}
+                value={fields.samplesPerPrompt}
+                onChange={(e) => set('samplesPerPrompt', e.target.value)}
+                className={styles.number}
+                data-path="samplesPerPrompt"
+              />
+            </Field>
+          </div>
+        </section>
 
-      <section className={styles.section} aria-labelledby="mf-prompts">
-        <div className={styles.sectionHead}>
-          <h2 id="mf-prompts" className="section-title">
-            Prompts
-          </h2>
-          <p className="section-intro">
-            <span className={styles.count}>
-              {prompts.length} of {limits.promptsPerMonitor}.
-            </span>{' '}
-            A sample passes when every one of its prompt’s checks passes.
-          </p>
-        </div>
-        <ol className={styles.promptList}>
-          {prompts.map((p, i) => {
-            const label = `Prompt ${i + 1}`;
-            const promptErrors = errors[`${p.key}.checks`];
-            return (
-              <li key={p.key}>
-                <Panel as="div" className={styles.prompt} role="group" aria-labelledby={titleId(p.key)}>
-                <div className={styles.promptHead}>
-                  <h3 id={titleId(p.key)} className={`section-subtitle ${styles.promptTitle}`} tabIndex={-1}>
-                    {label}
-                  </h3>
-                  {prompts.length > 1 ? (
-                    <div className={styles.promptTools}>
+        <section className={styles.section} aria-labelledby="mf-prompts">
+          <div className={styles.sectionHead}>
+            <h2 id="mf-prompts" className="section-title">
+              Prompts
+            </h2>
+            <p className="section-intro">
+              <span className={styles.count}>
+                {prompts.length} of {limits.promptsPerMonitor}.
+              </span>{' '}
+              A sample passes when every one of its prompt’s checks passes.
+            </p>
+          </div>
+          <ol className={styles.promptList}>
+            {prompts.map((p, i) => {
+              const label = `Prompt ${i + 1}`;
+              const promptErrors = errors[`${p.key}.checks`];
+              return (
+                <li key={p.key}>
+                  <Panel as="div" flush className={styles.prompt} role="group" aria-labelledby={titleId(p.key)}>
+                    <div className={styles.promptHead}>
+                      <h3 id={titleId(p.key)} className={`section-subtitle ${styles.promptTitle}`} tabIndex={-1}>
+                        {label}
+                      </h3>
+                      {prompts.length > 1 ? (
+                        <div className={styles.promptTools}>
+                          <Button
+                            variant="quiet"
+                            className={styles.iconButton}
+                            onClick={() => move(i, i - 1)}
+                            disabled={i === 0}
+                            aria-label={`Move ${label.toLowerCase()} up`}
+                            data-focus={`${p.key}-up`}
+                          >
+                            <ArrowUpIcon size={16} />
+                          </Button>
+                          <Button
+                            variant="quiet"
+                            className={styles.iconButton}
+                            onClick={() => move(i, i + 1)}
+                            disabled={i === prompts.length - 1}
+                            aria-label={`Move ${label.toLowerCase()} down`}
+                            data-focus={`${p.key}-down`}
+                          >
+                            <ArrowDownIcon size={16} />
+                          </Button>
+                          <Button variant="quiet" className={styles.remove} onClick={() => removePrompt(i)} aria-label={`Remove ${label.toLowerCase()}`}>
+                            Remove
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className={styles.promptBody}>
+                      {rewritten(p, i) ? (
+                        <Callout variant="caution" size="sm" as="div">
+                          <p>The text or checks changed, so saving starts this prompt’s history again; its earlier results stop counting.</p>
+                        </Callout>
+                      ) : null}
+                      <Field label="Name" help="Shown in results and alerts." error={errors[`${p.key}.name`]}>
+                        <Input
+                          value={p.name}
+                          onChange={(e) => editPrompt(p.key, 'name', e.target.value)}
+                          maxLength={80}
+                          autoComplete="off"
+                          data-focus={`${p.key}-name`}
+                          data-path={`${p.key}.name`}
+                        />
+                      </Field>
+                      <Field
+                        label="Prompt"
+                        help={`Exactly what is sent to the model. ${formatCount(p.prompt.length)} of ${formatCount(limits.maxPromptChars)} characters.`}
+                        error={errors[`${p.key}.prompt`]}
+                      >
+                        <Textarea
+                          value={p.prompt}
+                          onChange={(e) => editPrompt(p.key, 'prompt', e.target.value)}
+                          rows={5}
+                          data
+                          maxLength={limits.maxPromptChars}
+                          className={styles.grow}
+                          data-path={`${p.key}.prompt`}
+                        />
+                      </Field>
+                    </div>
+                    <div className={styles.checks}>
+                      <h4 className={styles.checksHeading}>Checks</h4>
+                      <ul className={styles.checkList}>
+                        {p.checks.map((c, j) => (
+                          <li key={c.key}>
+                            <CheckEditor
+                              check={c}
+                              path={`${p.key}.${c.key}`}
+                              title={`Check ${j + 1}`}
+                              name={`Check ${j + 1} of ${label.toLowerCase()}`}
+                              onChange={(next, field) => {
+                                updatePrompt(p.key, { checks: p.checks.map((x) => (x.key === c.key ? next : x)) });
+                                edited(field ? `${p.key}.${c.key}.${field}` : `${p.key}.${c.key}`);
+                              }}
+                              onRemove={p.checks.length > 1 ? () => removeCheck(p, j) : undefined}
+                              errors={Object.fromEntries(
+                                Object.entries(errors)
+                                  .filter(([k]) => k === `${p.key}.${c.key}` || k.startsWith(`${p.key}.${c.key}.`))
+                                  .map(([k, v]) => [k.slice(`${p.key}.${c.key}.`.length), v]),
+                              )}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                      {promptErrors ? (
+                        <p className={styles.error}>
+                          <AlertIcon size={16} />
+                          <span>{promptErrors}</span>
+                        </p>
+                      ) : null}
                       <Button
                         variant="quiet"
-                        className={styles.iconButton}
-                        onClick={() => move(i, i - 1)}
-                        disabled={i === 0}
-                        aria-label={`Move ${label.toLowerCase()} up`}
-                        data-focus={`${p.key}-up`}
+                        className={styles.inlineAction}
+                        onClick={() => addCheck(p)}
+                        disabled={p.checks.length >= MAX_CHECKS}
+                        icon={<PlusIcon size={16} />}
+                        iconPosition="start"
+                        data-focus={`${p.key}-add-check`}
+                        data-path={`${p.key}.checks`}
                       >
-                        <ArrowUpIcon size={16} />
-                      </Button>
-                      <Button
-                        variant="quiet"
-                        className={styles.iconButton}
-                        onClick={() => move(i, i + 1)}
-                        disabled={i === prompts.length - 1}
-                        aria-label={`Move ${label.toLowerCase()} down`}
-                        data-focus={`${p.key}-down`}
-                      >
-                        <ArrowDownIcon size={16} />
-                      </Button>
-                      <Button variant="quiet" className={styles.remove} onClick={() => removePrompt(i)} aria-label={`Remove ${label.toLowerCase()}`}>
-                        Remove
+                        {p.checks.length >= MAX_CHECKS ? `${MAX_CHECKS} checks is the limit` : 'Add check'}
                       </Button>
                     </div>
-                  ) : null}
-                </div>
-                {rewritten(p, i) ? (
-                  <Callout variant="caution" size="sm" as="div">
-                    <p>The text or checks changed, so saving starts this prompt’s history again; its earlier results stop counting.</p>
-                  </Callout>
-                ) : null}
-                <Field label="Name" help="Shown in results and alerts." error={errors[`${p.key}.name`]}>
-                  <Input
-                    value={p.name}
-                    onChange={(e) => editPrompt(p.key, 'name', e.target.value)}
-                    maxLength={80}
-                    autoComplete="off"
-                    data-focus={`${p.key}-name`}
-                    data-path={`${p.key}.name`}
-                  />
-                </Field>
-                <Field
-                  label="Prompt"
-                  help={`Exactly what is sent to the model. ${formatCount(p.prompt.length)} of ${formatCount(limits.maxPromptChars)} characters.`}
-                  error={errors[`${p.key}.prompt`]}
-                >
-                  <Textarea
-                    value={p.prompt}
-                    onChange={(e) => editPrompt(p.key, 'prompt', e.target.value)}
-                    rows={5}
-                    data
-                    maxLength={limits.maxPromptChars}
-                    className={styles.grow}
-                    data-path={`${p.key}.prompt`}
-                  />
-                </Field>
-                <div className={styles.checks}>
-                  <h4 className={styles.checksHeading}>Checks</h4>
-                  <ul className={styles.checkList}>
-                    {p.checks.map((c, j) => (
-                      <li key={c.key}>
-                        <CheckEditor
-                          check={c}
-                          path={`${p.key}.${c.key}`}
-                          title={`Check ${j + 1}`}
-                          name={`Check ${j + 1} of ${label.toLowerCase()}`}
-                          onChange={(next, field) => {
-                            updatePrompt(p.key, { checks: p.checks.map((x) => (x.key === c.key ? next : x)) });
-                            edited(field ? `${p.key}.${c.key}.${field}` : `${p.key}.${c.key}`);
-                          }}
-                          onRemove={p.checks.length > 1 ? () => removeCheck(p, j) : undefined}
-                          errors={Object.fromEntries(
-                            Object.entries(errors)
-                              .filter(([k]) => k === `${p.key}.${c.key}` || k.startsWith(`${p.key}.${c.key}.`))
-                              .map(([k, v]) => [k.slice(`${p.key}.${c.key}.`.length), v]),
-                          )}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                  {promptErrors ? (
-                    <p className={styles.error}>
-                      <AlertIcon size={16} />
-                      <span>{promptErrors}</span>
-                    </p>
-                  ) : null}
-                  <Button
-                    variant="quiet"
-                    className={styles.inlineAction}
-                    onClick={() => addCheck(p)}
-                    disabled={p.checks.length >= MAX_CHECKS}
-                    icon={<PlusIcon size={16} />}
-                    iconPosition="start"
-                    data-focus={`${p.key}-add-check`}
-                    data-path={`${p.key}.checks`}
-                  >
-                    {p.checks.length >= MAX_CHECKS ? `${MAX_CHECKS} checks is the limit` : 'Add check'}
-                  </Button>
-                </div>
-                </Panel>
-              </li>
-            );
-          })}
-        </ol>
-        <Button
-          variant="quiet"
-          className={styles.inlineAction}
-          onClick={addPrompt}
-          disabled={prompts.length >= limits.promptsPerMonitor}
-          icon={<PlusIcon size={16} />}
-          iconPosition="start"
-        >
-          {prompts.length >= limits.promptsPerMonitor ? `${limits.promptsPerMonitor} prompts is the limit` : 'Add prompt'}
-        </Button>
-      </section>
-
-      <section className={styles.section} aria-labelledby="mf-schedule">
-        <div className={styles.sectionHead}>
-          <h2 id="mf-schedule" className="section-title">
-            Schedule and alerts
-          </h2>
-          <p className="section-intro">How often to run, and how large a change must be before you are alerted.</p>
-        </div>
-        <div className={styles.choiceGroup}>
-          <fieldset className={choices.choices} aria-describedby={errors.schedule ? 'mf-schedule-error' : undefined}>
-            <legend className={choices.legend}>Run</legend>
-            {(Object.keys(SCHEDULE_LABELS) as Schedule[]).map((s) => (
-              <Choice
-                key={s}
-                name="schedule"
-                value={s}
-                checked={fields.schedule === s}
-                onChange={() => set('schedule', s)}
-                label={SCHEDULE_LABELS[s]}
-                help={
-                  s === 'manual'
-                    ? 'No schedule and no alerts from scheduled runs; useful for trying prompts out.'
-                    : `The first ${minBaseline} runs learn what normal looks like: about ${minBaseline} ${s === 'hourly' ? 'hours' : 'days'}.`
-                }
-              />
-            ))}
-          </fieldset>
-          {errors.schedule ? (
-            <p className={styles.error} id="mf-schedule-error">
-              <AlertIcon size={16} />
-              <span>{errors.schedule}</span>
-            </p>
-          ) : null}
-        </div>
-        <div className={styles.choiceGroup}>
-          <fieldset className={choices.choices} aria-describedby={errors.sensitivity ? 'mf-sensitivity-error' : undefined}>
-            <legend className={choices.legend}>Sensitivity</legend>
-            {(Object.keys(SENSITIVITY_LABELS) as Sensitivity[]).map((s) => (
-              <Choice
-                key={s}
-                name="sensitivity"
-                value={s}
-                checked={fields.sensitivity === s}
-                onChange={() => set('sensitivity', s)}
-                label={SENSITIVITY_LABELS[s]}
-                help={`${SENSITIVITY_HINTS[s]} Expect ${falseAlarmRate(falseAlarms[s])} of a model that never changes${
-                  perDay > 0 ? `; at ${fields.schedule} runs, one every ${falseAlarmSpan(falseAlarms[s], perDay)}` : ''
-                }.`}
-              />
-            ))}
-          </fieldset>
-          {errors.sensitivity ? (
-            <p className={styles.error} id="mf-sensitivity-error">
-              <AlertIcon size={16} />
-              <span>{errors.sensitivity}</span>
-            </p>
-          ) : null}
-        </div>
-      </section>
-
-      <section className={styles.section} aria-labelledby="mf-cost">
-        <h2 id="mf-cost" className="section-title">
-          Each run
-        </h2>
-        <div className={styles.cost}>
-          <p className={styles.sum}>
-            {formatPlural(prompts.length, 'prompt')} × {formatPlural(samples, 'sample')} = <strong>{formatPlural(requests, 'request')}</strong>
-          </p>
-          <p className={styles.note}>
-            {perDay > 0
-              ? `${formatPlural(perDay, 'run')} a day: ${formatPlural(requests * perDay, 'request')} a day on your key.`
-              : 'Runs only when you press Run now.'}{' '}
-            Replies are capped at {formatCount(cap)} output tokens, so a run bills at most {formatCount(requests * cap)} output tokens plus
-            your prompts’ input tokens.
-          </p>
-        </div>
-        {resets.length > 0 ? (
-          <Callout variant="caution" size="sm" as="div">
-            <p>
-              You changed {resets.join(', ')}. Saving resets the baseline: earlier runs measured something else, so the next {minBaseline} runs
-              calibrate and nothing can be flagged until they finish.
-            </p>
-          </Callout>
-        ) : null}
-        {rewrittenCount > 0 || removed.length > 0 ? (
-          <Callout variant="caution" size="sm" as="div">
-            <p>
-              {[
-                rewrittenCount > 0 && `${formatPlural(rewrittenCount, 'edited prompt')} ${rewrittenCount === 1 ? 'starts' : 'start'} a new history`,
-                removed.length > 0 && `${removed.map((r) => `“${r.name}”`).join(', ')} will be removed with ${removed.length === 1 ? 'its' : 'their'} history`,
-              ]
-                .filter(Boolean)
-                .join('; ')}
-              .
-            </p>
-          </Callout>
-        ) : null}
-        <div className={styles.actions}>
-          <Button type="submit" loading={pending}>
-            {pending ? 'Saving…' : monitor ? (resets.length > 0 ? 'Save and reset baseline' : 'Save changes') : 'Create monitor'}
+                  </Panel>
+                </li>
+              );
+            })}
+          </ol>
+          <Button
+            variant="quiet"
+            className={styles.inlineAction}
+            onClick={addPrompt}
+            disabled={prompts.length >= limits.promptsPerMonitor}
+            icon={<PlusIcon size={16} />}
+            iconPosition="start"
+          >
+            {prompts.length >= limits.promptsPerMonitor ? `${limits.promptsPerMonitor} prompts is the limit` : 'Add prompt'}
           </Button>
-          <LinkButton href={monitor ? `/monitors/${monitor.id}` : '/monitors'} variant="quiet">
-            Cancel
-          </LinkButton>
-        </div>
-      </section>
+        </section>
+
+        <section className={styles.section} aria-labelledby="mf-schedule">
+          <div className={styles.sectionHead}>
+            <h2 id="mf-schedule" className="section-title">
+              Schedule and alerts
+            </h2>
+            <p className="section-intro">How often to run, and how large a change must be before you are alerted.</p>
+          </div>
+          <div className={styles.choiceGroup}>
+            <fieldset className={choices.choices} aria-describedby={errors.schedule ? 'mf-schedule-error' : undefined}>
+              <legend className={choices.legend}>Run</legend>
+              {(Object.keys(SCHEDULE_LABELS) as Schedule[]).map((s) => (
+                <Choice
+                  key={s}
+                  name="schedule"
+                  value={s}
+                  checked={fields.schedule === s}
+                  onChange={() => set('schedule', s)}
+                  label={SCHEDULE_LABELS[s]}
+                  help={
+                    s === 'manual'
+                      ? 'No schedule and no alerts from scheduled runs; useful for trying prompts out.'
+                      : `The first ${minBaseline} runs learn what normal looks like: about ${minBaseline} ${s === 'hourly' ? 'hours' : 'days'}.`
+                  }
+                />
+              ))}
+            </fieldset>
+            {errors.schedule ? (
+              <p className={styles.error} id="mf-schedule-error">
+                <AlertIcon size={16} />
+                <span>{errors.schedule}</span>
+              </p>
+            ) : null}
+          </div>
+          <div className={styles.choiceGroup}>
+            <fieldset className={choices.choices} aria-describedby={errors.sensitivity ? 'mf-sensitivity-error' : undefined}>
+              <legend className={choices.legend}>Sensitivity</legend>
+              {(Object.keys(SENSITIVITY_LABELS) as Sensitivity[]).map((s) => (
+                <Choice
+                  key={s}
+                  name="sensitivity"
+                  value={s}
+                  checked={fields.sensitivity === s}
+                  onChange={() => set('sensitivity', s)}
+                  label={SENSITIVITY_LABELS[s]}
+                  help={`${SENSITIVITY_HINTS[s]} Expect ${falseAlarmRate(falseAlarms[s])} of a model that never changes${
+                    perDay > 0 ? `; at ${fields.schedule} runs, one every ${falseAlarmSpan(falseAlarms[s], perDay)}` : ''
+                  }.`}
+                />
+              ))}
+            </fieldset>
+            {errors.sensitivity ? (
+              <p className={styles.error} id="mf-sensitivity-error">
+                <AlertIcon size={16} />
+                <span>{errors.sensitivity}</span>
+              </p>
+            ) : null}
+          </div>
+        </section>
+      </div>
+
+      {/*
+        The side rail from lg: where the form's sections are, and what a run sends, live as the fields
+        change. Below lg the list is hidden and "Each run" stays in the flow above the save row. It sits
+        before the save row in the document, so the tab order runs fields, rail, save.
+      */}
+      <div className={styles.rail}>
+        <nav className={styles.toc} aria-labelledby="mf-toc">
+          <p id="mf-toc" className={styles.railTitle}>
+            On this page
+          </p>
+          <ol>
+            {SECTIONS.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`}>{s.label}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <section className={`${styles.section} ${styles.run}`} aria-labelledby="mf-cost">
+          <h2 id="mf-cost" className={`section-title ${styles.runTitle}`}>
+            Each run
+          </h2>
+          <div className={styles.cost}>
+            {/* Two unbreakable halves, so a narrow rail breaks the sum before "=" and nowhere else. */}
+            <p className={styles.sum}>
+              <span className={styles.nowrap}>
+                {formatPlural(prompts.length, 'prompt')} × {formatPlural(samples, 'sample')}
+              </span>{' '}
+              <span className={styles.nowrap}>
+                = <strong>{formatPlural(requests, 'request')}</strong>
+              </span>
+            </p>
+            <p className={styles.note}>
+              {perDay > 0
+                ? `${formatPlural(perDay, 'run')} a day: ${formatPlural(requests * perDay, 'request')} a day on your key.`
+                : 'Runs only when you press Run now.'}{' '}
+              Replies are capped at {formatCount(cap)} output tokens, so a run bills at most {formatCount(requests * cap)} output tokens plus
+              your prompts’ input tokens.
+            </p>
+          </div>
+          {resets.length > 0 ? (
+            <Callout variant="caution" size="sm" as="div">
+              <p>
+                You changed {resets.join(', ')}. Saving resets the baseline: earlier runs measured something else, so the next {minBaseline} runs
+                calibrate and nothing can be flagged until they finish.
+              </p>
+            </Callout>
+          ) : null}
+          {rewrittenCount > 0 || removed.length > 0 ? (
+            <Callout variant="caution" size="sm" as="div">
+              <p>
+                {[
+                  rewrittenCount > 0 && `${formatPlural(rewrittenCount, 'edited prompt')} ${rewrittenCount === 1 ? 'starts' : 'start'} a new history`,
+                  removed.length > 0 && `${removed.map((r) => `“${r.name}”`).join(', ')} will be removed with ${removed.length === 1 ? 'its' : 'their'} history`,
+                ]
+                  .filter(Boolean)
+                  .join('; ')}
+                .
+              </p>
+            </Callout>
+          ) : null}
+        </section>
+      </div>
+
+      <div className={styles.actions}>
+        <Button type="submit" loading={pending}>
+          {pending ? 'Saving…' : monitor ? (resets.length > 0 ? 'Save and reset baseline' : 'Save changes') : 'Create monitor'}
+        </Button>
+        <LinkButton href={monitor ? `/monitors/${monitor.id}` : '/monitors'} variant="quiet">
+          Cancel
+        </LinkButton>
+      </div>
     </form>
   );
 }

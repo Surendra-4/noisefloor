@@ -130,3 +130,31 @@ export const ArrowDownIcon = (p: IconProps) => (
     <path d="M12 5v14M6 13l6 6 6-6" />
   </Icon>
 );
+
+export const MailIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3.5 7.5l8.5 6 8.5-6" />
+  </Icon>
+);
+
+export const LockIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Icon>
+);
+
+/** A chat channel (Slack). */
+export const HashIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9.5 4l-2 16M16.5 4l-2 16M4.5 9h15.5M3.5 15H19" />
+  </Icon>
+);
+
+/** A machine endpoint (webhook). */
+export const CodeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8.5 7l-5 5 5 5M15.5 7l5 5-5 5" />
+  </Icon>
+);

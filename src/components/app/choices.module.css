@@ -1,11 +1,13 @@
 /*
- * Radio choices as bordered rows: label, one line of help. The selected row shows the filled radio
- * (the shape cue) plus an accent border and tint.
+ * Radio choices as one joined list: a single frame with the control's corners, rows split by its
+ * hairline; each row is a label and one line of help. The selected row shows the filled radio (the shape
+ * cue) plus an accent border and tint. The chosen row's accent frame, a hovered row's darker one and a
+ * focus ring are drawn over the neighbouring rows' edges.
  */
 
 .choices {
   display: grid;
-  gap: var(--space-2);
+  gap: 0;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -29,29 +31,47 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: var(--border-width) solid var(--color-border-strong);
-  border-radius: var(--radius-md);
   background: var(--color-bg);
   transition:
     background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out);
 }
 
+/* Joined: each row shares its top edge with the row above; only the list's outer corners are rounded. */
+.choice + .choice {
+  margin-top: calc(-1 * var(--border-width));
+}
+
+.choice:first-of-type {
+  border-start-start-radius: var(--radius-md);
+  border-start-end-radius: var(--radius-md);
+}
+
+.choice:last-of-type {
+  border-end-start-radius: var(--radius-md);
+  border-end-end-radius: var(--radius-md);
+}
+
 .choice:hover:not([data-disabled]) {
+  z-index: 1;
   border-color: var(--color-border-hover);
 }
 
 .choice:has(input:checked) {
+  z-index: 2;
   border-color: var(--color-accent);
   background: var(--color-accent-tint);
 }
 
 .choice:has(input:focus-visible) {
+  z-index: 3;
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);
 }
 
+/* An unavailable row keeps the list's frame colour, so the shared edges stay even; its ground, text and
+   radio say it cannot be chosen. */
 .choice[data-disabled] {
-  border-color: var(--color-border);
   background: var(--color-bg-subtle);
 }
 

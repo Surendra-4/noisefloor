@@ -11,6 +11,20 @@
   text-align: left;
 }
 
+/* The dotted line that stands for "no reading yet" on every record line, drawn the same way. */
+.mark {
+  margin-bottom: var(--space-3);
+  overflow: visible;
+}
+
+.mark path {
+  fill: none;
+  stroke: var(--chart-line-muted);
+  stroke-width: 2px;
+  stroke-dasharray: 0 5;
+  stroke-linecap: round;
+}
+
 .body {
   display: grid;
   gap: var(--space-2);

@@ -23,7 +23,7 @@ export function Disclosure({
   className?: string;
 }) {
   return (
-    <details className={className ? `${styles.details} ${className}` : styles.details} open={open} suppressHydrationWarning>
+    <details className={className ? `${styles.details} ${className}` : styles.details} open={open} data-reveal="" suppressHydrationWarning>
       <summary className={styles.summary}>
         {summary}
         <ChevronDownIcon size={16} className={styles.chevron} />

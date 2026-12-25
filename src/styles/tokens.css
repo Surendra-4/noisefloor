@@ -128,7 +128,8 @@
   --focus-offset: 2px;
 
   /* Motion */
-  --duration-fast: 120ms;
+  --duration-fast: 120ms;      /* hover, press, colour */
+  --duration-base: 200ms;      /* a part opening or closing: disclosures, the add-row plus */
   --duration-reveal: 700ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
