@@ -262,7 +262,7 @@ Expect `PASS  GET /api/health`, `WARN  Last completed daily run — none yet`, a
 
 **About this Vercel setup**
 
-- Only production deployments build. `vercel.json`'s `ignoreCommand` cancels builds for preview branches, because a preview build would otherwise run migrations against the production database. Canceled builds still count toward Hobby's 100 deployments per day ([Ignored Build Step](https://vercel.com/docs/project-configuration/project-settings#ignored-build-step)).
+- Only production deployments build. `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.sh`, which cancels builds for preview branches, because a preview build would otherwise run migrations against the production database. Canceled builds still count toward Hobby's 100 deployments per day ([Ignored Build Step](https://vercel.com/docs/project-configuration/project-settings#ignored-build-step)).
 - Node is pinned to 24 by `"engines": { "node": "24.x" }` in `package.json`, which overrides the project setting ([Node versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)). The workflows read `.nvmrc` (also 24).
 - The monitor page (`src/app/monitors/[id]/page.tsx`) sets `maxDuration = 300` so "run now" can finish. 300 seconds is the Hobby maximum ([Vercel functions limits](https://vercel.com/docs/functions/limitations)), so it works on the free plan; nothing in the code needs a paid plan.
 - Security headers (Content-Security-Policy, HSTS, `X-Frame-Options` and others) are set in `next.config.ts`. HSTS and `upgrade-insecure-requests` are only sent when `NEXT_PUBLIC_SITE_URL` starts with `https://`.
