@@ -1,0 +1,150 @@
+/*
+ * Read page body: the reading column, left-aligned, with an optional contents aside at the right edge of
+ * the page on wide screens. Below lg the contents fold above the text.
+ */
+
+/* Directly under the page header, whose own bottom padding is the header-to-body space. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  /* Wide tables measure the whole reading layout (100cqi), not the text column they sit in. */
+  container-type: inline-size;
+}
+
+.column {
+  min-width: 0;
+}
+
+/* The column's first heading sits level with the top of the aside. */
+.column > :first-child,
+.column > :first-child > h2:first-child {
+  margin-top: 0;
+}
+
+/* ---- Aside (lg and up) ---- */
+
+.rail {
+  display: none;
+}
+
+.railTitle {
+  margin-bottom: var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+@media (min-width: 64rem) {
+  .layout[data-rail] {
+    grid-template-columns: minmax(0, var(--column-read)) var(--column-aside);
+    justify-content: space-between;
+    column-gap: var(--space-8);
+  }
+
+  .column {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .rail {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-6));
+    align-self: start;
+    display: block;
+    max-height: calc(100dvh - var(--header-height) - var(--space-7));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* The scroll box clips at its edges: room at the left for focus rings and the docs rail's filled row,
+       with the negative margin keeping the text on the column line. Nothing passes the page's right edge,
+       so the right side keeps its room inside the column instead. */
+    margin-left: calc(-1 * var(--space-2));
+    padding: 0 var(--space-2) var(--space-5);
+  }
+
+  .folded {
+    display: none;
+  }
+}
+
+/* ---- Contents list ---- */
+
+.toc,
+.toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.toc ol {
+  margin-bottom: var(--space-2);
+  padding-left: var(--space-3);
+}
+
+.toc a {
+  display: block;
+  padding-block: var(--space-1);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.toc ol a {
+  color: var(--color-text-subtle);
+}
+
+.toc a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.toc a:focus-visible {
+  border-radius: var(--radius-sm);
+}
+
+/* Folded above the text, each link is a tap target as tall as a control, like the footer links. */
+@media (width < 64rem) {
+  .toc a {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-md);
+  }
+}
+
+/* ---- Tables in the column ---- */
+
+div.tableFrame {
+  margin-block: var(--space-5);
+  overflow-x: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg);
+}
+
+/*
+ * A wide table (five or more columns: the audit's number tables; or marked `data-wide`: cells that cannot
+ * wrap) leaves the text measure on wide screens and takes the reading layout's full width, so its row
+ * names stop wrapping beside an empty half page. Paragraphs keep their measure. With the contents aside
+ * showing, the table stops one gap short of it. Narrower tables, and every table below md, stay in the
+ * column and scroll inside their frame.
+ */
+@media (min-width: 56rem) {
+  .layout div.tableFrame:is(:has(> table > thead > tr > :nth-child(5)), [data-wide]) {
+    width: max(100%, 100cqi);
+  }
+}
+
+@media (min-width: 64rem) {
+  .layout[data-rail] div.tableFrame:is(:has(> table > thead > tr > :nth-child(5)), [data-wide]) {
+    width: max(100%, 100cqi - var(--column-aside) - var(--space-8));
+  }
+}

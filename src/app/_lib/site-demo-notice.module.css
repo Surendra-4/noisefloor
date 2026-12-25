@@ -1,0 +1,5 @@
+/* The small callout (Callout size="sm") under the top bar. */
+
+.notice {
+  margin-top: var(--space-5);
+}

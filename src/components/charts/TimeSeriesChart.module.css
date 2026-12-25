@@ -1,0 +1,445 @@
+/* Multi-day charts. The data is the loud part; grid and axes stay recessive. */
+
+/* No margin of its own (base.css resets figures): a section's heading-to-content space applies to it. */
+.figure {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.caption {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* The global .section-subtitle's data-scale tokens, referenced rather than composed: the class would step
+   up to --text-lg inside the home page's display-scale method section, and a chart title stays the same
+   size wherever the chart sits. */
+.title {
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: 0;
+}
+
+.description {
+  max-width: var(--measure);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  color: var(--color-text-muted);
+}
+
+.readout {
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.plot {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  grid-template-rows: auto 1.75rem;
+  padding-top: var(--space-2);
+}
+
+.yAxis {
+  position: relative;
+}
+
+.yTick {
+  position: absolute;
+  right: var(--space-3);
+  translate: 0 -50%;
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--chart-axis-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.canvas {
+  position: relative;
+  min-width: 0;
+  border-bottom: var(--border-width) solid var(--chart-axis);
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+.grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1px;
+}
+
+.calibrating {
+  fill: var(--chart-calibrating-span);
+}
+
+.band {
+  fill: var(--chart-band);
+}
+
+.baseline {
+  fill: none;
+  stroke: var(--chart-reference);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+}
+
+.value {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.changeSpan {
+  fill: var(--chart-change-span);
+}
+
+.changeOnset,
+.changeDetected {
+  stroke: var(--chart-change-mark);
+  stroke-width: 1.5px;
+}
+
+.changeOnset {
+  stroke-dasharray: 3 3;
+}
+
+.suite {
+  stroke: var(--color-text-subtle);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 4;
+}
+
+/* HTML marks keep their shape at any chart width. */
+.anomaly,
+.insufficient,
+.endDot,
+.point,
+.hoverDot,
+.bandBar {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* The 95% interval of a day with no neighbour to draw a band to (one tracked day, for example). */
+.bandBar {
+  width: 0.625rem;
+  translate: -50% 0;
+  border-radius: var(--radius-full);
+  background: var(--chart-band);
+}
+
+.anomaly {
+  width: 11px;
+  height: 11px;
+  rotate: 45deg;
+  background: var(--chart-anomaly);
+  box-shadow: 0 0 0 2px var(--color-bg);
+}
+
+.insufficient {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--chart-line-muted);
+  background: var(--color-bg);
+}
+
+.endDot,
+.point,
+.hoverDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--chart-line);
+  box-shadow: 0 0 0 2px var(--color-bg);
+}
+
+.zoneLabel {
+  position: absolute;
+  top: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.flag {
+  position: absolute;
+  top: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.flag[data-side='right'] {
+  translate: -5px 0;
+}
+
+.flag[data-side='left'] {
+  flex-direction: row-reverse;
+  translate: calc(-100% + 5px) 0;
+}
+
+.flagMark {
+  flex: none;
+  fill: var(--chart-change-mark);
+}
+
+.flagText {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--state-changed-border);
+  border-radius: var(--radius-sm);
+  background: var(--state-changed-tint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.125rem;
+  color: var(--state-changed-text);
+}
+
+.suiteLabel {
+  position: absolute;
+  bottom: var(--space-1);
+  translate: var(--space-1) 0;
+  padding-inline: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Late in the plot the words sit left of the line, so they stay on the plot. */
+.suiteLabel[data-side='left'] {
+  translate: calc(-100% - var(--space-1)) 0;
+}
+
+/* The tick labels' container: 1cqw is a hundredth of the axis width. */
+.xAxis {
+  grid-column: 2;
+  position: relative;
+  container-type: inline-size;
+}
+
+/* --at (0 to 100, from edgeSafeStyle) is the tick's place on the axis. A label is centred on its tick
+   unless that would push it past either end of the axis; then it slides inward to sit flush with that
+   end, so the first and last labels never widen the page. */
+.xTick {
+  position: absolute;
+  top: var(--space-2);
+  translate: max(calc(var(--at) * -1cqw), min(-50%, calc((100 - var(--at)) * 1cqw - 100%))) 0;
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--chart-axis-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (width < 40rem) {
+  .xTick:nth-child(even) {
+    display: none;
+  }
+
+  /* A flag's words can run past a phone-width plot; the mark, the span and the key still show the event. */
+  .flagText {
+    display: none;
+  }
+}
+
+/* ---- Hover layer ---- */
+
+/* Its own layer (above the plot's marks and the axis), and the tooltip's container: 1cqw is a hundredth
+   of the plot width. */
+.hoverLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container-type: inline-size;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.hoverLayer:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--border-width);
+  background: var(--chart-axis);
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  top: 18%;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 12rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-inverse);
+  color: var(--color-text-inverse);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-label);
+  line-height: var(--leading-ui);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Beside the hovered point (--at, 0 to 100, from edgeSafeStyle), on the side with more room; on a plot
+   too narrow for that it slides inward and stays flush with the plot's edge instead of widening the page. */
+.tooltip {
+  --prefer: var(--space-3);
+  translate: max(calc(var(--at) * -1cqw), min(var(--prefer), calc((100 - var(--at)) * 1cqw - 100%))) 0;
+}
+
+.tooltip[data-side='left'] {
+  --prefer: calc(-100% - var(--space-3));
+}
+
+.tooltipHeading {
+  font-weight: var(--weight-semibold);
+}
+
+.tooltipRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.tooltipValue {
+  order: 2;
+  white-space: nowrap;
+  font-weight: var(--weight-medium);
+}
+
+.tooltipLabel {
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+/* ---- Key ---- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-label);
+  line-height: var(--leading-ui);
+  color: var(--color-text-muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.keyLine,
+.keyBaseline {
+  width: 1.25rem;
+  height: 0;
+  border-top: 2px solid var(--chart-line);
+}
+
+.keyBaseline {
+  border-top: 1.5px dashed var(--chart-reference);
+}
+
+.keyBand,
+.keyCalibrating,
+.keyChange {
+  width: 0.875rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: var(--chart-band);
+}
+
+.keyCalibrating {
+  background: var(--chart-calibrating-span);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-border);
+}
+
+.keyChange {
+  background: var(--chart-change-span);
+  border-left: 1.5px dashed var(--chart-change-mark);
+  border-right: 1.5px solid var(--chart-change-mark);
+  border-radius: 0;
+}
+
+.keyAnomaly {
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  background: var(--chart-anomaly);
+}
+
+.keyInsufficient {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--chart-line-muted);
+}
+
+/* ---- Data table ----
+   The shared DataTable (dense) inside the shared InlineDisclosure. Only the height limit lives here: a
+   long series scrolls inside the frame under a sticky head. */
+
+.tableFrame {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.tableFrame thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.tableDay,
+.tableState {
+  white-space: nowrap;
+}
+
+/* No readings: the shared empty state, as tall as the plot it stands in for. */
+.emptyPlot {
+  display: grid;
+}

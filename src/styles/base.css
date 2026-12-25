@@ -1,0 +1,365 @@
+/* Element defaults and browser surfaces. Tokens come from tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  color-scheme: light;
+  scrollbar-color: var(--color-border-strong) transparent;
+  scroll-padding-top: calc(var(--header-height) + var(--space-5));
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--color-accent);
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+  text-wrap: balance;
+}
+
+strong,
+b {
+  font-weight: var(--weight-semibold);
+}
+
+p,
+ul,
+ol,
+dl,
+figure,
+blockquote {
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-accent);
+}
+
+a {
+  color: var(--color-link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--color-link-hover);
+  text-decoration-thickness: 2px;
+}
+
+/* Code sits a step below its text, never under 13px. */
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+  font-size: max(0.875em, var(--text-label));
+}
+
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Row headers are names: Inter's tabular figures also widen hyphens ("Flash-Lite"), so names stay proportional. */
+th[scope='row'] {
+  font-variant-numeric: normal;
+}
+
+::selection {
+  background: var(--color-selection);
+  color: var(--color-text);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: var(--radius-full);
+}
+
+/* ---- Utilities ---- */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Numbers that line up in columns, axes and readouts. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Standard page width. */
+.page {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ---- Section rhythm and text roles ----
+ * Data and app pages use the default scale. Home and reading pages put data-scale="display" on the
+ * element or on any ancestor (for example their <main> wrapper) to step headings and gaps up.
+ */
+
+/* A page section. Sections are --space-8 apart (--space-9 at display scale), one step less below 56rem.
+   The first section, and one straight after the page header, takes no extra space. */
+.section {
+  --section-space: var(--space-7);
+  margin-top: var(--section-space);
+}
+
+[data-scale='display'] .section,
+.section[data-scale='display'] {
+  --section-space: var(--space-8);
+}
+
+@media (min-width: 56rem) {
+  .section {
+    --section-space: var(--space-8);
+  }
+
+  [data-scale='display'] .section,
+  .section[data-scale='display'] {
+    --section-space: var(--space-9);
+  }
+}
+
+.section:first-child,
+header + .section {
+  margin-top: 0;
+}
+
+/* h2. Data and app pages: --text-xl. Home and reading pages: --text-2xl. */
+.section-title {
+  color: var(--color-text);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-title);
+}
+
+[data-scale='display'] .section-title,
+.section-title[data-scale='display'] {
+  font-size: var(--text-2xl);
+  letter-spacing: var(--tracking-heading);
+}
+
+/* h3. Data and app pages (chart titles, panel sub-heads): --text-md. Home and reading pages: --text-lg. */
+.section-subtitle {
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: 0;
+}
+
+[data-scale='display'] .section-subtitle,
+.section-subtitle[data-scale='display'] {
+  font-size: var(--text-lg);
+  letter-spacing: var(--tracking-title);
+}
+
+/* A component's own title: a callout, an empty state, a setup step. */
+.component-title {
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: 0;
+}
+
+/* The heading line of a section: the title at the left, a "See all" link or the record key at the right. */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* One or two sentences under a section title. */
+.section-intro {
+  max-width: var(--measure);
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+}
+
+/* Title to intro --space-2. Directly inside a .section, the title (or intro) to the section's content
+   --space-5. Single-class weight, so a module that sets its own margin still wins. */
+.section-title + .section-intro,
+.section-head + .section-intro {
+  margin-top: var(--space-2);
+}
+
+:where(.section) > :where(.section-title, .section-head, .section-intro) + :not(.section-intro) {
+  margin-top: var(--space-5);
+}
+
+/* A link that stands on its own ("See all changes", "How it works"): no underline until hover. */
+.link-standalone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-ui);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.link-standalone:hover {
+  color: var(--color-link-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.link-standalone > svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* A linked heading or row title: reads as text, underlines on hover. */
+.link-heading {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.link-heading:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+/* A code, prompt or reply block outside .prose: subtle ground, hairline, --radius-lg, small mono. */
+.code-block {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow-x: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Touch screens: standalone links are at least one control tall. */
+@media (pointer: coarse) {
+  .link-standalone {
+    min-height: var(--control-md);
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: -100px;
+  z-index: var(--z-skip);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+}
+
+.skip-link:hover {
+  color: var(--color-text-inverse);
+}
+
+.skip-link:focus {
+  top: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+main:focus {
+  outline: none;
+}

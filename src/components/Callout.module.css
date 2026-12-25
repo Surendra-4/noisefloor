@@ -1,0 +1,106 @@
+/*
+ * The one callout: a bordered, tinted box; the variant's shape leads the title. No band, no
+ * visible label. Text is always --color-text-secondary; tint, border and shape carry the variant.
+ * size="sm": form status, group warnings, run status, the demo notice.
+ */
+
+.callout {
+  --callout-bg: var(--color-bg-subtle);
+  --callout-border: var(--color-border);
+  --callout-mark: var(--color-text-muted);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--callout-border);
+  border-radius: var(--radius-xl);
+  background: var(--callout-bg);
+}
+
+@media (min-width: 40rem) {
+  .callout {
+    padding: var(--space-5);
+  }
+}
+
+.callout[data-size='sm'] {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.callout[data-variant='caution'] {
+  --callout-bg: var(--state-watching-tint);
+  --callout-border: var(--state-watching-border);
+  --callout-mark: var(--state-watching-mark);
+}
+
+.callout[data-variant='changed'] {
+  --callout-bg: var(--state-changed-tint);
+  --callout-border: var(--state-changed-border);
+  --callout-mark: var(--state-changed-mark);
+}
+
+.callout[data-variant='ok'] {
+  --callout-bg: var(--state-nochange-tint);
+  --callout-border: var(--state-nochange-border);
+  --callout-mark: var(--state-nochange-mark);
+}
+
+/* The shape box is one first line tall, so the shape centres on the title's (or body's) first line. */
+.mark {
+  display: flex;
+  align-items: center;
+  height: calc(var(--text-ui) * var(--leading-snug));
+  color: var(--callout-mark);
+}
+
+.mark[data-line='body'] {
+  height: calc(var(--text-sm) * var(--leading-body));
+}
+
+.callout[data-size='sm'] .mark,
+.callout[data-size='sm'] .panel {
+  line-height: var(--leading-ui);
+}
+
+.callout[data-size='sm'] .mark[data-line='body'] {
+  height: calc(var(--text-sm) * var(--leading-ui));
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.lead {
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+
+.panel > p,
+.panel > ul,
+.panel > ol {
+  max-width: var(--measure);
+}
+
+.panel ul,
+.panel ol {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.25rem;
+}
+
+.panel li::marker {
+  color: var(--color-text-subtle);
+}
+
+.panel strong {
+  color: var(--color-text);
+}

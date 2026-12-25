@@ -1,0 +1,46 @@
+/* Marks the shared chart styles (charts/TimeSeriesChart.module.css) have no class for. */
+
+/* A failed run: a cross on the floor of the plot, where no reading exists. Never drawn as a low score. */
+.failed {
+  position: absolute;
+  bottom: var(--space-1);
+  translate: -50% 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.failed path,
+.keyFailed path {
+  fill: none;
+  stroke: var(--color-text-subtle);
+  stroke-width: 1.75px;
+  stroke-linecap: round;
+}
+
+.keyFailed {
+  flex: none;
+  overflow: visible;
+}
+
+.keyFlag {
+  width: 0;
+  height: 0.75rem;
+  border-left: 1.5px solid var(--chart-change-mark);
+}
+
+/* A run's date and time stay on one line in the data table; on a phone the table scrolls sideways. */
+.stamp {
+  white-space: nowrap;
+}
+
+/* A run's stamp (day and time) is long: phones label only the first and last runs (three stamps collide
+   on a 320px screen). The tooltip and the data table still give every run's time. */
+@media (width < 40rem) {
+  .runAxis > :not(:first-child, :last-child) {
+    display: none;
+  }
+
+  .runAxis.runAxis > :last-child {
+    display: block;
+  }
+}

@@ -1,0 +1,58 @@
+/* Segmented control: a muted track; the current option is a raised white segment (the non-colour cue). */
+
+/* Scrolls sideways when the options do not fit (phones); the track's padding keeps focus rings unclipped. */
+.nav {
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.list {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-muted);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-md); /* phones: one full tap target */
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-ui);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.item:hover {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.item[aria-current='page'] {
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: var(--shadow-xs);
+}
+
+.item:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: 0;
+}
+
+@media (min-width: 40rem) {
+  .item {
+    height: var(--control-sm);
+  }
+}

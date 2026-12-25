@@ -1,0 +1,4 @@
+/* Global styles, imported once by the root layout. Component styles live next to each component. */
+@import '../styles/tokens.css';
+@import '../styles/base.css';
+@import '../styles/prose.css';

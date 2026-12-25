@@ -1,0 +1,90 @@
+/* One check type: its name and key, the description, its settings, a real example. Entries are set apart
+   by the heading's space, not rules. */
+
+section.entry {
+  margin-top: var(--space-6);
+}
+
+.entry > * + * {
+  margin-top: var(--space-3);
+}
+
+section.entry > h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-top: 0;
+}
+
+.entry .key {
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.field dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.field dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.optional {
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+}
+
+.nofields {
+  color: var(--color-text-muted);
+}
+
+/* The example: the question it comes from, its text, the rule in words, then its JSON in the shared code
+   block. Unframed, so the code block is never a frame inside a frame. */
+.entry .example {
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.example > * + * {
+  margin-top: var(--space-1);
+}
+
+.exampleHead {
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+
+.examplePrompt {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.entry .example pre {
+  margin-top: var(--space-3);
+}
+
+@media (min-width: 40rem) {
+  .field {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}

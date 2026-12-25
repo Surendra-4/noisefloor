@@ -1,0 +1,58 @@
+/*
+ * Shared by the model and change pages (sections, titles and intros use the global .section,
+ * .section-title and .section-intro).
+ *
+ * The answer to "has it changed?" (model page; the monitor page uses the same composition). The Panel
+ * sits inside the section rather than being one, so the global section-title spacing rule never adds
+ * to the panel's own gap:
+ *   <div className="section">
+ *     <Panel className={layout.answer} aria-labelledby="answer-title">
+ *       <h2 id="answer-title" className="visually-hidden">Has it changed?</h2>
+ *       <p className={`section-title ${layout.answerHeadline}`}>{headline, no full stop}</p>
+ *       <p className={layout.answerDetail}>{one line of evidence}</p>        (one per line)
+ *       <p className={layout.links}><Link className="link-standalone">…</Link>…</p>
+ *       <p className={layout.answerMeaning}><StateBadge size="sm" /> {meaning}</p>   (optional)
+ *     </Panel>
+ *   </div>
+ */
+
+/* The panel's own stack: every part --space-3 apart. */
+.answer {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The one sentence a visitor came for: the global .section-title (the data-page h2) gives its type;
+   this keeps it to a short, balanced measure. */
+.answerHeadline {
+  max-width: 48ch;
+  text-wrap: balance;
+}
+
+/* Text in a panel. */
+.answerDetail {
+  max-width: var(--measure);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+/* The state in words: a sub-group of the panel, so a hairline sets it off. */
+.answerMeaning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+/* A row of standalone links (each a .link-standalone). */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}

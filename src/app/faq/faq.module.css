@@ -1,0 +1,15 @@
+/* FAQ: a section per group, each question a fold. Sections space like direct children of .prose. */
+
+.group > * + * {
+  margin-top: var(--space-4);
+}
+
+/* The short version: the sentence a reader came for, a step darker than the detail. */
+.direct {
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+
+p.more {
+  margin-top: var(--space-7);
+}

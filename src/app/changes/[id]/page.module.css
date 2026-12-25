@@ -1,0 +1,13 @@
+/* Change page: the two groups of numbers, and served model ids set in the stat value's place. */
+
+.numbers {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.id {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}

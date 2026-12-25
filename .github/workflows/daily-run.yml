@@ -1,0 +1,117 @@
+name: Daily run
+
+# The public suite against every tracked model whose key is set, then the change detector, then a
+# request to the site to refresh its cached pages (scripts/run-daily.ts).
+#
+# 03:41 UTC: well clear of the top of the hour, when GitHub delays scheduled runs most, and late
+# enough after midnight UTC that even a delayed start is recorded under the same UTC day the
+# site uses. The time stays fixed so that speed numbers are always measured at the same hour.
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'Tracked model id(s) to run, separated by spaces or commas (empty = all). Example: anthropic/claude-haiku-5-5'
+        type: string
+        required: false
+        default: ''
+      reps:
+        description: 'Repeats per test item (empty = RUN_REPS_PER_ITEM or 1). A narrowed run is stored as "manual".'
+        type: string
+        required: false
+        default: ''
+
+# Never two runs at once: a re-run tops up the day's samples, and two writers would race.
+concurrency:
+  group: daily-run
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    # Models run in parallel, each with 4 requests in flight (RUN_CONCURRENCY) and paced to its
+    # requests-per-minute cap. The slowest is the one with the lowest cap: at 1.5 requests a minute
+    # 144 requests take about 96 minutes. 300 leaves room for retries and a manual run with more
+    # reps, under GitHub's 360-minute job limit.
+    timeout-minutes: 300
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check configuration
+        shell: bash
+        env:
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::The DATABASE_URL secret is not set. See DEPLOY.md, step 8."
+            exit 1
+          fi
+          if [ -z "$SITE_URL" ]; then
+            echo "::warning::The NEXT_PUBLIC_SITE_URL variable is not set, so the site will not be told to refresh. See DEPLOY.md, step 8."
+          fi
+
+      - run: pnpm db:migrate
+
+      - name: Run suite and detector
+        id: daily
+        # Below the job limit, so the summary step below still runs if this one is cut off.
+        timeout-minutes: 290
+        shell: bash # bash -eo pipefail: the step fails when run:daily fails, not when tee succeeds
+        env:
+          MODELS: ${{ inputs.model }}
+          REPS: ${{ inputs.reps }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          RUN_REPS_PER_ITEM: ${{ vars.RUN_REPS_PER_ITEM }}
+          RUN_CONCURRENCY: ${{ vars.RUN_CONCURRENCY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TOGETHER_API_KEY: ${{ secrets.TOGETHER_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
+        run: |
+          args=()
+          IFS=', ' read -ra ids <<< "$MODELS"
+          for id in "${ids[@]}"; do args+=(--model "$id"); done
+          if [ -n "$REPS" ]; then args+=(--reps "$REPS"); fi
+          pnpm run:daily "${args[@]}" 2>&1 | tee daily.log
+
+      - name: Job summary
+        if: always() && steps.daily.outcome != 'skipped'
+        shell: bash
+        run: |
+          {
+            echo "### Daily run: ${{ steps.daily.outcome }}"
+            echo
+            echo '```'
+            # The per-model table run-daily prints at the end, or the last lines if it never got there.
+            if grep -q '^Daily run ' daily.log 2>/dev/null; then
+              sed -n '/^Daily run /,$p' daily.log
+            else
+              tail -n 30 daily.log 2>/dev/null || echo "No output captured."
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

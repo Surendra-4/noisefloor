@@ -1,0 +1,15 @@
+/* Panel: 1px hairline frame, --radius-xl, --space-5 padding (--space-4 on phones). */
+
+.panel {
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg);
+}
+
+@media (min-width: 40rem) {
+  .panel {
+    padding: var(--space-5);
+  }
+}

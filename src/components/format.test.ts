@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import {
+  formatChangeSize,
+  formatCount,
+  formatDay,
+  formatDays,
+  formatInterval,
+  formatMs,
+  formatNumber,
+  formatPlural,
+  formatPoints,
+  formatTime,
+  formatUsd,
+} from './format';
+import { formatStamp } from './app/time';
+
+describe('negative numbers print a true minus sign', () => {
+  it('formatNumber', () => {
+    expect(formatNumber(-5.678, 2)).toBe('−5.68');
+    expect(formatNumber(18250)).toBe('18,250');
+    expect(formatNumber(-0.001, 2)).toBe('0.00');
+  });
+  it('signed figures', () => {
+    expect(formatPoints(-0.042)).toBe('−4.2 pts');
+    expect(formatChangeSize('quality', { before: 0.9, after: 0.86, delta: -0.04, ciLow: -0.06, ciHigh: -0.02 })).toEqual({
+      estimate: '−4.0 pts',
+      interval: '95% interval −6.0 to −2.0 pts',
+      relative: null,
+    });
+  });
+  it('formatCount keeps its dash for missing values', () => {
+    expect(formatCount(null)).toBe('–');
+    expect(formatCount(1799)).toBe('1,799');
+  });
+});
+
+describe('formatDay: the one date format', () => {
+  it('writes a bare day as "24 Dec 2026", never with "UTC"', () => {
+    expect(formatDay('2026-12-24')).toBe('24 Dec 2026');
+    expect(formatDay('2026-12-03')).toBe('3 Dec 2026');
+    expect(formatDay('2026-12-24', { year: false })).toBe('24 Dec');
+    expect(formatDay('2026-12-24', { time: true })).toBe('24 Dec 2026');
+  });
+  it('writes an instant as its UTC day, with the time when asked', () => {
+    const at = Date.UTC(2026, 11, 24, 17, 47, 30);
+    expect(formatDay(at)).toBe('24 Dec 2026');
+    expect(formatDay(at, { time: true })).toBe('24 Dec 2026, 17:47 UTC');
+    expect(formatDay(new Date(at), { time: true })).toBe('24 Dec 2026, 17:47 UTC');
+    expect(formatDay('2026-12-24T17:47:30.000Z', { time: true })).toBe('24 Dec 2026, 17:47 UTC');
+    expect(formatDay(at, { time: true, year: false })).toBe('24 Dec, 17:47 UTC');
+    // Just before midnight in UTC stays on that UTC day.
+    expect(formatDay('2026-12-31T23:59:00Z', { time: true })).toBe('31 Dec 2026, 23:59 UTC');
+  });
+  it('keeps its dash for missing values and returns unreadable strings unchanged', () => {
+    expect(formatDay(null)).toBe('–');
+    expect(formatDay(undefined)).toBe('–');
+    expect(formatDay('')).toBe('–');
+    expect(formatDay('not a day')).toBe('not a day');
+  });
+});
+
+describe('formatTime', () => {
+  it('writes the UTC time of day', () => {
+    expect(formatTime(Date.UTC(2026, 11, 24, 3, 41))).toBe('03:41 UTC');
+    expect(formatTime('2026-12-24T05:12:40.000Z')).toBe('05:12 UTC');
+    expect(formatTime(null)).toBe('–');
+    expect(formatTime('never')).toBe('–');
+  });
+});
+
+describe('formatPlural: the one plural helper', () => {
+  it('picks the noun by the count and separates thousands', () => {
+    expect(formatPlural(1, 'run')).toBe('1 run');
+    expect(formatPlural(0, 'run')).toBe('0 runs');
+    expect(formatPlural(3, 'run')).toBe('3 runs');
+    expect(formatPlural(2, 'reply', 'replies')).toBe('2 replies');
+    expect(formatPlural(1200, 'request')).toBe('1,200 requests');
+    expect(formatPlural(null, 'run')).toBe('–');
+  });
+  it('formatDays is the plural helper for days', () => {
+    expect(formatDays(1)).toBe('1 day');
+    expect(formatDays(12)).toBe('12 days');
+    expect(formatDays(null)).toBe('–');
+  });
+});
+
+describe('formatInterval: the one range format', () => {
+  it('writes a share interval with one % at the end', () => {
+    expect(formatInterval('quality', 0.354, 0.879)).toBe('35.4–87.9%');
+    expect(formatInterval('share', 0.941, 0.995)).toBe('94.1–99.5%');
+  });
+  it('writes a change interval in the metric unit', () => {
+    expect(formatInterval('quality', -0.061, -0.023, { asDelta: true })).toBe('−6.1 to −2.3 pts');
+    expect(formatInterval('ttft', 420, 489, { asDelta: true })).toBe('+420 to +489 ms');
+  });
+  it('keeps both units on a natural-unit interval', () => {
+    expect(formatInterval('ttft', 812, 1840)).toBe('812 ms – 1.84 s');
+  });
+  it('keeps its dash for missing values', () => {
+    expect(formatInterval('quality', null, 0.9)).toBe('–');
+    expect(formatInterval('share', Number.NaN, 0.9)).toBe('–');
+  });
+});
+
+describe('units take a space', () => {
+  it('times', () => {
+    expect(formatMs(18220)).toBe('18.22 s');
+    expect(formatMs(812)).toBe('812 ms');
+  });
+});
+
+describe('formatStamp', () => {
+  it('prints UTC day, month and time', () => {
+    expect(formatStamp(1766239500000)).toBe('20 Dec, 14:05 UTC');
+    expect(formatStamp(Date.UTC(2026, 0, 3, 4, 7))).toBe('3 Jan, 04:07 UTC');
+  });
+});
+
+describe('formatUsd', () => {
+  it('keeps enough digits for small prices and prints a free model as $0', () => {
+    expect(formatUsd(1.234)).toBe('$1.23');
+    expect(formatUsd(0.0042)).toBe('$0.0042');
+    expect(formatUsd(0)).toBe('$0');
+    expect(formatUsd(null)).toBe('–');
+  });
+});

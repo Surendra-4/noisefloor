@@ -1,0 +1,33 @@
+/* Calibration progress: N small segments (done in the chart line colour) then "Day d of N". */
+
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.segments {
+  display: inline-flex;
+  flex: none;
+  gap: 0.1875rem;
+}
+
+.segment {
+  width: 0.875rem;
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+}
+
+.segment[data-done] {
+  background: var(--chart-line);
+}
+
+.label {
+  color: var(--color-text-muted);
+}

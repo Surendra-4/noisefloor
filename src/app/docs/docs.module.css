@@ -1,0 +1,106 @@
+/* Docs rail: the page list, with the open page's sections nested under it. */
+
+.pages {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-ui);
+  text-decoration: none;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.page:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+/* The open page: a filled row and darker text, the same raised-surface cue as the segmented control. */
+.page[aria-current='page'] {
+  background: var(--color-bg-muted);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.sections {
+  margin: var(--space-2) 0 var(--space-3) var(--space-2);
+}
+
+/* Folded above the text, each page is a tap target as tall as a control, like the footer links. */
+@media (width < 64rem) {
+  .page {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-md);
+  }
+}
+
+/* In the aside, the filled row reaches into the room left of the column so its text stays on the column
+   line; its right edge stays inside the page. Folded above the text on narrower screens, the row
+   stays inside the column on both sides. */
+@media (min-width: 64rem) {
+  .page {
+    margin-left: calc(-1 * var(--space-2));
+  }
+}
+
+/* Previous and next pages at the foot of a docs page. */
+nav.pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+
+.pager .pagerLink {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.pager .pagerLink[data-next] {
+  grid-column: 2;
+  text-align: right;
+}
+
+.pager .pagerLink:hover {
+  border-color: var(--color-border-hover);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.pagerDir {
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
+}
+
+@media (min-width: 40rem) {
+  .pager .pagerLink {
+    padding: var(--space-4) var(--space-5);
+  }
+}

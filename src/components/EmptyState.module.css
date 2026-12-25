@@ -1,0 +1,56 @@
+/* Empty state: in the place the data would occupy. Dashed box, title, body, at most one secondary action. */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-6) var(--space-4);
+  border: var(--border-width) dashed var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg);
+  text-align: left;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 60ch;
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.action {
+  margin-top: var(--space-4);
+}
+
+/* Inside a panel: one muted sentence, no box. */
+.empty[data-inline] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.sentence {
+  max-width: 60ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.inlineTitle {
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-medium);
+}
+
+.empty[data-inline] .action {
+  margin-top: var(--space-3);
+}
+
+@media (min-width: 40rem) {
+  .empty:not([data-inline]) {
+    padding: var(--space-7) var(--space-5);
+  }
+}

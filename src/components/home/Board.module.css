@@ -1,0 +1,273 @@
+/* The home page's first screen: a centred hero, then today's results as one table of record lines. */
+
+/* ---- Hero ---- */
+
+.hero {
+  padding-top: var(--space-6);
+  text-align: center;
+}
+
+/* Phone: everything above the list is tightened so the first model row and its record line show on
+   the first screen (390 x 844). Desktop keeps the approved spacing. */
+@media (width < 40rem) {
+  .hero {
+    padding-top: var(--space-5);
+  }
+}
+
+@media (min-width: 56rem) {
+  .hero {
+    padding-top: var(--space-7);
+  }
+}
+
+.headline {
+  font-size: var(--text-display);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+}
+
+.lede {
+  max-width: 45rem;
+  margin: var(--space-4) auto 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+  text-wrap: balance;
+}
+
+@media (width < 40rem) {
+  .lede {
+    margin-top: var(--space-3);
+    font-size: var(--text-md);
+    line-height: var(--leading-ui);
+  }
+}
+
+.note {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  color: var(--color-text-muted);
+}
+
+.calibration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  color: var(--color-text-muted);
+}
+
+@media (width < 40rem) {
+  .calibration {
+    row-gap: var(--space-1);
+    margin-top: var(--space-3);
+  }
+}
+
+.calibrationState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
+.calibrationState svg {
+  color: var(--state-calibrating-mark);
+}
+
+.began {
+  text-wrap: balance;
+}
+
+.began[data-sentence]::before {
+  content: '';
+  display: inline-block;
+  width: var(--space-1);
+  height: var(--space-1);
+  margin-right: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--chart-line-muted);
+  vertical-align: middle;
+}
+
+/* The dot only where the whole line fits on one row; a wrapped row would start with it. */
+@media (width < 64rem) {
+  .began[data-sentence]::before {
+    display: none;
+  }
+}
+
+/* One line from lg: the approved gap after the sentence. Below, the link runs on as text. */
+@media (min-width: 64rem) {
+  .began[data-sentence] a {
+    margin-left: var(--space-2);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* The search field with its button set inside. */
+.search {
+  position: relative;
+  width: 35rem;
+  max-width: 100%;
+}
+
+.searchInput {
+  width: 100%;
+  height: var(--control-lg);
+  padding: 0 6.75rem 0 2.875rem;
+  border: var(--border-width) solid var(--color-border-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  box-shadow: var(--shadow-xs);
+  appearance: none;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.searchInput::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
+}
+
+.searchInput::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.searchInput:hover {
+  border-color: var(--color-text-muted);
+}
+
+.searchInput:focus-visible {
+  border-color: var(--color-accent);
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-4);
+  translate: 0 -50%;
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+
+.searchButton {
+  position: absolute;
+  top: 50%;
+  right: 0.375rem;
+  translate: 0 -50%;
+  height: var(--control-md);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.searchButton:hover {
+  background: var(--color-accent-hover);
+}
+
+.searchButton:active {
+  background: var(--color-accent-active);
+}
+
+.searchButton:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+@media (width < 40rem) {
+  .actions {
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+  }
+
+  .search,
+  .watch {
+    width: 100%;
+  }
+
+  /* 44px: still a comfortable touch target, and the first record line clears the fold. */
+  .searchInput,
+  .actions .watch[data-size] {
+    height: 2.75rem;
+  }
+
+  .searchButton {
+    right: var(--space-1);
+    height: 2.25rem;
+  }
+
+  .watch {
+    justify-content: center;
+  }
+}
+
+/* ---- Today's results: the heading line here, the table and key from ModelsTable ---- */
+
+.results {
+  margin-top: var(--space-7);
+}
+
+@media (width < 40rem) {
+  .results {
+    margin-top: var(--space-5);
+  }
+}
+
+@media (min-width: 56rem) {
+  .results {
+    margin-top: var(--space-8);
+  }
+}
+
+/* A section title at home scale. Phones keep the smaller size so the first record line stays on the
+   first screen; the element, class and attribute outrank the global display-scale rule. */
+@media (width < 40rem) {
+  h2.resultsTitle[data-scale] {
+    font-size: var(--text-lg);
+    letter-spacing: var(--tracking-title);
+  }
+}
+
+.meta {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  color: var(--color-text-subtle);
+}
+
+/* Wraps only between its parts, on the narrowest phones. */
+.metaPart {
+  white-space: nowrap;
+}
+
+/* One line at 390px wide. */
+@media (width < 40rem) {
+  .meta {
+    font-size: var(--text-label);
+  }
+}

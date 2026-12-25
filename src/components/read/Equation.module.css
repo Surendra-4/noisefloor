@@ -1,0 +1,71 @@
+/*
+ * The maths face. MathML needs a font with an OpenType MATH table to size fractions, radicals and limits;
+ * macOS and iOS ship one, most Android phones, Linux desktops and Windows browsers outside Cambria do
+ * not, and the fallback sets limits on top of the sum sign and radicals too short. STIX Two Math (SIL OFL
+ * 1.1, licence in public/fonts/OFL-STIXTwoMath.txt) is the face macOS already uses, so every reader sees
+ * the same equations. An installed copy is used first; otherwise the file is fetched, and only on pages
+ * that draw an equation, because only `math` elements name this family.
+ */
+@font-face {
+  font-family: 'STIX Two Math';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local('STIX Two Math'),
+    local('STIXTwoMath-Regular'),
+    url('/fonts/STIXTwoMath-Regular.woff2') format('woff2');
+}
+
+figure.equation {
+  margin-block: var(--space-5);
+}
+
+/* The code-block ground: quiet fill, hairline frame. Parts sit side by side and wrap; a single long
+   part scrolls. The plain-words reading under it is a figure caption, styled by .prose figcaption. */
+.frame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center; /* a part wider than the frame scrolls from its start, not from its middle */
+  gap: var(--space-3) var(--space-6);
+  overflow-x: auto;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+.frame math {
+  margin: 0;
+  font-family: 'STIX Two Math', math;
+  font-size: 1em;
+  math-style: normal;
+}
+
+/* Phones: MathML cannot break a line, so a long part shrinks to fit the frame instead of running past its
+   edge (1cqi is a hundredth of the frame's text width). 5.6cqi fits the widest part today, the downward
+   CUSUM line at 17em in STIX Two Math, on a 320px screen with room to spare; parts are full size from
+   about 345px. A part wider still scrolls inside the frame. */
+@media (width < 40rem) {
+  .frame {
+    container-type: inline-size;
+    padding-inline: var(--space-3);
+  }
+
+  .frame math {
+    font-size: min(1em, 5.6cqi);
+  }
+}
+
+@media (min-width: 40rem) {
+  .frame {
+    padding-inline: var(--space-5);
+  }
+
+  .frame math {
+    font-size: 1.15em;
+  }
+}

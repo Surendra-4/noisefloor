@@ -1,0 +1,312 @@
+/*
+ * Model rows: one family on the home page and the models page. The frame, heads,
+ * 3.5rem rows, cell insets, hover, stretched row link and chevron cell come from DataTable; this file sets
+ * the shared column widths, styles the cell contents and stacks each row on phones.
+ *   below 40rem: name and state | maker and pass rate | record line; rows run edge to edge with hairlines
+ *   40rem up:    Model | record line under the question scale | Pass rate | State | chevron
+ */
+
+/* ---- The line above the table: heading or toolbar, then the record key ---- */
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+@media (min-width: 64rem) {
+  .head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  /* The heading keeps its one line; the key takes the rest and wraps, right-aligned. */
+  .head > :first-child {
+    flex: none;
+  }
+
+  .key > ul {
+    justify-content: flex-end;
+    padding-bottom: 0.125rem;
+  }
+
+  /* A toolbar leaves too little room beside it for the key, so the key takes its own line under the
+     toolbar, left-aligned, as below 64rem. */
+  .head:has(form) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .head:has(form) .key > ul {
+    justify-content: flex-start;
+    padding-bottom: 0;
+  }
+}
+
+/* Phone: tightened so the home page's first row and its record line stay on the first screen. */
+@media (width < 40rem) {
+  .head {
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .key > ul {
+    column-gap: var(--space-4);
+  }
+}
+
+/* ---- Frame ---- */
+
+/* A dip's tooltip can rise above the first row, so the frame does not clip; the corner cells carry the
+   radius instead. Doubled class: outranks DataTable's own frame rule. */
+.frame.frame {
+  overflow: visible;
+}
+
+@media (min-width: 40rem) {
+  .frame table {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .frame thead th:first-child {
+    border-top-left-radius: calc(var(--radius-xl) - var(--border-width));
+  }
+
+  .frame thead th:last-child {
+    border-top-right-radius: calc(var(--radius-xl) - var(--border-width));
+  }
+
+  .frame tbody tr:last-child > :first-child {
+    border-bottom-left-radius: calc(var(--radius-xl) - var(--border-width));
+  }
+
+  .frame tbody tr:last-child > :last-child {
+    border-bottom-right-radius: calc(var(--radius-xl) - var(--border-width));
+  }
+}
+
+/* ---- Column widths (the same on both pages); the record line takes the rest ---- */
+
+.modelHead {
+  width: clamp(10.5rem, 27%, 13rem);
+}
+
+.rateHead {
+  width: 6.25rem;
+}
+
+.stateHead {
+  width: 8.75rem;
+}
+
+@media (min-width: 56rem) {
+  .modelHead {
+    width: 14rem;
+  }
+
+  .rateHead {
+    width: 6.5rem;
+  }
+
+  .stateHead {
+    width: 9.5rem;
+  }
+}
+
+/* 280px: room for real names such as "Nemotron 3.5 Lightning via Kilo" on one line, and for the question
+   scale's category labels from about 1200px wide. */
+@media (min-width: 64rem) {
+  .modelHead {
+    width: 17.5rem;
+  }
+
+  .stateHead {
+    width: 10rem;
+  }
+}
+
+/* ---- Cells ---- */
+
+/* Names stay proportional: tabular figures (set on every table) widen hyphens, as in "Flash-Lite". */
+.model {
+  white-space: normal;
+  font-variant-numeric: normal;
+}
+
+.name {
+  display: block;
+  width: fit-content;
+}
+
+/* The name's link covers the row, so its focus ring goes round the whole row. */
+.name:focus-visible {
+  outline: none;
+}
+
+.name:focus-visible::after {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: 0.125rem;
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  line-height: var(--leading-ui);
+}
+
+.value {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.missing {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-subtle);
+}
+
+.interval,
+.stateNote {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  line-height: var(--leading-ui);
+}
+
+/* "pass rate" after the share: from 40rem the column head names it, so there it is for screen readers only. */
+.rateWord {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 40rem) {
+  .rateWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---- Phone: each row stacks into a block, edge to edge ---- */
+
+@media (width < 40rem) {
+  .frame.frame {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .frame table,
+  .frame tbody {
+    display: block;
+  }
+
+  .frame thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .frame .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'model state'
+      'model rate'
+      'record record';
+    column-gap: var(--space-3);
+    padding: var(--space-3) var(--gutter);
+    border-bottom: var(--border-width) solid var(--color-border-subtle);
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .frame .row:last-child {
+    border-bottom: 0;
+  }
+
+  .frame .row:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  /* Doubled class: outranks DataTable's cell rules (height, padding, borders, hover fill). */
+  .frame .row.row > *,
+  .frame .row.row:hover > * {
+    display: block;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .frame .row > .model {
+    grid-area: model;
+  }
+
+  .frame .row > .state {
+    grid-area: state;
+    justify-self: end;
+    align-self: start;
+    padding-top: 0.125rem;
+  }
+
+  .frame .row > .rate {
+    grid-area: rate;
+    justify-self: end;
+    align-self: end;
+  }
+
+  /* The line's level sits 8px into its box, so the gap above it reads as 12px. */
+  .frame .row > .record {
+    grid-area: record;
+    margin-top: var(--space-1);
+  }
+
+  .frame .row.row > .go {
+    display: none;
+  }
+
+  /* The interval and the days note stay for screen readers; the phone row keeps three lines. */
+  .interval,
+  .stateNote {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---- Models no longer tracked (a dense table) ---- */
+
+.inactiveModel {
+  white-space: normal;
+}
+
+.inlineMaker {
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+}

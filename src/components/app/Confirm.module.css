@@ -1,0 +1,76 @@
+/*
+ * An inline confirmation on <details>. The trigger is a secondary button (src/components/Button,
+ * class .button); the shared Panel floats under it with the medium shadow, over what follows, so the
+ * row the trigger sits in keeps its layout. It stays under the sticky top bar.
+ */
+
+.confirm {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+}
+
+.confirm > summary {
+  list-style: none;
+  vertical-align: top;
+}
+
+.confirm > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A trigger that leads to a deletion says so in red words; the button that deletes is red too. */
+.confirm[data-tone='destructive'] > summary {
+  color: var(--state-changed-text);
+}
+
+/* Open: the trigger stays pressed while its panel is showing. */
+.confirm[open] > summary {
+  border-color: var(--color-border-hover);
+  background: var(--color-bg-subtle);
+}
+
+/* Places the panel; the frame and padding are the shared Panel's. */
+.float {
+  position: absolute;
+  z-index: calc(var(--z-header) - 1);
+  top: calc(100% + var(--space-2));
+  left: 0;
+  width: max-content;
+  max-width: min(28rem, calc(100vw - 2 * var(--gutter)));
+  translate: var(--confirm-shift, 0) 0;
+}
+
+@media (min-width: 40rem) {
+  .confirm[data-align='end'] > .float {
+    right: 0;
+    left: auto;
+  }
+}
+
+.panel {
+  box-shadow: var(--shadow-md);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.message {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.message strong {
+  color: var(--color-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

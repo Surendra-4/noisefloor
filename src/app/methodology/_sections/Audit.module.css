@@ -1,0 +1,21 @@
+/* The 95% interval under a ratio in the audit tables: a quieter second line. */
+.ci {
+  display: block;
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+/* A row naming the group of rows below it in a delay table. */
+tbody > tr > th.group {
+  height: var(--row-head);
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-top: var(--border-width) solid var(--color-border);
+  border-bottom-color: var(--color-border);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  vertical-align: bottom;
+}

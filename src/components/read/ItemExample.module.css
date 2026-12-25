@@ -1,0 +1,64 @@
+/*
+ * A public question as sent: its id, the exact prompt in the code-block look, and its checks in words.
+ * No frame around the whole, so the prompt block is never a frame inside a frame; space and the id line
+ * separate one question from the next.
+ */
+
+figure.item {
+  margin-block: var(--space-4);
+}
+
+figure.item + figure.item {
+  margin-top: var(--space-6);
+}
+
+/* The id: a mono label, at the head of the question. */
+.item .head {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--leading-ui);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.body dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-ui);
+}
+
+.body dd + dt {
+  margin-top: var(--space-3);
+}
+
+.body dd {
+  margin: 0;
+  min-width: 0;
+}
+
+/* The exact request text in the shared code block (.prose pre): kept verbatim, wrapped rather than scrolled. */
+.item pre.text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.item .checks {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+}
+
+.item .checks li + li {
+  margin-top: var(--space-1);
+}

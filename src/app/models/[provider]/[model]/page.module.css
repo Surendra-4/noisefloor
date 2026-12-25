@@ -1,0 +1,76 @@
+/* Model page: the latest record line and the grid of metric charts. Sections, titles, intros, the answer
+   panel, the header counter and the calibration progress come from the shared classes and components. */
+
+/* The latest run, question by question: the key sits under the heading, then right of it from 64rem. */
+.recordHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.recordMeta {
+  margin-top: var(--space-2);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+.recordPlot {
+  margin-top: var(--space-5);
+}
+
+.recordSummary {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+/* Six charts, one or two a row, set apart by space alone: no cards, no rules. */
+.chartGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-7);
+}
+
+.chartCell {
+  min-width: 0;
+}
+
+@media (min-width: 64rem) {
+  .recordHead {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  /* The two charts of a pair share rows (caption, plot, key, data table), so a description that wraps to
+     two lines on one side does not push that plot below its neighbour. Each chart's figure takes the
+     four rows through subgrid; each part keeps its natural height at the top of its row. The grid's row
+     gap equals the figure's own gap (a subgrid with a different gap would widen every row gap), so the
+     space between pairs comes from a margin on the second and later pairs. */
+  .chartGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-8);
+  }
+
+  .chartCell {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+  }
+
+  .chartCell:nth-child(n + 3) {
+    margin-top: calc(var(--space-7) - var(--space-4));
+  }
+
+  .chartCell > figure {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+
+  .chartCell > figure > * {
+    align-self: start;
+  }
+}

@@ -1,0 +1,341 @@
+/*
+ * One monitor: state and actions in the header; then the answer panel and figures, the chart, prompts,
+ * events and setup as page sections. Section spacing, titles and intros are the global .section,
+ * .section-title and .section-intro; panels, callouts, badges, tables and disclosures are the shared
+ * components. This file lays out what is particular to a monitor.
+ */
+
+/* ---- Header ---- */
+
+.metaItem {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/*
+ * The page's buttons in one row. Run now's status (and a Pause error) takes a line of its own under
+ * them. From md the row keeps the header column's full width, so a status that appears never widens
+ * the column, and the buttons, right-aligned, never move.
+ */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/* A form's button sits in the row; its status is placed by the row. */
+.actionForm {
+  display: contents;
+}
+
+.actionStatus {
+  order: 1;
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.actionStatus:empty {
+  display: none;
+}
+
+.elapsed {
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 56rem) {
+  .actions {
+    width: 24rem;
+    justify-content: flex-end;
+  }
+}
+
+/* ---- The answer and the latest figures ---- */
+
+.overview {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* The chart's place in its section: no box; the chart carries its own title, key and data table. */
+.chart {
+  min-width: 0;
+}
+
+/* ---- Text blocks (a prompt, a reply, the system prompt) ----
+   The global .code-block, as for a public question's text, at the same measure; a long
+   reply scrolls inside it. */
+
+.code {
+  max-width: var(--measure);
+  max-height: 20rem;
+  overflow: auto;
+}
+
+/* ---- Prompts: a numbers row, then a row of disclosures under it ---- */
+
+.promptRow.promptRow > * {
+  border-bottom: 0;
+}
+
+.promptName {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.shareEmpty {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The column head says it on wide screens; phones stack the row and print it in the cell. */
+.shareLabel {
+  display: none;
+}
+
+.promptMore.promptMore > td {
+  height: auto;
+  padding-top: 0;
+  padding-bottom: var(--space-2);
+}
+
+/* Toggles sit side by side; an open one takes the full width so its content reads at full measure. */
+.disclosures {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+
+.disclosure[open] {
+  flex-basis: 100%;
+}
+
+.disclosureBody {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 80ch;
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  list-style: none;
+}
+
+.checkList {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+.checkList li::marker {
+  color: var(--color-text-subtle);
+}
+
+.samples {
+  gap: var(--space-5);
+}
+
+.sample {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sampleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.sampleName {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.sampleMeta {
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.failures {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+.failures li::marker {
+  color: var(--state-changed-mark);
+}
+
+@media (min-width: 40rem) {
+  .share {
+    width: 11rem;
+  }
+
+  .shareEmpty {
+    white-space: nowrap;
+  }
+}
+
+/*
+ * Phones: the prompt's name on its own line, its two counts side by side, then the toggles. The rows
+ * stack inside the frame rather than scroll sideways, so an opened prompt or reply reads at the
+ * screen's width.
+ */
+@media (width < 40rem) {
+  .promptHead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .promptTable table,
+  .promptTable tbody {
+    display: block;
+  }
+
+  .promptRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-1);
+  }
+
+  .promptTable .promptRow.promptRow > * {
+    display: block;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .promptName {
+    grid-column: 1 / -1;
+  }
+
+  .shareLabel {
+    display: block;
+    color: var(--color-text-subtle);
+    font-size: var(--text-label);
+  }
+
+  .promptTable .promptMore.promptMore > td {
+    display: block;
+    padding: 0 var(--space-4) var(--space-2);
+  }
+}
+
+/* ---- Events: rows like the public change log (date, kind, what happened) ---- */
+
+.events {
+  container-type: inline-size;
+  /* No top margin of its own: the section puts it --space-5 under the heading. */
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  --row-line: calc(var(--text-ui) * var(--leading-snug));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'date kind'
+    'main main';
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.event + .event {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.eventTime {
+  grid-area: date;
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  line-height: var(--row-line);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eventKind {
+  grid-area: kind;
+  display: flex;
+  align-items: center;
+  min-height: var(--row-line);
+}
+
+.eventWhat {
+  grid-area: main;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.eventTitle {
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.eventText {
+  max-width: var(--measure);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 40rem) {
+  .event {
+    grid-template-columns: 10.5rem 6.5rem minmax(0, 1fr);
+    grid-template-areas: 'date kind main';
+    align-items: start;
+    column-gap: var(--space-4);
+  }
+}
+
+/* ---- Setup ---- */
+
+@media (min-width: 40rem) {
+  .setup tbody th {
+    width: 14rem;
+  }
+}
+
+.manage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}

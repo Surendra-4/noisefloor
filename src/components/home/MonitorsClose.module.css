@@ -1,0 +1,77 @@
+/* The close: the developer offer in two columns from md, text left and the one action right. Spacing above
+   comes from .section; nothing below it, so the footer's own margin is the only space before the footer. */
+
+.inner {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-7);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+@media (min-width: 56rem) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-8);
+    padding-top: var(--space-8);
+  }
+}
+
+.points {
+  display: grid;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-5);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--color-text-secondary);
+}
+
+@media (min-width: 40rem) {
+  .points {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 48rem;
+  }
+}
+
+.points li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.points svg {
+  margin-top: 0.125rem;
+  color: var(--color-text-subtle);
+}
+
+.points strong {
+  color: var(--color-text);
+}
+
+.action {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+/* Primary and secondary share one width, so the two actions read as a pair. */
+@media (min-width: 56rem) {
+  .action {
+    justify-items: stretch;
+    max-width: 18rem;
+    text-align: center;
+  }
+
+  .button {
+    justify-content: center;
+  }
+}
+
+.terms {
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  color: var(--color-text-subtle);
+}

@@ -1,0 +1,77 @@
+/*
+ * The auth column: the shared Panel around 24rem of content, centred in .page. Space above it is
+ * --space-9 (--space-6 on phones); the footer's own margin is the only space after it.
+ */
+
+.shell {
+  padding-top: var(--space-6);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: calc(24rem + 2 * var(--space-5) + 2 * var(--border-width));
+  margin-inline: auto;
+}
+
+/* The shared brand mark (BrandMark at 32px); this only places it. */
+.mark {
+  flex: none;
+  margin-bottom: var(--space-5);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  color: var(--color-text);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+}
+
+/* The form, or the message that stands in for it. */
+.body {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.body > p {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.body > p strong {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* Links to the neighbouring pages: a sub-group of the panel, under a hairline. */
+.footer {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+@media (min-width: 40rem) {
+  .shell {
+    padding-top: var(--space-9);
+  }
+}

@@ -1,0 +1,117 @@
+/*
+ * Radio choices as bordered rows: label, one line of help. The selected row shows the filled radio
+ * (the shape cue) plus an accent border and tint.
+ */
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Reads as a field label (src/components/Form.module.css .label). */
+.legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-ui);
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.choice:hover:not([data-disabled]) {
+  border-color: var(--color-border-hover);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+}
+
+.choice:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.choice[data-disabled] {
+  border-color: var(--color-border);
+  background: var(--color-bg-subtle);
+}
+
+.choice input {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  /* Centre the radio on the label's first line. */
+  margin: calc((var(--text-sm) * var(--leading-ui) - 1rem) / 2) 0 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.choice input:disabled {
+  cursor: not-allowed;
+}
+
+.choice input:focus-visible {
+  outline: none;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.choiceLabel {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-ui);
+  cursor: pointer;
+}
+
+/* The label's hit area covers the whole row. */
+.choiceLabel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.choice[data-disabled] .choiceLabel {
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+/* Muted, not subtle: subtle fails 4.5:1 on the accent tint of a selected row. Sized like field help:
+   14px on phones, 13px from sm. */
+.help {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+  .help {
+    font-size: var(--text-label);
+  }
+}

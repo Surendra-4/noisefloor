@@ -1,0 +1,139 @@
+/*
+ * The one page header: crumbs, then --space-3, then the title; description --space-3 under it;
+ * meta --space-4 under that; --space-6 from the header to the body. The bar-to-header space:
+ * --space-6 on phones, --space-7 from md. size="read" only enlarges the title.
+ */
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-6);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  color: var(--color-text);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  overflow-wrap: anywhere;
+}
+
+/* Reading pages: a larger title; long words break between letters only as a last resort. */
+.header[data-size='read'] .title {
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 40rem) {
+  .header[data-size='read'] .title {
+    font-size: var(--text-4xl);
+    letter-spacing: var(--tracking-display);
+  }
+}
+
+.description {
+  max-width: 65ch;
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  line-height: var(--leading-body);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+.meta code {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+/* Signal, then actions: under the title block on phones, a right-aligned column beside it from md. */
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.signal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Actions straight under the title block: --space-5 above them, with the row's gap. */
+.actions:first-child {
+  margin-top: calc(var(--space-5) - var(--space-4));
+}
+
+@media (min-width: 56rem) {
+  .header {
+    padding-top: var(--space-7);
+  }
+
+  .row {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  /* The title block takes the room left over; long titles wrap rather than push the column out. */
+  .text {
+    flex: 1 1 0%;
+  }
+
+  /* As wide as its contents, up to 24rem: a run's status message under the buttons wraps inside it. */
+  .side {
+    flex: none;
+    max-width: 24rem;
+    align-items: flex-end;
+  }
+
+  .signal {
+    align-items: flex-end;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+
+  /* Level with the title: a text link centres on the title's first line, a button starts at its top. */
+  .actions:first-child {
+    align-items: center;
+    min-height: calc(var(--text-3xl) * var(--leading-tight));
+    margin-top: 0;
+  }
+
+  .header[data-size='read'] .actions:first-child {
+    min-height: calc(var(--text-4xl) * var(--leading-tight));
+  }
+}

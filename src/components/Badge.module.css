@@ -1,0 +1,85 @@
+/*
+ * Badge: a shape (or icon) plus a word. Colour only reinforces; the tone maps to a state's tokens.
+ * sm: plain, for table cells and list rows. md: a tinted pill, for page headers and panels.
+ */
+
+.badge {
+  --badge-mark: var(--color-text-subtle);
+  --badge-text: var(--color-text-muted);
+  --badge-tint: var(--color-bg-subtle);
+  --badge-border: var(--color-border);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  color: var(--badge-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-ui);
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.badge[data-size='md'] {
+  height: 1.75rem;
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--badge-border);
+  border-radius: var(--radius-full);
+  background: var(--badge-tint);
+}
+
+.badge[data-tone='ok'] {
+  --badge-mark: var(--state-nochange-mark);
+  --badge-text: var(--state-nochange-text);
+  --badge-tint: var(--state-nochange-tint);
+  --badge-border: var(--state-nochange-border);
+}
+
+.badge[data-tone='watch'] {
+  --badge-mark: var(--state-watching-mark);
+  --badge-text: var(--state-watching-text);
+  --badge-tint: var(--state-watching-tint);
+  --badge-border: var(--state-watching-border);
+}
+
+.badge[data-tone='changed'] {
+  --badge-mark: var(--state-changed-mark);
+  --badge-text: var(--state-changed-text);
+  --badge-tint: var(--state-changed-tint);
+  --badge-border: var(--state-changed-border);
+}
+
+.badge[data-tone='notice'] {
+  --badge-mark: var(--state-calibrating-mark);
+  --badge-text: var(--state-calibrating-text);
+  --badge-tint: var(--state-calibrating-tint);
+  --badge-border: var(--state-calibrating-border);
+}
+
+.badge[data-tone='idle'] {
+  --badge-mark: var(--state-nodata-mark);
+  --badge-text: var(--state-nodata-text);
+  --badge-tint: var(--state-nodata-tint);
+  --badge-border: var(--state-nodata-border);
+}
+
+.shape {
+  flex: none;
+}
+
+.badge > .shape,
+.icon {
+  color: var(--badge-mark);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.icon > svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}

@@ -1,0 +1,81 @@
+/*
+ * Pricing: the one plan on the page ground (heading, price, limits table, actions), with the two facts that
+ * qualify it as callouts beside it on wide screens. Directly under the page header, whose bottom padding is
+ * the header-to-body space.
+ */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-7);
+}
+
+.plan {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.planHead {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.amount {
+  color: var(--color-text);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.per {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.planLede {
+  max-width: var(--measure);
+  color: var(--color-text-secondary);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+}
+
+/* Phones: a value in words ("hourly, daily or by hand") may wrap, so the row names keep enough room to
+   stay on one line where they can. */
+@media (width < 40rem) {
+  .limits td[data-num] {
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (min-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8);
+  }
+}

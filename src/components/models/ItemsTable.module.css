@@ -1,0 +1,61 @@
+/* Questions: the shared data table (DataTable) and inline disclosure; only the row specifics live here. */
+
+.wrap {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The question column takes the free width; the id never wraps. */
+.question {
+  width: 100%;
+}
+
+.id {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+/* A row whose question is open grows with the text: its cells line up on the first line (the id and the
+   numbers stay level) instead of floating to the middle of a tall row. */
+tr:has(.cell[open]) > * {
+  vertical-align: baseline;
+}
+
+/* The exact text sent: the global .code-block gives the look; this sets its measure and
+   the space under it. */
+.prompt {
+  max-width: var(--measure);
+  margin-bottom: var(--space-2);
+}
+
+/* The row a record line's failed answer points at (#item-<id>). The second line steps up a shade to keep
+   its contrast on the tint. */
+.row:target > * {
+  background: var(--color-accent-tint);
+}
+
+.row:target [data-sub] {
+  color: var(--color-text-muted);
+}
+
+/* Category is context: dropped on phones so the numbers fit. */
+.category {
+  display: none;
+  white-space: nowrap;
+}
+
+@media (min-width: 40rem) {
+  .category {
+    display: table-cell;
+  }
+}
+
+/* Phones: an open question's text takes the frame's visible width (the gutters, the cell's inset and the
+   frame's border come off the screen width), so it reads in full lines; the frame scrolls sideways to the
+   numbers. */
+@media (width < 40rem) {
+  .prompt {
+    width: calc(100vw - 2 * var(--gutter) - var(--space-5) - var(--space-4) - 2 * var(--border-width));
+  }
+}

@@ -1,0 +1,73 @@
+name: Monitors
+
+# Runs every private monitor that is due, then sends alerts (scripts/run-monitors.ts). Minute 23
+# avoids the top of the hour, when GitHub delays scheduled runs most. A monitor that falls due
+# between two runs is picked up by the next one.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+# One worker at a time. A run in progress is never cancelled (it may be mid-way through sending
+# alerts); a run that starts while one is going waits for it.
+concurrency:
+  group: monitors
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    # One invocation claims at most 50 monitors and runs 3 at a time, each stopped after 240 s of
+    # sending plus up to 10 s for alerts: 17 rounds x 250 s = 71 minutes in the worst case.
+    timeout-minutes: 80
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check configuration
+        shell: bash
+        env:
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$ENCRYPTION_KEY" ]; then
+            echo "::error::The DATABASE_URL and ENCRYPTION_KEY secrets must both be set. See DEPLOY.md, step 8."
+            exit 1
+          fi
+
+      # The schema is migrated by the Vercel build and the daily run; this job only reads and writes rows.
+      - name: Run due monitors
+        id: monitors
+        shell: bash
+        env:
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+        run: pnpm run:monitors 2>&1 | tee monitors.log
+
+      - name: Job summary
+        if: always() && steps.monitors.outcome != 'skipped'
+        shell: bash
+        run: |
+          {
+            echo "### Monitors: ${{ steps.monitors.outcome }}"
+            echo
+            echo '```'
+            grep -E '^(monitors:|crashed )' monitors.log 2>/dev/null || tail -n 20 monitors.log 2>/dev/null || echo "No output captured."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

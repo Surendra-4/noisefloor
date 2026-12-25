@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6 # version from package.json "packageManager"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      # A fresh clone has no next-env.d.ts or .next/types (both are generated, and ignored by git),
+      # so the global PageProps/LayoutProps/RouteContext types would be missing without this.
+      - run: pnpm exec next typegen
+      - run: pnpm typecheck
+      - run: pnpm test
+      # The build prerenders public pages from the database, so it needs a migrated one. With no
+      # DATABASE_URL both steps use the empty local file .data/local.db, as a fresh clone would.
+      - run: pnpm db:migrate
+      - run: pnpm build
+        env:
+          # Placeholder values with the production shape; nothing secret is needed to build.
+          ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          NEXT_PUBLIC_SITE_URL: https://noisefloor.example

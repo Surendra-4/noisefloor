@@ -1,0 +1,61 @@
+/* A fold in the reading column: hairlines above and below, the summary as a full-width row, a chevron at its end. */
+
+.details {
+  border-block: var(--border-width) solid var(--color-border);
+}
+
+/* Folds in a run share one hairline and sit flush. */
+.details + .details {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3rem;
+  padding-block: var(--space-3);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A heading in the summary (FAQ questions) takes the summary's type, not the prose heading's. */
+.details > .summary > :is(h2, h3, h4) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+/* Two classes, so prose sibling margins (`h3 + *`) never reach the icon. */
+.summary .chevron {
+  flex: none;
+  margin: 0 0 0 auto;
+  color: var(--color-text-subtle);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.summary:hover .chevron {
+  color: var(--color-text);
+}
+
+.details[open] > .summary .chevron {
+  transform: rotate(180deg);
+}
+
+.body {
+  padding-bottom: var(--space-5);
+}
+
+.body > * + * {
+  margin-top: var(--space-4);
+}

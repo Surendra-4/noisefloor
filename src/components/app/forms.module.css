@@ -1,0 +1,26 @@
+/* Layout shared by the auth and account forms. Controls come from src/components/Form; messages are small callouts. */
+
+/* Fields, messages and the submit row, 24px apart. */
+.stack {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The one submit of an auth form spans the column. */
+.submit {
+  width: 100%;
+}
+
+/* A sentence of guidance inside a form, above its fields (muted, like every supporting sentence in a panel). */
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}

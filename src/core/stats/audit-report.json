@@ -1,0 +1,2421 @@
+{
+  "generatedAt": "2026-12-24",
+  "seed": 20261220,
+  "scale": 1,
+  "runtimeSeconds": 342,
+  "detector": {
+    "k": 0.5,
+    "watchShare": 0.5,
+    "minBaselineRate": 7,
+    "minBaselineScalar": 10,
+    "maxBaseline": 90
+  },
+  "notes": [
+    "False alarms are counted over monitored periods only (calibration periods cannot alarm), and compared with what the budget allows over the same exposure. ratio < 1 means fewer false alarms than the budget; ratio95 is an exact Poisson 95% interval for that ratio.",
+    "The budget for public streams is 1 false sustained-shift alarm per year across 100 streams, and separately 1 false anomaly per year. Private monitors: 2 false alarms per 1,000 runs (ARL0 500).",
+    "Threshold ladder: the same detector at lower thresholds, where alarms are frequent enough to measure the realised in-control run length precisely. A ratio above 1 at every rung means the detector is more conservative than the CUSUM theory it is calibrated with.",
+    "Power: each change starts `startsAfter` periods after the stream (and its first regime) begins; the first minBaseline periods calibrate. Detection is counted within 30 periods of the change. Delays count the periods from the first changed period to the alarm, inclusive (periods are days for public streams and runs for monitors, including in sustainedShiftRaisedWithin30Days). Rate changes are one logit shift applied to every item, sized to move the mean pass probability by the stated amount. theory = detectionPower (Siegmund zero-state ARL, binomial variation, known baseline).",
+    "watchingShare: share of monitored null periods in the watching state (an arm at or above half the threshold), during which the baseline is held.",
+    "Coverage: nominal 95%. suiteRate uses the binomial bound on the variance of a sum of unequal Bernoulli trials, so it is conservative when item difficulties differ."
+  ],
+  "nullAudit": [
+    {
+      "profile": "public",
+      "description": "Public suite: 120 items × 1 trial per day. Items: 20 always pass, 40 spread over [0.95, 0.995], 36 over [0.70, 0.94], 24 over [0.20, 0.65].",
+      "budget": {
+        "streams": 100,
+        "periodsPerYear": 365,
+        "falseAlarmsPerYear": 1,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194,
+        "k": 0.5,
+        "arl0Target": 36500
+      },
+      "streams": 1200,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 1191600,
+      "streamYears": 3265,
+      "shiftAlarms": {
+        "observed": 7,
+        "allowedByBudget": 32.65,
+        "ratio": 0.2144,
+        "ratio95": [
+          0.08621,
+          0.4418
+        ]
+      },
+      "anomalies": {
+        "observed": 6,
+        "allowedByBudget": 32.65,
+        "ratio": 0.1838,
+        "ratio95": [
+          0.06745,
+          0.4
+        ]
+      },
+      "watchingShare": 0.00695,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.03613,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.008525,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 0.001551,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0.000167,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0.00001343,
+          "nominalRate": 0.00006334
+        }
+      ]
+    },
+    {
+      "profile": "ceiling",
+      "description": "Ceiling suite: 120 items × 1 trial per day; 12 always pass, 108 spread over [0.97, 0.998].",
+      "budget": {
+        "streams": 100,
+        "periodsPerYear": 365,
+        "falseAlarmsPerYear": 1,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194,
+        "k": 0.5,
+        "arl0Target": 36500
+      },
+      "streams": 1200,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 1191600,
+      "streamYears": 3265,
+      "shiftAlarms": {
+        "observed": 4,
+        "allowedByBudget": 32.65,
+        "ratio": 0.1225,
+        "ratio95": [
+          0.03338,
+          0.3137
+        ]
+      },
+      "anomalies": {
+        "observed": 8,
+        "allowedByBudget": 32.65,
+        "ratio": 0.245,
+        "ratio95": [
+          0.1058,
+          0.4828
+        ]
+      },
+      "watchingShare": 0.00366,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.02045,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.004834,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 0.0008023,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0.00009567,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0.00001175,
+          "nominalRate": 0.00006334
+        }
+      ]
+    },
+    {
+      "profile": "overdispersed",
+      "description": "Public suite plus a day-level random effect N(0, 0.15²) added to every item logit (variance of the one-day z about 1.8 instead of 1).",
+      "budget": {
+        "streams": 100,
+        "periodsPerYear": 365,
+        "falseAlarmsPerYear": 1,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194,
+        "k": 0.5,
+        "arl0Target": 36500
+      },
+      "streams": 1200,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 1191600,
+      "streamYears": 3265,
+      "shiftAlarms": {
+        "observed": 26,
+        "allowedByBudget": 32.65,
+        "ratio": 0.7964,
+        "ratio95": [
+          0.5202,
+          1.167
+        ]
+      },
+      "anomalies": {
+        "observed": 20,
+        "allowedByBudget": 32.65,
+        "ratio": 0.6126,
+        "ratio95": [
+          0.3742,
+          0.9461
+        ]
+      },
+      "watchingShare": 0.00978,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.04359,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.0114,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 0.002276,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0.0003533,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0.00004196,
+          "nominalRate": 0.00006334
+        }
+      ]
+    },
+    {
+      "profile": "overdispersedStrong",
+      "description": "Public suite plus a day-level random effect N(0, 0.3²) on every item logit (variance of the one-day z about 4 instead of 1).",
+      "budget": {
+        "streams": 100,
+        "periodsPerYear": 365,
+        "falseAlarmsPerYear": 1,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194,
+        "k": 0.5,
+        "arl0Target": 36500
+      },
+      "streams": 1200,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 1191600,
+      "streamYears": 3265,
+      "shiftAlarms": {
+        "observed": 5,
+        "allowedByBudget": 32.65,
+        "ratio": 0.1532,
+        "ratio95": [
+          0.04973,
+          0.3574
+        ]
+      },
+      "anomalies": {
+        "observed": 12,
+        "allowedByBudget": 32.65,
+        "ratio": 0.3676,
+        "ratio95": [
+          0.1899,
+          0.6421
+        ]
+      },
+      "watchingShare": 0.00996,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.04361,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.01023,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 0.001738,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0.0002081,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0.00002098,
+          "nominalRate": 0.00006334
+        }
+      ]
+    },
+    {
+      "profile": "monitor",
+      "description": "Small private monitor: 8 prompts × 3 samples per run, pass probabilities 1, 0.99, 0.98, 0.97, 0.95, 0.9, 0.8, 0.6.",
+      "budget": {
+        "streams": 1,
+        "periodsPerYear": 1000,
+        "falseAlarmsPerYear": 2,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 5.063,
+        "anomalyZ": 3.09,
+        "k": 0.5,
+        "arl0Target": 500
+      },
+      "streams": 2000,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 1984879,
+      "streamYears": 1985,
+      "shiftAlarms": {
+        "observed": 1887,
+        "allowedByBudget": 3970,
+        "ratio": 0.4753,
+        "ratio95": [
+          0.4541,
+          0.4973
+        ]
+      },
+      "anomalies": {
+        "observed": 841,
+        "allowedByBudget": 3970,
+        "ratio": 0.2119,
+        "ratio95": [
+          0.1978,
+          0.2267
+        ]
+      },
+      "watchingShare": 0.0571,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.01934,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.003297,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 0.0005884,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0.00007658,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0.000005542,
+          "nominalRate": 0.00006334
+        }
+      ]
+    },
+    {
+      "profile": "monitorOverdispersed",
+      "description": "Small private monitor plus a run-level random effect N(0, 0.3²) on every prompt logit.",
+      "budget": {
+        "streams": 1,
+        "periodsPerYear": 1000,
+        "falseAlarmsPerYear": 2,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 5.063,
+        "anomalyZ": 3.09,
+        "k": 0.5,
+        "arl0Target": 500
+      },
+      "streams": 2000,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 1983927,
+      "streamYears": 1984,
+      "shiftAlarms": {
+        "observed": 2986,
+        "allowedByBudget": 3968,
+        "ratio": 0.7525,
+        "ratio95": [
+          0.7258,
+          0.78
+        ]
+      },
+      "anomalies": {
+        "observed": 2013,
+        "allowedByBudget": 3968,
+        "ratio": 0.5073,
+        "ratio95": [
+          0.4854,
+          0.53
+        ]
+      },
+      "watchingShare": 0.0736,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.0283,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.006171,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 0.001308,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0.0002268,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0.00003075,
+          "nominalRate": 0.00006334
+        }
+      ]
+    },
+    {
+      "profile": "scalarNormal",
+      "description": "Scalar stream (e.g. median log time-to-first-token), Gaussian day-to-day noise.",
+      "budget": {
+        "streams": 100,
+        "periodsPerYear": 365,
+        "falseAlarmsPerYear": 1,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194,
+        "k": 0.5,
+        "arl0Target": 36500
+      },
+      "streams": 2400,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 2376000,
+      "streamYears": 6510,
+      "shiftAlarms": {
+        "observed": 0,
+        "allowedByBudget": 65.1,
+        "ratio": 0,
+        "ratio95": [
+          0,
+          0.05667
+        ]
+      },
+      "anomalies": {
+        "observed": 0,
+        "allowedByBudget": 65.1,
+        "ratio": 0,
+        "ratio95": [
+          0,
+          0.05667
+        ]
+      },
+      "watchingShare": 0.00369,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.01119,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.000263,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 8.418e-7,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0,
+          "nominalRate": 0.00006334
+        }
+      ]
+    },
+    {
+      "profile": "scalarLognormal",
+      "description": "Scalar stream on the raw scale with lognormal noise exp(0.25·Z): skewed, as a raw latency median would be.",
+      "budget": {
+        "streams": 100,
+        "periodsPerYear": 365,
+        "falseAlarmsPerYear": 1,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194,
+        "k": 0.5,
+        "arl0Target": 36500
+      },
+      "streams": 2400,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 2375994,
+      "streamYears": 6510,
+      "shiftAlarms": {
+        "observed": 15,
+        "allowedByBudget": 65.1,
+        "ratio": 0.2304,
+        "ratio95": [
+          0.129,
+          0.3801
+        ]
+      },
+      "anomalies": {
+        "observed": 0,
+        "allowedByBudget": 65.1,
+        "ratio": 0,
+        "ratio95": [
+          0,
+          0.05667
+        ]
+      },
+      "watchingShare": 0.00956,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.0227,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.003673,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 0.0002071,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0.000001684,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0,
+          "nominalRate": 0.00006334
+        }
+      ]
+    },
+    {
+      "profile": "scalarT5",
+      "description": "Scalar stream with Student-t (5 df) noise: occasional large spikes.",
+      "budget": {
+        "streams": 100,
+        "periodsPerYear": 365,
+        "falseAlarmsPerYear": 1,
+        "k": 0.5
+      },
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194,
+        "k": 0.5,
+        "arl0Target": 36500
+      },
+      "streams": 2400,
+      "periodsPerStream": 1000,
+      "monitoredPeriods": 2375998,
+      "streamYears": 6510,
+      "shiftAlarms": {
+        "observed": 4,
+        "allowedByBudget": 65.1,
+        "ratio": 0.06145,
+        "ratio95": [
+          0.01674,
+          0.1573
+        ]
+      },
+      "anomalies": {
+        "observed": 15,
+        "allowedByBudget": 65.1,
+        "ratio": 0.2304,
+        "ratio95": [
+          0.129,
+          0.3801
+        ]
+      },
+      "watchingShare": 0.00514,
+      "zExceedances": [
+        {
+          "z": 2,
+          "observedRate": 0.03028,
+          "nominalRate": 0.0455
+        },
+        {
+          "z": 2.5,
+          "observedRate": 0.006806,
+          "nominalRate": 0.01242
+        },
+        {
+          "z": 3,
+          "observedRate": 0.001194,
+          "nominalRate": 0.0027
+        },
+        {
+          "z": 3.5,
+          "observedRate": 0.0001469,
+          "nominalRate": 0.0004653
+        },
+        {
+          "z": 4,
+          "observedRate": 0.00001641,
+          "nominalRate": 0.00006334
+        }
+      ]
+    }
+  ],
+  "thresholdLadder": [
+    {
+      "profile": "public",
+      "h": 3,
+      "nominalArl0": 59.29,
+      "monitoredPeriods": 193645,
+      "alarms": 2154,
+      "observedArl0": 89.9,
+      "observedOverNominal": 1.516,
+      "observedOverNominal95": [
+        1.454,
+        1.582
+      ]
+    },
+    {
+      "profile": "public",
+      "h": 4,
+      "nominalArl0": 169,
+      "monitoredPeriods": 197500,
+      "alarms": 742,
+      "observedArl0": 266.2,
+      "observedOverNominal": 1.575,
+      "observedOverNominal95": [
+        1.465,
+        1.694
+      ]
+    },
+    {
+      "profile": "public",
+      "h": 5,
+      "nominalArl0": 469.1,
+      "monitoredPeriods": 198452,
+      "alarms": 232,
+      "observedArl0": 855.4,
+      "observedOverNominal": 1.823,
+      "observedOverNominal95": [
+        1.603,
+        2.083
+      ]
+    },
+    {
+      "profile": "public",
+      "h": 6,
+      "nominalArl0": 1286,
+      "monitoredPeriods": 198573,
+      "alarms": 65,
+      "observedArl0": 3055,
+      "observedOverNominal": 2.375,
+      "observedOverNominal95": [
+        1.863,
+        3.077
+      ]
+    },
+    {
+      "profile": "ceiling",
+      "h": 3,
+      "nominalArl0": 59.29,
+      "monitoredPeriods": 195329,
+      "alarms": 1661,
+      "observedArl0": 117.6,
+      "observedOverNominal": 1.983,
+      "observedOverNominal95": [
+        1.89,
+        2.082
+      ]
+    },
+    {
+      "profile": "ceiling",
+      "h": 4,
+      "nominalArl0": 169,
+      "monitoredPeriods": 198025,
+      "alarms": 474,
+      "observedArl0": 417.8,
+      "observedOverNominal": 2.471,
+      "observedOverNominal95": [
+        2.259,
+        2.71
+      ]
+    },
+    {
+      "profile": "ceiling",
+      "h": 5,
+      "nominalArl0": 469.1,
+      "monitoredPeriods": 198477,
+      "alarms": 165,
+      "observedArl0": 1203,
+      "observedOverNominal": 2.564,
+      "observedOverNominal95": [
+        2.201,
+        3.005
+      ]
+    },
+    {
+      "profile": "ceiling",
+      "h": 6,
+      "nominalArl0": 1286,
+      "monitoredPeriods": 198589,
+      "alarms": 44,
+      "observedArl0": 4513,
+      "observedOverNominal": 3.508,
+      "observedOverNominal95": [
+        2.613,
+        4.828
+      ]
+    },
+    {
+      "profile": "overdispersedStrong",
+      "h": 3,
+      "nominalArl0": 59.29,
+      "monitoredPeriods": 191921,
+      "alarms": 2590,
+      "observedArl0": 74.1,
+      "observedOverNominal": 1.25,
+      "observedOverNominal95": [
+        1.203,
+        1.299
+      ]
+    },
+    {
+      "profile": "overdispersedStrong",
+      "h": 4,
+      "nominalArl0": 169,
+      "monitoredPeriods": 197219,
+      "alarms": 858,
+      "observedArl0": 229.9,
+      "observedOverNominal": 1.36,
+      "observedOverNominal95": [
+        1.272,
+        1.456
+      ]
+    },
+    {
+      "profile": "overdispersedStrong",
+      "h": 5,
+      "nominalArl0": 469.1,
+      "monitoredPeriods": 198387,
+      "alarms": 275,
+      "observedArl0": 721.4,
+      "observedOverNominal": 1.538,
+      "observedOverNominal95": [
+        1.366,
+        1.737
+      ]
+    },
+    {
+      "profile": "overdispersedStrong",
+      "h": 6,
+      "nominalArl0": 1286,
+      "monitoredPeriods": 198578,
+      "alarms": 74,
+      "observedArl0": 2683,
+      "observedOverNominal": 2.086,
+      "observedOverNominal95": [
+        1.662,
+        2.656
+      ]
+    },
+    {
+      "profile": "monitor",
+      "h": 3,
+      "nominalArl0": 59.29,
+      "monitoredPeriods": 194184,
+      "alarms": 2036,
+      "observedArl0": 95.38,
+      "observedOverNominal": 1.609,
+      "observedOverNominal95": [
+        1.54,
+        1.681
+      ]
+    },
+    {
+      "profile": "monitor",
+      "h": 4,
+      "nominalArl0": 169,
+      "monitoredPeriods": 197782,
+      "alarms": 682,
+      "observedArl0": 290,
+      "observedOverNominal": 1.716,
+      "observedOverNominal95": [
+        1.591,
+        1.852
+      ]
+    },
+    {
+      "profile": "monitor",
+      "h": 5,
+      "nominalArl0": 469.1,
+      "monitoredPeriods": 198479,
+      "alarms": 196,
+      "observedArl0": 1013,
+      "observedOverNominal": 2.159,
+      "observedOverNominal95": [
+        1.877,
+        2.496
+      ]
+    },
+    {
+      "profile": "monitor",
+      "h": 6,
+      "nominalArl0": 1286,
+      "monitoredPeriods": 198588,
+      "alarms": 56,
+      "observedArl0": 3546,
+      "observedOverNominal": 2.757,
+      "observedOverNominal95": [
+        2.123,
+        3.649
+      ]
+    },
+    {
+      "profile": "scalarT5",
+      "h": 3,
+      "nominalArl0": 59.29,
+      "monitoredPeriods": 193111,
+      "alarms": 931,
+      "observedArl0": 207.4,
+      "observedOverNominal": 3.498,
+      "observedOverNominal95": [
+        3.281,
+        3.734
+      ]
+    },
+    {
+      "profile": "scalarT5",
+      "h": 4,
+      "nominalArl0": 169,
+      "monitoredPeriods": 196382,
+      "alarms": 363,
+      "observedArl0": 541,
+      "observedOverNominal": 3.2,
+      "observedOverNominal95": [
+        2.887,
+        3.557
+      ]
+    },
+    {
+      "profile": "scalarT5",
+      "h": 5,
+      "nominalArl0": 469.1,
+      "monitoredPeriods": 197637,
+      "alarms": 116,
+      "observedArl0": 1704,
+      "observedOverNominal": 3.632,
+      "observedOverNominal95": [
+        3.028,
+        4.395
+      ]
+    },
+    {
+      "profile": "scalarT5",
+      "h": 6,
+      "nominalArl0": 1286,
+      "monitoredPeriods": 197911,
+      "alarms": 35,
+      "observedArl0": 5655,
+      "observedOverNominal": 4.395,
+      "observedOverNominal95": [
+        3.16,
+        6.31
+      ]
+    }
+  ],
+  "power": {
+    "public": {
+      "profile": "public",
+      "unit": "drop in suite pass rate",
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194
+      },
+      "sePerPeriod": 0.0284,
+      "followUpPeriods": 30,
+      "rows": [
+        {
+          "startsAfter": 10,
+          "size": 0.02,
+          "replicates": 400,
+          "detectionProbability": 0,
+          "delay": {
+            "p10": null,
+            "median": null,
+            "p90": null,
+            "mean": null,
+            "theory": 39.6
+          },
+          "onset": {
+            "exact": null,
+            "withinOne": null,
+            "withinThree": null,
+            "medianError": null
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 10,
+          "size": 0.03,
+          "replicates": 400,
+          "detectionProbability": 0,
+          "delay": {
+            "p10": null,
+            "median": null,
+            "p90": null,
+            "mean": null,
+            "theory": 17.3
+          },
+          "onset": {
+            "exact": null,
+            "withinOne": null,
+            "withinThree": null,
+            "medianError": null
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 10,
+          "size": 0.05,
+          "replicates": 400,
+          "detectionProbability": 0,
+          "delay": {
+            "p10": null,
+            "median": null,
+            "p90": null,
+            "mean": null,
+            "theory": 8.02
+          },
+          "onset": {
+            "exact": null,
+            "withinOne": null,
+            "withinThree": null,
+            "medianError": null
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 10,
+          "size": 0.08,
+          "replicates": 400,
+          "detectionProbability": 0.07,
+          "delay": {
+            "p10": 13,
+            "median": 18,
+            "p90": 25,
+            "mean": 18.6,
+            "theory": 4.44
+          },
+          "onset": {
+            "exact": 0.821,
+            "withinOne": 1,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 10,
+          "size": 0.12,
+          "replicates": 400,
+          "detectionProbability": 0.762,
+          "delay": {
+            "p10": 10,
+            "median": 13,
+            "p90": 18,
+            "mean": 13.3,
+            "theory": 2.78
+          },
+          "onset": {
+            "exact": 0.885,
+            "withinOne": 0.99,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 10,
+          "size": 0.2,
+          "replicates": 400,
+          "detectionProbability": 0.995,
+          "delay": {
+            "p10": 6,
+            "median": 7,
+            "p90": 10,
+            "mean": 7.73,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.897,
+            "withinOne": 0.982,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.02,
+          "replicates": 400,
+          "detectionProbability": 0,
+          "delay": {
+            "p10": null,
+            "median": null,
+            "p90": null,
+            "mean": null,
+            "theory": 39.6
+          },
+          "onset": {
+            "exact": null,
+            "withinOne": null,
+            "withinThree": null,
+            "medianError": null
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.03,
+          "replicates": 400,
+          "detectionProbability": 0.015,
+          "delay": {
+            "p10": 14,
+            "median": 20,
+            "p90": 21,
+            "mean": 19,
+            "theory": 17.3
+          },
+          "onset": {
+            "exact": 0.167,
+            "withinOne": 0.667,
+            "withinThree": 0.667,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.05,
+          "replicates": 400,
+          "detectionProbability": 0.463,
+          "delay": {
+            "p10": 12,
+            "median": 17,
+            "p90": 26,
+            "mean": 17.7,
+            "theory": 8.02
+          },
+          "onset": {
+            "exact": 0.595,
+            "withinOne": 0.8,
+            "withinThree": 0.951,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.08,
+          "replicates": 400,
+          "detectionProbability": 0.97,
+          "delay": {
+            "p10": 7,
+            "median": 10,
+            "p90": 15,
+            "mean": 10.6,
+            "theory": 4.44
+          },
+          "onset": {
+            "exact": 0.74,
+            "withinOne": 0.915,
+            "withinThree": 0.974,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.12,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 5,
+            "median": 6,
+            "p90": 8,
+            "mean": 6.3,
+            "theory": 2.78
+          },
+          "onset": {
+            "exact": 0.882,
+            "withinOne": 0.978,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.2,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 4,
+            "median": 4,
+            "p90": 5,
+            "mean": 4.2,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.975,
+            "withinOne": 1,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.02,
+          "replicates": 400,
+          "detectionProbability": 0.0225,
+          "delay": {
+            "p10": 12,
+            "median": 22,
+            "p90": 30,
+            "mean": 21.2,
+            "theory": 39.6
+          },
+          "onset": {
+            "exact": 0.111,
+            "withinOne": 0.222,
+            "withinThree": 0.333,
+            "medianError": 4
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.03,
+          "replicates": 400,
+          "detectionProbability": 0.31,
+          "delay": {
+            "p10": 12,
+            "median": 20,
+            "p90": 28,
+            "mean": 19.9,
+            "theory": 17.3
+          },
+          "onset": {
+            "exact": 0.323,
+            "withinOne": 0.524,
+            "withinThree": 0.806,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.05,
+          "replicates": 400,
+          "detectionProbability": 0.96,
+          "delay": {
+            "p10": 8,
+            "median": 12,
+            "p90": 20,
+            "mean": 13,
+            "theory": 8.02
+          },
+          "onset": {
+            "exact": 0.531,
+            "withinOne": 0.781,
+            "withinThree": 0.932,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.08,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 5,
+            "median": 7,
+            "p90": 9,
+            "mean": 6.96,
+            "theory": 4.44
+          },
+          "onset": {
+            "exact": 0.792,
+            "withinOne": 0.92,
+            "withinThree": 0.985,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.12,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 4,
+            "median": 5,
+            "p90": 6,
+            "mean": 4.87,
+            "theory": 2.78
+          },
+          "onset": {
+            "exact": 0.915,
+            "withinOne": 0.978,
+            "withinThree": 0.993,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.2,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 3,
+            "median": 3,
+            "p90": 4,
+            "mean": 3.1,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.99,
+            "withinOne": 1,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.02,
+          "replicates": 400,
+          "detectionProbability": 0.105,
+          "delay": {
+            "p10": 12,
+            "median": 20,
+            "p90": 29,
+            "mean": 20,
+            "theory": 39.6
+          },
+          "onset": {
+            "exact": 0.262,
+            "withinOne": 0.476,
+            "withinThree": 0.643,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.03,
+          "replicates": 400,
+          "detectionProbability": 0.595,
+          "delay": {
+            "p10": 11,
+            "median": 18,
+            "p90": 26,
+            "mean": 18.3,
+            "theory": 17.3
+          },
+          "onset": {
+            "exact": 0.261,
+            "withinOne": 0.492,
+            "withinThree": 0.782,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.05,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 7,
+            "median": 10,
+            "p90": 14,
+            "mean": 10.2,
+            "theory": 8.02
+          },
+          "onset": {
+            "exact": 0.53,
+            "withinOne": 0.775,
+            "withinThree": 0.935,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.08,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 5,
+            "median": 6,
+            "p90": 8,
+            "mean": 5.87,
+            "theory": 4.44
+          },
+          "onset": {
+            "exact": 0.74,
+            "withinOne": 0.935,
+            "withinThree": 0.978,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.12,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 3,
+            "median": 4,
+            "p90": 5,
+            "mean": 4.3,
+            "theory": 2.78
+          },
+          "onset": {
+            "exact": 0.935,
+            "withinOne": 0.985,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.2,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 2,
+            "median": 2,
+            "p90": 3,
+            "mean": 2.5,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.998,
+            "withinOne": 1,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        }
+      ]
+    },
+    "monitor": {
+      "profile": "monitor",
+      "unit": "drop in monitor pass rate",
+      "thresholds": {
+        "h": 5.063,
+        "anomalyZ": 3.09
+      },
+      "sePerPeriod": 0.05572,
+      "followUpPeriods": 30,
+      "rows": [
+        {
+          "startsAfter": 10,
+          "size": 0.05,
+          "replicates": 1000,
+          "detectionProbability": 0.04,
+          "delay": {
+            "p10": 10,
+            "median": 17,
+            "p90": 27,
+            "mean": 17.5,
+            "theory": 12.5
+          },
+          "onset": {
+            "exact": 0.1,
+            "withinOne": 0.125,
+            "withinThree": 0.275,
+            "medianError": 7
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 10,
+          "size": 0.1,
+          "replicates": 1000,
+          "detectionProbability": 0.277,
+          "delay": {
+            "p10": 6,
+            "median": 10,
+            "p90": 16,
+            "mean": 10.8,
+            "theory": 4.51
+          },
+          "onset": {
+            "exact": 0.527,
+            "withinOne": 0.74,
+            "withinThree": 0.866,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 10,
+          "size": 0.2,
+          "replicates": 1000,
+          "detectionProbability": 0.967,
+          "delay": {
+            "p10": 4,
+            "median": 6,
+            "p90": 8,
+            "mean": 6.06,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.821,
+            "withinOne": 0.954,
+            "withinThree": 0.999,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 10,
+          "size": 0.3,
+          "replicates": 1000,
+          "detectionProbability": 0.999,
+          "delay": {
+            "p10": 3,
+            "median": 4,
+            "p90": 5,
+            "mean": 4.14,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.908,
+            "withinOne": 0.981,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.05,
+          "replicates": 1000,
+          "detectionProbability": 0.255,
+          "delay": {
+            "p10": 7,
+            "median": 13,
+            "p90": 23,
+            "mean": 14.1,
+            "theory": 12.5
+          },
+          "onset": {
+            "exact": 0.259,
+            "withinOne": 0.459,
+            "withinThree": 0.655,
+            "medianError": 1
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.1,
+          "replicates": 1000,
+          "detectionProbability": 0.92,
+          "delay": {
+            "p10": 5,
+            "median": 8,
+            "p90": 16,
+            "mean": 9.13,
+            "theory": 4.51
+          },
+          "onset": {
+            "exact": 0.501,
+            "withinOne": 0.758,
+            "withinThree": 0.893,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.2,
+          "replicates": 1000,
+          "detectionProbability": 0.999,
+          "delay": {
+            "p10": 3,
+            "median": 4,
+            "p90": 6,
+            "mean": 4.26,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.849,
+            "withinOne": 0.955,
+            "withinThree": 0.991,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 20,
+          "size": 0.3,
+          "replicates": 1000,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 2,
+            "median": 3,
+            "p90": 4,
+            "mean": 2.91,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.926,
+            "withinOne": 0.978,
+            "withinThree": 0.995,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.05,
+          "replicates": 1000,
+          "detectionProbability": 0.553,
+          "delay": {
+            "p10": 6,
+            "median": 13,
+            "p90": 24,
+            "mean": 14.2,
+            "theory": 12.5
+          },
+          "onset": {
+            "exact": 0.181,
+            "withinOne": 0.392,
+            "withinThree": 0.602,
+            "medianError": 1
+          },
+          "falseAlarmsBeforeChange": 8
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.1,
+          "replicates": 1000,
+          "detectionProbability": 0.993,
+          "delay": {
+            "p10": 4,
+            "median": 6,
+            "p90": 12,
+            "mean": 7.16,
+            "theory": 4.51
+          },
+          "onset": {
+            "exact": 0.515,
+            "withinOne": 0.711,
+            "withinThree": 0.879,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 8
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.2,
+          "replicates": 1000,
+          "detectionProbability": 0.999,
+          "delay": {
+            "p10": 2,
+            "median": 4,
+            "p90": 5,
+            "mean": 3.69,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.822,
+            "withinOne": 0.94,
+            "withinThree": 0.987,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 9
+        },
+        {
+          "startsAfter": 40,
+          "size": 0.3,
+          "replicates": 1000,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 2,
+            "median": 2,
+            "p90": 4,
+            "mean": 2.46,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.947,
+            "withinOne": 0.991,
+            "withinThree": 0.996,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 8
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.05,
+          "replicates": 1000,
+          "detectionProbability": 0.754,
+          "delay": {
+            "p10": 5,
+            "median": 12,
+            "p90": 24,
+            "mean": 13.6,
+            "theory": 12.5
+          },
+          "onset": {
+            "exact": 0.216,
+            "withinOne": 0.431,
+            "withinThree": 0.631,
+            "medianError": 1
+          },
+          "falseAlarmsBeforeChange": 42
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.1,
+          "replicates": 1000,
+          "detectionProbability": 0.994,
+          "delay": {
+            "p10": 4,
+            "median": 6,
+            "p90": 10,
+            "mean": 6.46,
+            "theory": 4.51
+          },
+          "onset": {
+            "exact": 0.491,
+            "withinOne": 0.733,
+            "withinThree": 0.891,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 61
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.2,
+          "replicates": 1000,
+          "detectionProbability": 0.999,
+          "delay": {
+            "p10": 2,
+            "median": 4,
+            "p90": 5,
+            "mean": 3.51,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.812,
+            "withinOne": 0.942,
+            "withinThree": 0.973,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 58
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.3,
+          "replicates": 1000,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 2,
+            "median": 2,
+            "p90": 3,
+            "mean": 2.35,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.95,
+            "withinOne": 0.993,
+            "withinThree": 0.997,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 44
+        }
+      ]
+    },
+    "overdispersed": {
+      "profile": "overdispersed",
+      "unit": "drop in suite pass rate",
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194
+      },
+      "sePerPeriod": 0.0284,
+      "followUpPeriods": 30,
+      "rows": [
+        {
+          "startsAfter": 80,
+          "size": 0.02,
+          "replicates": 400,
+          "detectionProbability": 0.085,
+          "delay": {
+            "p10": 13,
+            "median": 22,
+            "p90": 28,
+            "mean": 21,
+            "theory": 39.6
+          },
+          "onset": {
+            "exact": 0.265,
+            "withinOne": 0.529,
+            "withinThree": 0.735,
+            "medianError": 1
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.03,
+          "replicates": 400,
+          "detectionProbability": 0.455,
+          "delay": {
+            "p10": 11,
+            "median": 19,
+            "p90": 27,
+            "mean": 19,
+            "theory": 17.3
+          },
+          "onset": {
+            "exact": 0.203,
+            "withinOne": 0.462,
+            "withinThree": 0.753,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 2
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.05,
+          "replicates": 400,
+          "detectionProbability": 0.98,
+          "delay": {
+            "p10": 7,
+            "median": 11,
+            "p90": 18,
+            "mean": 12.3,
+            "theory": 8.02
+          },
+          "onset": {
+            "exact": 0.467,
+            "withinOne": 0.735,
+            "withinThree": 0.903,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 1
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.08,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 5,
+            "median": 7,
+            "p90": 9,
+            "mean": 6.84,
+            "theory": 4.44
+          },
+          "onset": {
+            "exact": 0.698,
+            "withinOne": 0.905,
+            "withinThree": 0.965,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 2
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.12,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 4,
+            "median": 5,
+            "p90": 6,
+            "mean": 4.77,
+            "theory": 2.78
+          },
+          "onset": {
+            "exact": 0.905,
+            "withinOne": 0.988,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 1
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.2,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 2,
+            "median": 3,
+            "p90": 4,
+            "mean": 2.99,
+            "theory": 2
+          },
+          "onset": {
+            "exact": 0.983,
+            "withinOne": 0.998,
+            "withinThree": 0.998,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        }
+      ]
+    },
+    "ceiling": {
+      "profile": "ceiling",
+      "unit": "drop in suite pass rate",
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194
+      },
+      "sePerPeriod": 0.01084,
+      "followUpPeriods": 30,
+      "rows": [
+        {
+          "startsAfter": 80,
+          "size": 0.01,
+          "replicates": 400,
+          "detectionProbability": 0.32,
+          "delay": {
+            "p10": 12,
+            "median": 21,
+            "p90": 27,
+            "mean": 19.7,
+            "theory": 22.1
+          },
+          "onset": {
+            "exact": 0.242,
+            "withinOne": 0.469,
+            "withinThree": 0.742,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.02,
+          "replicates": 400,
+          "detectionProbability": 0.99,
+          "delay": {
+            "p10": 7,
+            "median": 12,
+            "p90": 19,
+            "mean": 12.6,
+            "theory": 7.54
+          },
+          "onset": {
+            "exact": 0.46,
+            "withinOne": 0.71,
+            "withinThree": 0.861,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.03,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 5,
+            "median": 7,
+            "p90": 10,
+            "mean": 7.66,
+            "theory": 4.54
+          },
+          "onset": {
+            "exact": 0.632,
+            "withinOne": 0.858,
+            "withinThree": 0.965,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 0.05,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 4,
+            "median": 5,
+            "p90": 7,
+            "mean": 5.11,
+            "theory": 2.53
+          },
+          "onset": {
+            "exact": 0.877,
+            "withinOne": 0.965,
+            "withinThree": 0.988,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        }
+      ]
+    },
+    "scalarNormal": {
+      "profile": "scalarNormal",
+      "unit": "upward step in noise SDs",
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194
+      },
+      "sePerPeriod": null,
+      "followUpPeriods": 30,
+      "rows": [
+        {
+          "startsAfter": 80,
+          "size": 1,
+          "replicates": 400,
+          "detectionProbability": 0.0875,
+          "delay": {
+            "p10": 14,
+            "median": 22,
+            "p90": 28,
+            "mean": 21.2,
+            "theory": null
+          },
+          "onset": {
+            "exact": 0.4,
+            "withinOne": 0.657,
+            "withinThree": 0.8,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 2,
+          "replicates": 400,
+          "detectionProbability": 0.978,
+          "delay": {
+            "p10": 9,
+            "median": 12,
+            "p90": 19,
+            "mean": 13.2,
+            "theory": null
+          },
+          "onset": {
+            "exact": 0.593,
+            "withinOne": 0.808,
+            "withinThree": 0.923,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 4,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 5,
+            "median": 5,
+            "p90": 7,
+            "mean": 5.48,
+            "theory": null
+          },
+          "onset": {
+            "exact": 0.88,
+            "withinOne": 0.973,
+            "withinThree": 0.995,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 8,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 3,
+            "median": 4,
+            "p90": 4,
+            "mean": 3.85,
+            "theory": null
+          },
+          "onset": {
+            "exact": 0.963,
+            "withinOne": 0.988,
+            "withinThree": 1,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        }
+      ]
+    },
+    "scalarT5": {
+      "profile": "scalarT5",
+      "unit": "upward step in t5 scale units",
+      "thresholds": {
+        "h": 9.339,
+        "anomalyZ": 4.194
+      },
+      "sePerPeriod": null,
+      "followUpPeriods": 30,
+      "rows": [
+        {
+          "startsAfter": 80,
+          "size": 1,
+          "replicates": 400,
+          "detectionProbability": 0.0625,
+          "delay": {
+            "p10": 15,
+            "median": 21,
+            "p90": 28,
+            "mean": 20.8,
+            "theory": null
+          },
+          "onset": {
+            "exact": 0.28,
+            "withinOne": 0.64,
+            "withinThree": 0.72,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 1
+        },
+        {
+          "startsAfter": 80,
+          "size": 2,
+          "replicates": 400,
+          "detectionProbability": 0.87,
+          "delay": {
+            "p10": 10,
+            "median": 15,
+            "p90": 24,
+            "mean": 16.2,
+            "theory": null
+          },
+          "onset": {
+            "exact": 0.54,
+            "withinOne": 0.813,
+            "withinThree": 0.931,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 4,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 5,
+            "median": 6,
+            "p90": 8,
+            "mean": 6.38,
+            "theory": null
+          },
+          "onset": {
+            "exact": 0.83,
+            "withinOne": 0.948,
+            "withinThree": 0.99,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        },
+        {
+          "startsAfter": 80,
+          "size": 8,
+          "replicates": 400,
+          "detectionProbability": 1,
+          "delay": {
+            "p10": 3,
+            "median": 4,
+            "p90": 4,
+            "mean": 3.9,
+            "theory": null
+          },
+          "onset": {
+            "exact": 0.902,
+            "withinOne": 0.973,
+            "withinThree": 0.993,
+            "medianError": 0
+          },
+          "falseAlarmsBeforeChange": 0
+        }
+      ]
+    },
+    "oneDayDrop": [
+      {
+        "size": 0.08,
+        "replicates": 400,
+        "anomalyFlaggedThatDay": 0.03,
+        "sustainedShiftRaisedWithin30Days": 0
+      },
+      {
+        "size": 0.12,
+        "replicates": 400,
+        "anomalyFlaggedThatDay": 0.31,
+        "sustainedShiftRaisedWithin30Days": 0
+      },
+      {
+        "size": 0.2,
+        "replicates": 400,
+        "anomalyFlaggedThatDay": 0.968,
+        "sustainedShiftRaisedWithin30Days": 0
+      }
+    ],
+    "oneDayDropMonitor": [
+      {
+        "size": 0.2,
+        "replicates": 1000,
+        "anomalyFlaggedThatDay": 0.404,
+        "sustainedShiftRaisedWithin30Days": 0.037
+      },
+      {
+        "size": 0.3,
+        "replicates": 1000,
+        "anomalyFlaggedThatDay": 0.818,
+        "sustainedShiftRaisedWithin30Days": 0.022
+      },
+      {
+        "size": 0.5,
+        "replicates": 1000,
+        "anomalyFlaggedThatDay": 0.971,
+        "sustainedShiftRaisedWithin30Days": 0.048
+      }
+    ]
+  },
+  "coverage": [
+    {
+      "suite": "public",
+      "trialsPerItem": 1,
+      "trueMean": 0.8218,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.982,
+      "suiteRateCoverageSe": 0.00094,
+      "rateDifferenceCoverage": 0.9842,
+      "rateDifferenceCoverageSe": 0.00088,
+      "rateDifferenceMeanWidth": 0.194
+    },
+    {
+      "suite": "public",
+      "trialsPerItem": 1,
+      "trueMean": 0.8218,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9825,
+      "suiteRateCoverageSe": 0.00093,
+      "rateDifferenceCoverage": 0.9858,
+      "rateDifferenceCoverageSe": 0.00084,
+      "rateDifferenceMeanWidth": 0.2028
+    },
+    {
+      "suite": "public",
+      "trialsPerItem": 3,
+      "trueMean": 0.8218,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.986,
+      "suiteRateCoverageSe": 0.00083,
+      "rateDifferenceCoverage": 0.9849,
+      "rateDifferenceCoverageSe": 0.00086,
+      "rateDifferenceMeanWidth": 0.1119
+    },
+    {
+      "suite": "public",
+      "trialsPerItem": 3,
+      "trueMean": 0.8218,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9864,
+      "suiteRateCoverageSe": 0.00082,
+      "rateDifferenceCoverage": 0.9861,
+      "rateDifferenceCoverageSe": 0.00083,
+      "rateDifferenceMeanWidth": 0.1173
+    },
+    {
+      "suite": "public",
+      "trialsPerItem": 5,
+      "trueMean": 0.8218,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9854,
+      "suiteRateCoverageSe": 0.00085,
+      "rateDifferenceCoverage": 0.9846,
+      "rateDifferenceCoverageSe": 0.00087,
+      "rateDifferenceMeanWidth": 0.08664
+    },
+    {
+      "suite": "public",
+      "trialsPerItem": 5,
+      "trueMean": 0.8218,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9846,
+      "suiteRateCoverageSe": 0.00087,
+      "rateDifferenceCoverage": 0.9862,
+      "rateDifferenceCoverageSe": 0.00082,
+      "rateDifferenceMeanWidth": 0.09084
+    },
+    {
+      "suite": "ceiling",
+      "trialsPerItem": 1,
+      "trueMean": 0.9856,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9709,
+      "suiteRateCoverageSe": 0.0012,
+      "rateDifferenceCoverage": 0.9881,
+      "rateDifferenceCoverageSe": 0.00077,
+      "rateDifferenceMeanWidth": 0.08356
+    },
+    {
+      "suite": "ceiling",
+      "trialsPerItem": 1,
+      "trueMean": 0.9856,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9683,
+      "suiteRateCoverageSe": 0.0012,
+      "rateDifferenceCoverage": 0.9693,
+      "rateDifferenceCoverageSe": 0.0012,
+      "rateDifferenceMeanWidth": 0.1106
+    },
+    {
+      "suite": "ceiling",
+      "trialsPerItem": 3,
+      "trueMean": 0.9856,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.957,
+      "suiteRateCoverageSe": 0.0014,
+      "rateDifferenceCoverage": 0.9585,
+      "rateDifferenceCoverageSe": 0.0014,
+      "rateDifferenceMeanWidth": 0.03994
+    },
+    {
+      "suite": "ceiling",
+      "trialsPerItem": 3,
+      "trueMean": 0.9856,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9584,
+      "suiteRateCoverageSe": 0.0014,
+      "rateDifferenceCoverage": 0.961,
+      "rateDifferenceCoverageSe": 0.0014,
+      "rateDifferenceMeanWidth": 0.059
+    },
+    {
+      "suite": "ceiling",
+      "trialsPerItem": 5,
+      "trueMean": 0.9856,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.963,
+      "suiteRateCoverageSe": 0.0013,
+      "rateDifferenceCoverage": 0.9615,
+      "rateDifferenceCoverageSe": 0.0014,
+      "rateDifferenceMeanWidth": 0.02939
+    },
+    {
+      "suite": "ceiling",
+      "trialsPerItem": 5,
+      "trueMean": 0.9856,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9621,
+      "suiteRateCoverageSe": 0.0013,
+      "rateDifferenceCoverage": 0.9549,
+      "rateDifferenceCoverageSe": 0.0015,
+      "rateDifferenceMeanWidth": 0.04491
+    },
+    {
+      "suite": "monitor",
+      "trialsPerItem": 1,
+      "trueMean": 0.8987,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9779,
+      "suiteRateCoverageSe": 0.001,
+      "rateDifferenceCoverage": 0.9992,
+      "rateDifferenceCoverageSe": 0.00019,
+      "rateDifferenceMeanWidth": 0.7025
+    },
+    {
+      "suite": "monitor",
+      "trialsPerItem": 1,
+      "trueMean": 0.8987,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9767,
+      "suiteRateCoverageSe": 0.0011,
+      "rateDifferenceCoverage": 0.9917,
+      "rateDifferenceCoverageSe": 0.00064,
+      "rateDifferenceMeanWidth": 0.7133
+    },
+    {
+      "suite": "monitor",
+      "trialsPerItem": 3,
+      "trueMean": 0.8987,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9836,
+      "suiteRateCoverageSe": 0.0009,
+      "rateDifferenceCoverage": 0.9849,
+      "rateDifferenceCoverageSe": 0.00086,
+      "rateDifferenceMeanWidth": 0.3808
+    },
+    {
+      "suite": "monitor",
+      "trialsPerItem": 3,
+      "trueMean": 0.8987,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.983,
+      "suiteRateCoverageSe": 0.00091,
+      "rateDifferenceCoverage": 0.9816,
+      "rateDifferenceCoverageSe": 0.00095,
+      "rateDifferenceMeanWidth": 0.3997
+    },
+    {
+      "suite": "monitor",
+      "trialsPerItem": 5,
+      "trueMean": 0.8987,
+      "trueDelta": 0,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9618,
+      "suiteRateCoverageSe": 0.0014,
+      "rateDifferenceCoverage": 0.9762,
+      "rateDifferenceCoverageSe": 0.0011,
+      "rateDifferenceMeanWidth": 0.2859
+    },
+    {
+      "suite": "monitor",
+      "trialsPerItem": 5,
+      "trueMean": 0.8987,
+      "trueDelta": -0.05,
+      "replicates": 20000,
+      "suiteRateCoverage": 0.9615,
+      "suiteRateCoverageSe": 0.0014,
+      "rateDifferenceCoverage": 0.9775,
+      "rateDifferenceCoverageSe": 0.001,
+      "rateDifferenceMeanWidth": 0.3041
+    }
+  ],
+  "cusumCheck": [
+    {
+      "h": 3,
+      "k": 0.5,
+      "capped": false,
+      "runs": 40000,
+      "simulatedArl0": 58.82,
+      "siegmundArl0": 59.29
+    },
+    {
+      "h": 3,
+      "k": 0.5,
+      "capped": true,
+      "runs": 40000,
+      "simulatedArl0": 67.87,
+      "siegmundArl0": 59.29
+    },
+    {
+      "h": 4,
+      "k": 0.5,
+      "capped": false,
+      "runs": 40000,
+      "simulatedArl0": 168.2,
+      "siegmundArl0": 169
+    },
+    {
+      "h": 4,
+      "k": 0.5,
+      "capped": true,
+      "runs": 40000,
+      "simulatedArl0": 175.5,
+      "siegmundArl0": 169
+    },
+    {
+      "h": 5,
+      "k": 0.5,
+      "capped": false,
+      "runs": 40000,
+      "simulatedArl0": 466.8,
+      "siegmundArl0": 469.1
+    },
+    {
+      "h": 5,
+      "k": 0.5,
+      "capped": true,
+      "runs": 40000,
+      "simulatedArl0": 473.3,
+      "siegmundArl0": 469.1
+    }
+  ]
+}

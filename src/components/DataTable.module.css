@@ -1,0 +1,204 @@
+/*
+ * The one table look: hairline frame, quiet 2.5rem head, 3.5rem rows, first and last cells
+ * inset --space-5, cells middle-aligned. Scrolls sideways inside its frame.
+ * Hooks for callers (attributes, no props): data-num, data-main, data-sub, data-row-link, data-chevron.
+ */
+
+.frame {
+  overflow-x: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg);
+}
+
+.frame:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.table {
+  width: 100%;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+.caption {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+}
+
+.table th,
+.table td {
+  height: var(--row);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  font-weight: var(--weight-regular);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table tr > :first-child {
+  padding-left: var(--space-5);
+}
+
+.table tr > :last-child {
+  padding-right: var(--space-5);
+}
+
+/* Names do not get crushed on narrow screens: the frame scrolls sideways first. */
+.table tbody th[scope='row'] {
+  min-width: 9rem;
+}
+
+.table thead th {
+  height: var(--row-head);
+  padding-block: 0;
+  border-bottom-color: var(--color-border);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table [data-num] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table[data-dense] tbody th,
+.table[data-dense] tbody td {
+  height: var(--row-head);
+  padding-block: var(--space-1);
+}
+
+/* The cell's main value or name, and the line under it. */
+.table [data-main] {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+.table [data-sub] {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-ui);
+}
+
+/* Headed cells in the body (row names) keep the body weight; th defaults to bold. */
+.table tbody th {
+  color: var(--color-text);
+}
+
+/* Sortable heads: links (or buttons) in the head's colour, with a 12px arrow. aria-sort stays on the <th>. */
+.table thead th a,
+.table thead th button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: calc(var(--row-head) - var(--border-width)); /* the whole head row is the target */
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.table thead th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.table thead th a:hover,
+.table thead th button:hover,
+.table thead th[aria-sort] {
+  color: var(--color-text);
+}
+
+.table thead th a svg,
+.table thead th button svg {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.table thead th a:focus-visible,
+.table thead th button:focus-visible {
+  border-radius: var(--radius-sm);
+}
+
+/* Linked rows: the whole row is the target; it lights up on hover. */
+.table tbody tr {
+  position: relative;
+}
+
+.table tbody tr:has([data-row-link]) > * {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.table tbody tr:has([data-row-link]):hover > * {
+  background: var(--color-bg-subtle);
+}
+
+.table [data-row-link] {
+  color: var(--color-text);
+  font-variant-numeric: normal;
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  text-decoration: none;
+}
+
+.table [data-row-link]:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.table [data-row-link]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Other links and controls in a linked row stay clickable above the stretched link. */
+.table tbody tr:has([data-row-link]) :is(a, button, summary):not([data-row-link]) {
+  position: relative;
+  z-index: 1;
+}
+
+.table td[data-chevron],
+.table th[data-chevron] {
+  width: 3rem;
+  padding-inline: 0 var(--space-5);
+  color: var(--color-text-subtle);
+  text-align: right;
+}
+
+.table td[data-chevron] svg {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.table tbody tr:hover td[data-chevron] {
+  color: var(--color-text);
+}

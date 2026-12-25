@@ -1,0 +1,439 @@
+/*
+ * The signed-in monitors list: the site's third table of model rows (after the home results and the models
+ * list), in the shared DataTable look; or the first-run guide in a Panel when there are no monitors.
+ * Columns, mobile first:
+ *   phones:  rows stack edge to edge: name | state; model | pass rate; the trace across; when it last ran
+ *   sm:      Monitor | Recent runs | Pass rate | State | chevron
+ *   md:      + Last run
+ *   lg:      + Schedule
+ */
+
+/* ---- Columns: the name, pass rate and state as wide as on the models list ---- */
+
+.nameHead {
+  width: clamp(10.5rem, 27%, 13rem);
+}
+
+.traceHead {
+  width: 10rem;
+}
+
+.rateHead {
+  width: 6.5rem;
+}
+
+.stateHead {
+  width: 9.5rem;
+}
+
+.timesHead,
+.times,
+.scheduleHead,
+.schedule {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .nameHead {
+    width: 14rem;
+  }
+
+  .timesHead,
+  .times {
+    display: table-cell;
+  }
+}
+
+@media (min-width: 64rem) {
+  .nameHead {
+    width: 17.5rem;
+  }
+
+  .stateHead {
+    width: 11rem;
+  }
+
+  .scheduleHead,
+  .schedule {
+    display: table-cell;
+  }
+}
+
+/* ---- Cells ---- */
+
+/* Names and ids stay proportional: tabular figures (set on every table) widen hyphens. */
+.identity {
+  white-space: normal;
+  font-variant-numeric: normal;
+}
+
+.name {
+  display: block;
+  width: fit-content;
+  overflow-wrap: break-word;
+}
+
+/* The name's link covers the row, so its focus ring goes round the whole row. */
+.name:focus-visible {
+  outline: none;
+}
+
+.name:focus-visible::after {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: 0.125rem;
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-ui);
+}
+
+.model {
+  padding: 0;
+  background: none;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+.trace {
+  line-height: 0;
+}
+
+.traceWide {
+  display: none;
+}
+
+.rate .missing.missing {
+  color: var(--color-text-subtle);
+  font-weight: var(--weight-regular);
+}
+
+/* "pass rate" after the share: the column head says it from sm, so there it is for screen readers only. */
+.rateWord {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+@media (min-width: 40rem) {
+  .rateWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* The latest event in the last 7 days: words and the alert icon, never colour alone. */
+.flag {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  color: var(--state-changed-text);
+  font-size: var(--text-label);
+  line-height: var(--leading-ui);
+}
+
+.flag svg {
+  flex: none;
+  margin-top: 0.2em;
+}
+
+.flag[data-kind='anomaly'] {
+  color: var(--state-watching-text);
+}
+
+.times,
+.schedule {
+  white-space: nowrap;
+}
+
+.primary {
+  display: block;
+  color: var(--color-text-secondary);
+}
+
+/* Labels the column heads give on wide screens. */
+.phoneLabel {
+  display: none;
+}
+
+/* ---- Phones: rows stack edge to edge, as the home results and the models list do ---- */
+
+@media (width < 40rem) {
+  .list.list {
+    margin-inline: calc(-1 * var(--gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .list table,
+  .list tbody {
+    display: block;
+  }
+
+  .list .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'model state'
+      'model rate'
+      'trace trace'
+      'flag flag'
+      'times times';
+    column-gap: var(--space-3);
+    padding: var(--space-3) var(--gutter);
+    border-bottom: var(--border-width) solid var(--color-border-subtle);
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .list .row:last-child {
+    border-bottom: 0;
+  }
+
+  .list .row:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  /* Doubled class: outranks DataTable's cell rules (height, padding, borders, hover fill). */
+  .list .row.row > *,
+  .list .row.row:hover > * {
+    display: block;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .list .row > .identity {
+    grid-area: model;
+  }
+
+  /* The state cell dissolves: its badges sit at the top right, its flag gets a line of its own. */
+  .list .row.row > .state {
+    display: contents;
+  }
+
+  .badges {
+    grid-area: state;
+    justify-content: flex-end;
+    justify-self: end;
+    align-self: start;
+    padding-top: 0.125rem;
+  }
+
+  .list .row.row > .rate {
+    grid-area: rate;
+    justify-self: end;
+    align-self: end;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* The interval stays for screen readers; the dash gives way to "No finished run". */
+  .list .rate .interval {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .list .rate .missing {
+    display: none;
+  }
+
+  .list .rate [data-sub] {
+    margin-top: 0;
+  }
+
+  .list .row > .trace {
+    grid-area: trace;
+    margin-top: var(--space-2);
+  }
+
+  .trace > svg {
+    display: none;
+  }
+
+  .traceWide {
+    display: block;
+  }
+
+  /* Scaled to the row's width; the trace keeps its proportions. */
+  .traceWide svg {
+    width: 100%;
+    max-width: 26rem;
+    height: auto;
+  }
+
+  .list .row.row > .trace:not(:has(.traceWide)) {
+    display: none;
+  }
+
+  .flag {
+    grid-area: flag;
+    margin-top: var(--space-2);
+  }
+
+  .list .row > .times {
+    grid-area: times;
+    margin-top: var(--space-2);
+    color: var(--color-text-subtle);
+    font-size: var(--text-label);
+  }
+
+  .list .times .primary,
+  .list .times .next {
+    display: inline;
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .list .times .next::before {
+    content: ' · ';
+  }
+
+  .phoneLabel {
+    display: inline;
+  }
+
+  .list .row.row > .schedule,
+  .list .row.row > .chevron {
+    display: none;
+  }
+}
+
+/* ---- First run: three steps in order, in one panel ---- */
+
+.firstRun {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-block: var(--space-5);
+}
+
+.step + .step {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+/* The list's own numbers: the order matters. A finished step shows a check instead. */
+.marker {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: var(--space-2);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.step[data-done] .marker {
+  border-color: var(--state-nochange-border);
+  background: var(--state-nochange-tint);
+  color: var(--state-nochange-text);
+}
+
+.stepText {
+  max-width: 60ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.stepAction {
+  margin-top: var(--space-3);
+}
+
+.stepDone {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--control-md);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.stepLink {
+  min-height: var(--control-md);
+}
+
+.guideLink {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+@media (min-width: 56rem) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-6);
+  }
+
+  .step {
+    padding-bottom: 0;
+  }
+
+  .step + .step {
+    border-top: 0;
+  }
+}

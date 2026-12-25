@@ -1,0 +1,60 @@
+/* The changes record: a toolbar, then one section per month (the global .section and .section-title). */
+
+/* The first month (or the no-match state) sits one header gap under the toolbar, not a full section gap. */
+.record > .filters + * {
+  margin-top: var(--space-6);
+}
+
+/* Kind segments on the left, the model picker on the right; they stack on phones. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-5);
+}
+
+.filters > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.modelForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+}
+
+/* Toolbar label. */
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.select {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.select select {
+  width: 100%;
+}
+
+.month {
+  min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .modelForm {
+    flex-wrap: nowrap;
+    width: auto;
+  }
+
+  .select {
+    flex: 0 1 16rem;
+  }
+}

@@ -1,0 +1,26 @@
+/* How it works: three plain steps side by side from md, then one real chart. The heading line, titles and
+   spacing above come from the global section classes. */
+
+.steps {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 56rem) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-7);
+  }
+}
+
+.step p {
+  max-width: 60ch;
+  margin-top: var(--space-2);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+.chart {
+  margin-top: var(--space-7);
+}

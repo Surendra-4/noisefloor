@@ -1,0 +1,73 @@
+/* Models index: the one-sentence intro, the toolbar (search and sort; the key on its own line under it comes
+   from ModelsTableHead) and the match line. The table, empty states and section rhythm are shared. */
+
+.intro {
+  margin-bottom: var(--space-5);
+}
+
+/* Toolbar: search then sort; on phones the search takes the full width and the sort wraps under it. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  width: 100%;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 100%;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  translate: 0 -50%;
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+
+/* Room for the icon; doubled class to outrank the control's own padding. */
+.searchInput.searchInput {
+  padding-inline-start: 2.25rem;
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sortLabel {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.sortSelect.sortSelect {
+  width: auto;
+  min-width: 11rem;
+}
+
+.matches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 40rem) {
+  .toolbar {
+    width: auto;
+  }
+
+  .search {
+    flex: 0 1 20rem;
+    width: 20rem;
+  }
+}

@@ -1,0 +1,33 @@
+/* Row sparkline: no axes, the last value emphasised. */
+
+.trace {
+  overflow: visible;
+  flex: none;
+}
+
+.line {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.last {
+  fill: var(--chart-line);
+  stroke: var(--color-bg);
+  stroke-width: 1.5px;
+}
+
+.anomaly {
+  fill: var(--chart-anomaly);
+  stroke: var(--color-bg);
+  stroke-width: 1px;
+}
+
+.empty {
+  stroke: var(--chart-line-muted);
+  stroke-width: 2px;
+  stroke-dasharray: 0 5;
+  stroke-linecap: round;
+}

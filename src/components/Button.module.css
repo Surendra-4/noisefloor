@@ -1,0 +1,144 @@
+/* Buttons. Blue means "you can click this". Confirm and the site header also put `.button` on a <summary> or link. */
+
+.button {
+  --button-bg: var(--color-accent);
+  --button-bg-hover: var(--color-accent-hover);
+  --button-bg-active: var(--color-accent-active);
+  --button-fg: var(--color-text-inverse);
+  --button-border: var(--color-accent);
+  --button-border-hover: var(--color-accent-hover);
+  --button-shadow: none;
+  --button-icon: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-md);
+  padding-block: 0;
+  padding-inline: var(--space-4);
+  border: var(--border-width) solid var(--button-border);
+  border-radius: var(--radius-md);
+  background: var(--button-bg);
+  color: var(--button-fg);
+  box-shadow: var(--button-shadow);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-ui);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.button > svg {
+  flex: none;
+  width: var(--button-icon);
+  height: var(--button-icon);
+}
+
+/* <summary> used as a button (Confirm): drop the disclosure marker. */
+.button::-webkit-details-marker {
+  display: none;
+}
+
+.button:hover {
+  background: var(--button-bg-hover);
+  border-color: var(--button-border-hover);
+  color: var(--button-fg);
+  text-decoration: none;
+}
+
+.button:active {
+  background: var(--button-bg-active);
+}
+
+.button:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+.button[data-size='lg'] {
+  --button-icon: 1.125rem;
+  height: var(--control-lg);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-ui);
+}
+
+.button[data-variant='secondary'] {
+  --button-bg: var(--color-bg);
+  --button-bg-hover: var(--color-bg-subtle);
+  --button-bg-active: var(--color-bg-muted);
+  --button-fg: var(--color-text);
+  --button-border: var(--color-border-strong);
+  --button-border-hover: var(--color-border-hover);
+  --button-shadow: var(--shadow-xs);
+  font-weight: var(--weight-medium);
+}
+
+.button[data-variant='quiet'] {
+  --button-bg: transparent;
+  --button-bg-hover: var(--color-accent-tint);
+  --button-bg-active: var(--color-accent-tint);
+  --button-fg: var(--color-link);
+  --button-border: transparent;
+  --button-border-hover: transparent;
+  padding-inline: var(--space-3);
+  font-weight: var(--weight-medium);
+}
+
+.button[data-variant='quiet']:hover {
+  --button-fg: var(--color-link-hover);
+}
+
+.button[data-variant='destructive'] {
+  --button-bg: var(--color-danger);
+  --button-bg-hover: var(--color-danger-hover);
+  --button-bg-active: var(--color-danger-hover);
+  --button-border: var(--color-danger);
+  --button-border-hover: var(--color-danger-hover);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.button:disabled:not([data-loading]),
+.button[aria-disabled='true'] {
+  --button-bg: var(--color-bg-muted);
+  --button-bg-hover: var(--color-bg-muted);
+  --button-bg-active: var(--color-bg-muted);
+  --button-fg: var(--color-text-muted);
+  --button-border: var(--color-border);
+  --button-border-hover: var(--color-border);
+  --button-shadow: none;
+}
+
+.button[data-loading] {
+  cursor: progress;
+}
+
+/* Loading: a 16px spinner beside the kept label. Still under reduced motion (base.css reset). */
+.button > .working {
+  width: 1rem;
+  height: 1rem;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button > .working {
+    animation: none;
+  }
+}

@@ -1,0 +1,19 @@
+/*
+ * Error and 404: the shared PageHeader (its padding gives the bar-to-title space), then the two
+ * actions. No illustration, no bottom padding: the footer's margin is the only space before the footer.
+ */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Paths in the sentence, as inline code; inside a link they keep the link's colour. */
+.code {
+  padding: 0.125em 0.375em;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-muted);
+  color: inherit;
+  font-size: var(--text-label);
+}

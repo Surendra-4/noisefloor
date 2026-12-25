@@ -1,0 +1,327 @@
+/*
+ * Long-form reading column for Read pages: <article className="prose">…</article>.
+ * Calm running text at 16px on a ~68ch measure; headings set apart by space, not rules; tables in the
+ * data-table look; code on a quiet ground.
+ */
+
+.prose {
+  max-width: var(--measure);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  color: var(--color-text-secondary);
+}
+
+.prose > * + * {
+  margin-top: var(--space-4);
+}
+
+/* ---- Headings: more space above than below ----
+ * h2 and h3 are the global .section-title and .section-subtitle at the reading scale (data-scale="display");
+ * a section starts --space-8 after the last one, a step less below md, like .section. */
+
+.prose h2 {
+  margin-top: var(--space-7);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-heading);
+  color: var(--color-text);
+}
+
+.prose h3 {
+  margin-top: var(--space-6);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-title);
+  color: var(--color-text);
+}
+
+.prose h4 {
+  margin-top: var(--space-5);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+}
+
+@media (min-width: 56rem) {
+  .prose h2 {
+    margin-top: var(--space-8);
+  }
+}
+
+.prose h2 + * {
+  margin-top: var(--space-3);
+}
+
+.prose h3 + *,
+.prose h4 + * {
+  margin-top: var(--space-2);
+}
+
+/* ---- Text ---- */
+
+.prose strong {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.prose a {
+  color: var(--color-link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.prose a:hover {
+  color: var(--color-link-hover);
+  text-decoration-thickness: 2px;
+}
+
+/* A linked heading (the guides index) reads as a heading: text colour, underlined on hover only. */
+.prose :is(h2, h3, h4) > a,
+.prose a.link-heading {
+  color: var(--color-text);
+  text-decoration-line: none;
+}
+
+.prose :is(h2, h3, h4) > a:hover,
+.prose a.link-heading:hover {
+  color: var(--color-text);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+}
+
+/* A standalone link keeps the shared look (base.css .link-standalone) inside the column too. */
+.prose a.link-standalone {
+  text-decoration-line: none;
+}
+
+.prose a.link-standalone:hover {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.25rem;
+}
+
+.prose li + li {
+  margin-top: var(--space-2);
+}
+
+.prose li > ul,
+.prose li > ol {
+  margin-top: var(--space-2);
+}
+
+.prose li::marker {
+  color: var(--color-text-subtle);
+}
+
+.prose ol > li::marker {
+  font-variant-numeric: tabular-nums;
+}
+
+.prose sub,
+.prose sup {
+  line-height: 0;
+}
+
+.prose hr {
+  margin-block: var(--space-7);
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+/* ---- Code ---- */
+
+/* A step below its text, never under 13px: in table cells, heads and captions as well. */
+.prose :not(pre) > code {
+  padding: 0.125em 0.375em;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-muted);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: max(0.875em, var(--text-label));
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Inline code inside a link keeps the link's colour, so it still reads as a link. */
+.prose a > code {
+  color: inherit;
+}
+
+.prose pre {
+  /* Space between blocks comes from the column's sibling rule; the browser's own bottom margin would add
+     to a container's padding when a block ends it. */
+  margin-bottom: 0;
+  overflow-x: auto;
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.prose pre code {
+  font-size: inherit;
+}
+
+/* ---- Quotations and figures ---- */
+
+.prose blockquote {
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtle);
+}
+
+.prose blockquote > * + * {
+  margin-top: var(--space-3);
+}
+
+.prose blockquote cite,
+.prose blockquote footer {
+  display: block;
+  font-size: var(--text-sm);
+  font-style: normal;
+  color: var(--color-text-muted);
+}
+
+.prose figcaption {
+  margin-top: var(--space-2);
+  font-size: var(--text-label);
+  color: var(--color-text-subtle);
+}
+
+/* ---- Tables: the one table look, for text as well as numbers ----
+ * Wrap each table in <ProseTable> (components/read/ReadPage), which adds the hairline frame and lets a
+ * wide table scroll inside it. Same frame, head, row height, insets and middle alignment as DataTable;
+ * two differences reading tables need: heads may wrap (reading tables carry long column names), and a
+ * cell that wraps onto several lines keeps --space-3 above and below. */
+
+.prose table {
+  width: 100%;
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  color: var(--color-text-secondary);
+  /* Text cells keep proportional figures (tabular ones widen hyphens); number cells opt in below. */
+  font-variant-numeric: normal;
+}
+
+.prose caption:not(.visually-hidden) {
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  text-align: left;
+}
+
+/* Phones: tight inline padding, so a three-column text table fits a 320px screen without crushing its
+   middle column; the last cell keeps --space-4 so a table that scrolls does not end flush with its frame.
+   sm and up open it out to the DataTable insets. */
+.prose th,
+.prose td {
+  height: var(--row);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  font-weight: var(--weight-regular);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.prose tr > :first-child {
+  padding-left: var(--space-3);
+}
+
+.prose tr > :last-child {
+  padding-right: var(--space-4);
+}
+
+.prose thead th {
+  height: var(--row-head);
+  padding-block: var(--space-2);
+  border-bottom-color: var(--color-border);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  /* A head that wraps lines up its last line with the single-line heads beside it. */
+  vertical-align: bottom;
+  text-wrap: balance;
+}
+
+/* A row's own name. Kept wide enough that a table squeezed onto a phone scrolls instead of stacking words
+   (6rem on phones, where every column needs the room; 8rem from sm). */
+.prose tbody th {
+  min-width: 6rem;
+  color: var(--color-text);
+}
+
+/* An identifier naming a row (a field or metric key) is not split mid-word; long values in cells still wrap. */
+.prose tbody th code {
+  overflow-wrap: break-word;
+}
+
+/* A cell that must stay on one line (an API address, a host name): the frame scrolls sideways instead. */
+.prose [data-nowrap],
+.prose [data-nowrap] code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* dense: 2.5rem rows for long tables of figures, as DataTable's dense. */
+.prose table[data-dense] tbody th,
+.prose table[data-dense] tbody td {
+  height: var(--row-head);
+  padding-block: var(--space-1);
+}
+
+.prose tbody:last-of-type > tr:last-child > * {
+  border-bottom: 0;
+}
+
+.prose th[data-num],
+.prose td[data-num] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.prose td[data-num] {
+  white-space: nowrap;
+}
+
+@media (min-width: 40rem) {
+  .prose th,
+  .prose td {
+    padding-inline: var(--space-4);
+  }
+
+  .prose tbody th {
+    min-width: 8rem;
+  }
+
+  .prose tr > :first-child {
+    padding-left: var(--space-5);
+  }
+
+  .prose tr > :last-child {
+    padding-right: var(--space-5);
+  }
+
+  .prose caption:not(.visually-hidden) {
+    padding-inline: var(--space-5);
+  }
+}

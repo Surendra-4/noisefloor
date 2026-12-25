@@ -1,0 +1,129 @@
+/*
+ * The footer: a subtle grey band under one hairline. Identity, three link groups, then the stated limit.
+ * Its top margin (--space-8, --space-9 from md) is the only space before it: pages add no bottom padding.
+ */
+
+.footer {
+  margin-top: var(--space-8);
+  padding: var(--space-8) 0 var(--space-7);
+  background: var(--color-bg-subtle);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.identity {
+  grid-column: 1 / -1;
+}
+
+/* The groups share the footer's columns, so the nav landmark can stay one element. */
+.groups {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: var(--space-6);
+}
+
+.name {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-snug);
+}
+
+.tagline {
+  max-width: 32ch;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+.identityLinks {
+  margin-top: var(--space-3);
+}
+
+.identityLinks,
+.links {
+  padding: 0;
+  list-style: none;
+}
+
+/* Phones: each link is one control tall, a comfortable tap target. From md: 2rem line spacing. */
+.identityLinks li,
+.links li {
+  line-height: var(--control-md);
+}
+
+.groupLabel {
+  margin-bottom: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.identityLinks a,
+.links a {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.identityLinks a:hover,
+.links a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.feed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  vertical-align: middle;
+}
+
+.limit {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  line-height: var(--leading-ui);
+}
+
+.limit strong {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+@media (min-width: 56rem) {
+  .footer {
+    margin-top: var(--space-9);
+  }
+
+  .identityLinks li,
+  .links li {
+    line-height: var(--control-sm);
+  }
+
+  .grid {
+    grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+  }
+
+  .identity {
+    grid-column: auto;
+  }
+
+  .groups {
+    grid-column: span 3;
+  }
+}

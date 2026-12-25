@@ -1,0 +1,146 @@
+/*
+ * The change record as plain rows: date | kind badge | title and one-line summary | chevron.
+ * The list sizes itself by its own width (container query), so it fits a page or a narrow column.
+ * The title link stretches over its row; the row lights up on hover.
+ */
+
+.log {
+  container-type: inline-size;
+  /* Rows carry their own inline padding for the hover fill; pull them out so text aligns with the column.
+     Inline only: the space above comes from the section (heading to content). */
+  margin-inline: calc(var(--space-3) * -1);
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  --row-line: calc(var(--text-ui) * var(--leading-snug));
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'date kind'
+    'main main';
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+/* Separators line up with the text column; the hover fill runs past it. */
+.entry + .entry::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--space-3);
+  left: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.entry:hover {
+  background: var(--color-bg-subtle);
+}
+
+.entry:hover::before,
+.entry:hover + .entry::before {
+  opacity: 0;
+}
+
+.date {
+  grid-area: date;
+  color: var(--color-text-subtle);
+  font-size: var(--text-label);
+  line-height: var(--row-line);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kind {
+  grid-area: kind;
+  display: flex;
+  align-items: center;
+  min-height: var(--row-line);
+}
+
+.main {
+  grid-area: main;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.title {
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.entry:hover .title {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+/* The focus ring goes round the whole row, the link's real target. */
+.title:focus-visible {
+  outline: none;
+}
+
+.title:focus-visible::after {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: calc(var(--focus-width) * -1);
+}
+
+.summary,
+.parts {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+/* Anomalies folded under the shift they became part of: their own links, above the row's link. */
+.parts a {
+  position: relative;
+  z-index: 1;
+}
+
+.chevron {
+  display: none;
+}
+
+@container (min-width: 40rem) {
+  .entry {
+    grid-template-columns: 7rem 6.5rem minmax(0, 1fr) 1rem;
+    grid-template-areas: 'date kind main chevron';
+    align-items: start;
+    column-gap: var(--space-4);
+  }
+
+  .chevron {
+    grid-area: chevron;
+    display: block;
+    align-self: center;
+    color: var(--color-text-subtle);
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+
+  .entry:hover .chevron {
+    color: var(--color-text);
+  }
+}
