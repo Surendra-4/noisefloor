@@ -101,12 +101,13 @@ export const TRACKED_MODELS: ModelSpec[] = [
     pricing: { inputPerMTok: 0.47, outputPerMTok: 3.19, asOf: '2026-12-24', source: 'https://catalog.endpoints.ai.ovh.net/rest/v1/models_v2' },
   },
 
-  // An open NVIDIA Nemotron model, served by NVIDIA and reached through Kilo's gateway, which answers for its free
-  // models without an account. Its free models share one request allowance per IP address. Kilo publishes no
-  // figure; on 2026-12-24 it ran out after about 200 requests, so one model's 144 fit and two do not (Nemotron
-  // 3.5 Lightning is in UNTRACKED_MODELS for that reason). The free list can change without notice, and prompts to
-  // free models may be used for training (https://kilo.ai/docs/gateway/usage-and-billing). It reasons before
-  // answering, in a field the adapter does not read.
+  // An open NVIDIA Nemotron model, served by NVIDIA and reached through Kilo's gateway. Without a key the gateway
+  // answers for its free models from one request allowance per IP address; Kilo publishes no figure, and on
+  // 2026-12-24 and 2026-12-25 it ended after about 100 requests, fewer than a day's 144. With a free account's
+  // key (KILO_API_KEY) the remaining requests of 2026-12-25 went through, so the daily run needs that key. The
+  // free list can change without notice, and prompts to free models may be used for training
+  // (https://kilo.ai/docs/gateway/usage-and-billing). It reasons before answering, in a field the adapter does
+  // not read.
   {
     id: 'kilo/nemotron-3.5-super-vl',
     provider: 'kilo',
@@ -147,11 +148,13 @@ export const TRACKED_MODELS: ModelSpec[] = [
   },
 
   // Open-weight models as Cloudflare Workers AI serves them. Every account gets 10,000 Neurons a day free, shared
-  // by all its models; `pricing` is the paid rate the Neurons are counted at. On the first real run (2026-12-24)
-  // one day of these three used about 6,300: Gemma 2,900, Mistral Small 1,700, GPT OSS 1,650. Ids are unversioned
-  // and Cloudflare has pointed a retired id at a newer model before. Its terms allow publishing benchmark results
-  // together with what is needed to repeat them. Gemma's reasoning is switched off through its chat template;
-  // GPT OSS has no off switch, so it runs at `reasoning_effort: 'low'`.
+  // by all its models; `pricing` is the paid rate the Neurons are counted at. Measured on 2026-12-24 with reasoning
+  // off, one day of 144 requests used about 1,030 Neurons for Gemma, 1,060 for GPT OSS and 1,700 for Mistral
+  // Small. GLM-4.7-Flash and Llama 4 Scout had not completed a day by 2026-12-25 (the allowance was still used up
+  // from test runs), so whether all five fit in 10,000 is not yet measured: if they do not, untrack the most
+  // expensive. Ids are unversioned and Cloudflare has pointed a retired id at a newer model before. Its terms
+  // allow publishing benchmark results together with what is needed to repeat them. Reasoning is switched off
+  // through the chat template for Gemma and GLM; GPT OSS has no off switch, so it runs at `reasoning_effort: 'low'`.
   {
     id: 'cloudflare/gemma-4-26b',
     provider: 'cloudflare',
@@ -413,7 +416,8 @@ export const UNTRACKED_MODELS: ModelSpec[] = [
     pricing: priceDec24(0.35, 0.75, CLOUDFLARE_PRICING),
   },
 
-  // Reached through Kilo's gateway like Nemotron 3.5 Super VL, but the gateway's free allowance carries one model a day.
+  // Reached through Kilo's gateway like Nemotron 3.5 Super VL. Not tracked: one Nemotron model is enough, and each
+  // tracked model spends the account's unpublished free allowance.
   {
     id: 'kilo/nemotron-3.5-lightning',
     provider: 'kilo',

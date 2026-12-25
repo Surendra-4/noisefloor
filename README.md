@@ -1,6 +1,6 @@
 # Noisefloor
 
-A daily quality monitor for AI model APIs. Every day it sends a fixed test suite to each tracked model, several times per item because models answer differently on every run, and stores every response. It charts quality, refusals, speed and cost over time and flags a model only when a change is bigger than normal run-to-run variation. Signed-in developers can add private prompts ("monitors") that run on their own provider key and alert them when a model changes behaviour on those prompts.
+A daily quality monitor for AI model APIs. Every day it sends a fixed test suite to each tracked model and stores every response. Models answer differently on every run, so each result is compared with the model's own normal variation. It charts quality, refusals, speed and cost over time and flags a model only when a change is bigger than normal run-to-run variation. Signed-in developers can add private prompts ("monitors") that run on their own provider key and alert them when a model changes behaviour on those prompts.
 
 How the method works, including the false-alarm budget and what the detector cannot see, is on the site's `/methodology` page (source: `src/app/methodology`).
 
