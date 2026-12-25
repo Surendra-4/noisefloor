@@ -13,7 +13,7 @@ import { modelAnswer, retiredAnswer } from '@/components/models/answer';
 import { CategoryMultiples } from '@/components/models/CategoryMultiples';
 import { itemRowId, ItemsTable } from '@/components/models/ItemsTable';
 import { presentMarks, servedBy } from '@/components/models/ModelsTable';
-import { changedOn, RECORD_CATEGORIES, recordLabel } from '@/components/models/record';
+import { changedOn, errorsOnlyLabel, hasReading, RECORD_CATEGORIES, recordLabel } from '@/components/models/record';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { breadcrumbLd, JsonLd, organization } from '@/components/read/JsonLd';
@@ -220,11 +220,18 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
                 itemHref={(id) => (itemIds.has(id) ? `#${itemRowId(id)}` : '#items-title')}
               />
             ) : (
+              // A run of API errors only is not a reading: the dotted line, named as such.
               <RecordLine
-                outcomes={record.outcomes}
+                outcomes={hasReading(record.outcomes) ? record.outcomes : null}
                 changed={recordChanged}
                 label={recordName}
-                pendingLabel={!record.outcomes && record.running ? 'First run in progress' : undefined}
+                pendingLabel={
+                  record.outcomes && !hasReading(record.outcomes)
+                    ? errorsOnlyLabel(record.day)
+                    : !record.outcomes && record.running
+                      ? 'First run in progress'
+                      : undefined
+                }
               />
             )}
           </div>

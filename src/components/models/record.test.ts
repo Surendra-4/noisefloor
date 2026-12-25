@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_SUITE } from '@/core/suite';
 import type { ItemOutcome } from '@/db/read-models';
-import { changedOn, changedWord, RECORD_CATEGORIES, recordLabel } from './record';
+import { changedOn, changedWord, errorsOnlyLabel, hasReading, RECORD_CATEGORIES, recordLabel } from './record';
 
 const at = (category: string) => CORE_SUITE.items.findIndex((item) => item.category === category);
 const refusals = CORE_SUITE.items.filter((item) => item.category === 'refusal').length;
@@ -65,5 +65,28 @@ describe('RECORD_CATEGORIES', () => {
   it('covers every suite question once, in suite order', () => {
     expect(RECORD_CATEGORIES.reduce((sum, c) => sum + c.count, 0)).toBe(CORE_SUITE.items.length);
     expect(RECORD_CATEGORIES[0].count).toBe(CORE_SUITE.items.findIndex((item) => item.category !== CORE_SUITE.items[0].category));
+  });
+});
+
+describe('hasReading', () => {
+  it('is false for no run and for a run in which every request failed', () => {
+    expect(hasReading(null)).toBe(false);
+    expect(hasReading(undefined)).toBe(false);
+    expect(hasReading(CORE_SUITE.items.map(() => null))).toBe(false);
+  });
+
+  it('is true as soon as one answer was scored, passed or failed', () => {
+    const outcomes: ItemOutcome[] = CORE_SUITE.items.map(() => null);
+    outcomes[0] = 0;
+    expect(hasReading(outcomes)).toBe(true);
+    outcomes[0] = 1;
+    expect(hasReading(outcomes)).toBe(true);
+  });
+});
+
+describe('errorsOnlyLabel', () => {
+  it('names the day without the year, or no day when it is unknown', () => {
+    expect(errorsOnlyLabel('2026-12-25')).toBe('API errors only on 25 Dec');
+    expect(errorsOnlyLabel(null)).toBe('API errors only');
   });
 });

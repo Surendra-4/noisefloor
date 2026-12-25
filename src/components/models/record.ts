@@ -21,6 +21,19 @@ export const RECORD_CATEGORIES: Array<{ label: string; count: number }> = (() =>
 })();
 
 /**
+ * True when a run holds at least one scored answer. A run in which every request failed (a provider
+ * outage, a used-up allowance) is not a reading: a failed API call is never a result.
+ */
+export function hasReading(outcomes: readonly ItemOutcome[] | null | undefined): outcomes is readonly ItemOutcome[] {
+  return outcomes != null && outcomes.some((o) => o !== null);
+}
+
+/** The words over the dotted line when a model has a run with no scored answer, e.g. "API errors only on 25 Dec". */
+export function errorsOnlyLabel(day: string | null | undefined): string {
+  return day ? `API errors only on ${formatDay(day, { year: false })}` : 'API errors only';
+}
+
+/**
  * The record line's accessible name, from its outcomes in suite order:
  * "8 of 119 scored answers failed, 7 of 24 over-refusal checks failed, 1 API error, not scored".
  * A failed API call (null) is never counted as a failed answer.

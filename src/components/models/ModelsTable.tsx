@@ -13,7 +13,7 @@ import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon } from '../icons';
 import { SimulatedTag } from '../SimulatedTag';
 import { STATUS_BADGES, StateBadge } from '../StateBadge';
 import styles from './ModelsTable.module.css';
-import { changedOn, changedWord, RECORD_CATEGORIES, recordLabel } from './record';
+import { changedOn, changedWord, errorsOnlyLabel, hasReading, RECORD_CATEGORIES, recordLabel } from './record';
 
 export const SORT_KEYS = ['name', 'days', 'quality', 'refusal', 'ttft', 'tps', 'cost', 'error_rate'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -317,7 +317,9 @@ function ModelRow({
   index: number;
 }) {
   const href = `/models/${m.id}`;
-  const outcomes = record?.outcomes ?? null;
+  // A run of API errors only is not a reading: its line is the dotted "no reading" one, named as such.
+  const errorsOnly = record?.outcomes != null && !hasReading(record.outcomes);
+  const outcomes = hasReading(record?.outcomes) ? record.outcomes : null;
   const changed = changedOn(m, record?.day);
   // A row whose latest reading is older than the site's latest run says so: it is not that day's.
   const lastDay = record?.day ?? m.lastDay;
@@ -325,6 +327,8 @@ function ModelRow({
   const q = m.latest.quality;
   // The home page gives a pass rate only beside its record line.
   const rate = results && !outcomes ? null : (q?.value ?? null);
+  // The rate is the latest valid day's. After a run of API errors only that is an earlier day, so it is dated.
+  const rateDay = errorsOnly && q && record?.day && q.day < record.day ? q.day : null;
   const note = results ? null : daysNote(m);
 
   return (
@@ -347,7 +351,7 @@ function ModelRow({
             outcomes={outcomes}
             changed={changed}
             label={recordLabel(outcomes, changed, reps)}
-            pendingLabel={!outcomes && record?.running ? 'First run in progress' : undefined}
+            pendingLabel={errorsOnly ? errorsOnlyLabel(record?.day) : !outcomes && record?.running ? 'First run in progress' : undefined}
             reveal={results && outcomes ? index : undefined}
             itemHref={(id) => `${href}#item-${id}`}
           />
@@ -368,7 +372,12 @@ function ModelRow({
               {/* Visible on phones, where the column head is hidden; screen readers hear it everywhere. */}
               <span className={styles.rateWord}> pass rate</span>
             </span>
-            {!results && q ? (
+            {!results && q && rateDay ? (
+              <span className={styles.interval}>
+                <span className="visually-hidden">measured on </span>
+                {formatDay(rateDay, { year: false })}
+              </span>
+            ) : !results && q ? (
               <span className={styles.interval}>
                 <span className="visually-hidden">95% interval </span>
                 {formatInterval('quality', q.ciLow, q.ciHigh)}
