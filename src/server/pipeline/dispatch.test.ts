@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { dispatchUnlessStarted, utcDayStart } from './dispatch';
+
+type Call = { url: string; method: string; headers: Record<string, string>; body: string | null };
+
+/** A fake GitHub: answers the runs list with `runs`, and the dispatch with `dispatchStatus`. */
+function github(runs: Array<{ status: string; conclusion: string | null; created_at: string }>, opts: { listStatus?: number; dispatchStatus?: number } = {}) {
+  const calls: Call[] = [];
+  const fake = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, method: init?.method ?? 'GET', headers: (init?.headers ?? {}) as Record<string, string>, body: (init?.body as string) ?? null });
+    if (url.endsWith('/dispatches')) return new Response(null, { status: opts.dispatchStatus ?? 204 });
+    return Response.json({ workflow_runs: runs }, { status: opts.listStatus ?? 200 });
+  }) as typeof fetch;
+  return { fake, calls };
+}
+
+const since = new Date('2026-12-26T00:00:00Z');
+const config = (fake: typeof fetch) => ({ repo: 'owner/name', token: 'secret-token', ref: 'main', fetch: fake });
+
+describe('dispatchUnlessStarted', () => {
+  it('starts the workflow when no run has begun since the cut-off', async () => {
+    const { fake, calls } = github([]);
+    expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toEqual({ workflow: 'daily-run.yml', action: 'dispatched' });
+    expect(calls).toHaveLength(2);
+    expect(calls[0].url).toBe('https://api.github.com/repos/owner/name/actions/workflows/daily-run.yml/runs?per_page=30&created=%3E%3D2026-12-26T00%3A00%3A00Z');
+    expect(calls[0].headers.Authorization).toBe('Bearer secret-token');
+    expect(calls[0].headers['User-Agent']).toBeTruthy();
+    expect(calls[1]).toMatchObject({ url: 'https://api.github.com/repos/owner/name/actions/workflows/daily-run.yml/dispatches', method: 'POST', body: '{"ref":"main"}' });
+  });
+
+  it.each([
+    ['still going', { status: 'in_progress', conclusion: null }],
+    ['queued', { status: 'queued', conclusion: null }],
+    ['finished well', { status: 'completed', conclusion: 'success' }],
+  ])('does nothing when a run from today is %s', async (_label, run) => {
+    const { fake, calls } = github([{ ...run, created_at: '2026-12-26T03:41:10Z' }]);
+    const outcome = await dispatchUnlessStarted('daily-run.yml', since, config(fake));
+    expect(outcome).toMatchObject({ workflow: 'daily-run.yml', action: 'skipped' });
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each(['failure', 'cancelled', 'timed_out'])('starts it again when today’s only run ended in %s', async (conclusion) => {
+    const { fake, calls } = github([{ status: 'completed', conclusion, created_at: '2026-12-26T03:41:10Z' }]);
+    expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toMatchObject({ action: 'dispatched' });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('ignores a run that began before the cut-off even if GitHub returns it', async () => {
+    const { fake } = github([{ status: 'completed', conclusion: 'success', created_at: '2026-12-25T12:50:56Z' }]);
+    expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toMatchObject({ action: 'dispatched' });
+  });
+
+  it('reports a refused token without starting anything', async () => {
+    const { fake, calls } = github([], { listStatus: 401 });
+    expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toEqual({ workflow: 'daily-run.yml', action: 'failed', step: 'list', status: 401 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('reports a dispatch that GitHub refused', async () => {
+    const { fake } = github([], { dispatchStatus: 403 });
+    expect(await dispatchUnlessStarted('monitors.yml', since, config(fake))).toEqual({ workflow: 'monitors.yml', action: 'failed', step: 'dispatch', status: 403 });
+  });
+});
+
+describe('utcDayStart', () => {
+  it('is midnight UTC of the same UTC day', () => {
+    expect(utcDayStart(new Date('2026-12-26T04:37:12Z')).toISOString()).toBe('2026-12-26T00:00:00.000Z');
+    expect(utcDayStart(new Date('2026-12-26T23:59:59Z')).toISOString()).toBe('2026-12-26T00:00:00.000Z');
+  });
+});

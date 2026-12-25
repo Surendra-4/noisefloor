@@ -31,6 +31,7 @@ The hosting is free. The model API calls are not: you pay each model provider fo
 10. [Optional: email with Resend](#10-optional-email-with-resend)
 11. [Optional: a custom domain](#11-optional-a-custom-domain)
 12. [Tell search engines the site exists](#12-tell-search-engines-the-site-exists)
+13. [Optional: a fallback trigger for the daily run](#13-optional-a-fallback-trigger-for-the-daily-run)
 
 Then: [What it costs](#what-it-costs), [Day-two operations](#day-two-operations), [Known limits of this setup](#known-limits-of-this-setup), [Troubleshooting](#troubleshooting).
 
@@ -386,6 +387,23 @@ The menu names above may differ slightly from what the two tools show today.
 
 **What the site already publishes for crawlers:** `/robots.txt` (everything is open except the cache-refresh endpoint), `/sitemap.xml` (pages that may be indexed: a model appears once it has a scored reading), `/llms.txt`, `/models.md` and each model's `latest.md` (plain-text copies for AI assistants), the JSON API under `/api/v1`, and the change feed. When a data licence is chosen, set `NEXT_PUBLIC_DATA_LICENCE_URL` and the dataset markup carries it.
 
+
+---
+
+## 13. Optional: a fallback trigger for the daily run
+
+GitHub does not promise that a scheduled workflow starts on time, or at all: it delays and drops scheduled runs when it is busy, and on this project's first day it started none. The site can start the run itself as a fallback.
+
+How it works: `vercel.json` declares one cron job. Once a day, some time between 04:00 and 04:59 UTC, Vercel calls `/api/cron/daily-run` on the production site with the `CRON_SECRET`. That endpoint asks GitHub whether a "Daily run" has started that UTC day and is still going or has succeeded. If not, it starts one. It does the same for "Monitors" (no run in the last 50 minutes). When GitHub's own schedule works, the fallback finds the 03:41 UTC run and does nothing.
+
+Set it up:
+
+1. On GitHub: your profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Name it, pick the longest expiry offered, choose **Only select repositories** and select this repository, and under **Repository permissions** set **Actions** to **Read and write**. Generate it and copy the token.
+2. In Vercel, add the production variable `GITHUB_DISPATCH_TOKEN` with that token, marked sensitive, and **Redeploy**. From a terminal with the token on the clipboard: `pbpaste | vercel env add GITHUB_DISPATCH_TOKEN production --sensitive`.
+3. Check it: `curl -s -H "Authorization: Bearer <CRON_SECRET>" https://<your-site>/api/cron/daily-run`. The answer names what it did for each workflow: `dispatched`, `skipped` (with the run it found) or `failed` (with GitHub's status code; 401 or 403 means the token is wrong or lacks the permission).
+
+Limits to know: on Vercel's free plan a cron job runs once a day, so this covers the daily run fully but starts "Monitors" only once a day, not hourly. Vercel does not retry a failed call. When the token expires the fallback answers 502 until you replace it; GitHub emails you before a token expires.
+
 ---
 
 ## What it costs
@@ -491,7 +509,7 @@ Restore into a new database with `turso db shell <new-db> < noisefloor-2026-12-2
 | Vercel build log shows pnpm 9 or 10, or the install fails on `pnpm-workspace.yaml` settings | `ENABLE_EXPERIMENTAL_COREPACK` is missing | Add it with value `1` in Vercel, then redeploy. |
 | Vercel build fails at `pnpm db:migrate` | Wrong `DATABASE_URL` or `DATABASE_AUTH_TOKEN` in Vercel | Compare with `.env.deploy`; `pnpm preflight --env-file .env.deploy` tells you whether those values work. |
 | A push to a branch shows a **Canceled** deployment | Expected: only `main` builds | Nothing to do. |
-| No scheduled run appears under **Actions** (no "Daily run" at 03:41 UTC, no hourly "Monitors") although both workflows are enabled | GitHub can take a long time to start honouring the schedules of a new repository, and it skips scheduled runs when it is busy | Start the run by hand: **Actions → Daily run → Run workflow** (or `gh workflow run "Daily run"`). A run started by hand for the whole list counts as that day's run, and a second run on the same day only sends what is missing. If schedules still do not start after a day, disable and enable each workflow, or push a commit that changes its `cron` line. |
+| No scheduled run appears under **Actions** (no "Daily run" at 03:41 UTC, no hourly "Monitors") although both workflows are enabled | GitHub can take a long time to start honouring the schedules of a new repository, and it skips scheduled runs when it is busy | Start the run by hand: **Actions → Daily run → Run workflow** (or `gh workflow run "Daily run"`). A run started by hand for the whole list counts as that day's run, and a second run on the same day only sends what is missing. If schedules still do not start, set up the fallback trigger in step 13, which starts the daily run from the site when GitHub has not. |
 | Site works but never shows new data | Daily run not calling the site, or calling the wrong address | The daily run log says `Revalidation returned HTTP …` or `request failed`. Check the `NEXT_PUBLIC_SITE_URL` variable in GitHub and that `CRON_SECRET` matches Vercel. Pages also refresh on their own within hours. |
 | `preflight --site` shows `/api/revalidate` HTTP 503 | `CRON_SECRET` not set in Vercel | Add it, redeploy. |
 | Daily run fails with `No model could be run` | No provider key secret is set, or every key is wrong | Step 8; check each model's line in the log. |
