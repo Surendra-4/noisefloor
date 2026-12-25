@@ -117,7 +117,7 @@ Optional: `pnpm demo:seed && pnpm dev`, then open http://localhost:3000 to see t
 - The code contains no secrets; all of them live in GitHub, Vercel and Turso settings.
 - The catch: in a public repository GitHub disables scheduled workflows after 60 days with no repository activity. See [Known limits](#known-limits-of-this-setup).
 
-There is no `LICENSE` file. Without one, the code is visible but nobody else may reuse it. If you want it to be open source, pick a license at https://choosealicense.com and add the file before you push. That choice is yours.
+The code is under the MITNC-1.1 license, in `LICENSE`. It is a source-available license, not an OSI open-source one, so GitHub lists it as "Other".
 
 **Create the repository**
 
