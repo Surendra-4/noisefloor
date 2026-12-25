@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Callout } from '@/components/Callout';
 import { EmptyState } from '@/components/EmptyState';
 import { formatDay, formatPlural } from '@/components/format';
-import { CheckIcon, CodeIcon, HashIcon, KeyIcon, MailIcon } from '@/components/icons';
+import { CheckIcon, KeyIcon } from '@/components/icons';
 import { Item, ItemList, ItemMeta } from '@/components/ItemList';
 import { Meter } from '@/components/Meter';
 import { PageHeader } from '@/components/PageHeader';
@@ -17,7 +17,7 @@ import { OpenOnHash } from '@/components/read/OpenOnHash';
 import { planLimits } from '@/config/monitoring';
 import { PROVIDERS } from '@/core/providers/registry';
 import { getDb } from '@/db/client';
-import { deleteChannel, deleteProviderKey } from '@/server/accounts/actions';
+import { deleteProviderKey } from '@/server/accounts/actions';
 import { listChannels } from '@/server/accounts/channels';
 import { keyProviders, listProviderKeys } from '@/server/accounts/keys';
 import { getAccountCreatedAt } from '@/server/accounts/profile';
@@ -28,8 +28,8 @@ import { isEmailConfigured } from '@/server/email';
 import { getMonitor, listMonitors } from '@/server/monitors/queries';
 import { ChannelForm } from './ChannelForm';
 import { KeyForm } from './KeyForm';
-import { ChangePasswordForm, DeleteAccountForm, ResendVerification } from './PasswordForms';
-import { TestAlert } from './TestAlert';
+import { ChangePasswordForm, DeleteAccountForm } from './PasswordForms';
+import { ChannelItem, EmailItem } from './rows';
 import styles from './account.module.css';
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false } };
@@ -43,8 +43,6 @@ export const metadata: Metadata = { title: 'Account', robots: { index: false } }
  */
 export const instant = false;
 
-const CHANNEL_KINDS = { email: 'Email', slack: 'Slack', webhook: 'Webhook' } as const;
-const CHANNEL_ICONS = { email: MailIcon, slack: HashIcon, webhook: CodeIcon } as const;
 
 const SECTIONS: TocEntry[] = [
   { id: 'signin', label: 'Sign-in' },
@@ -140,9 +138,8 @@ async function AccountSettings() {
         <Panel as="section" flush id="signin" className={styles.panel} aria-labelledby="signin-heading">
           <PanelHead title="Sign-in" titleId="signin-heading" intro="The email address and password you sign in with." />
           <ItemList label="Sign-in details">
-            <Item
-              id="email"
-              icon={<MailIcon />}
+            <EmailItem
+              email={user.email}
               title={<Email address={user.email} />}
               tag={
                 user.emailVerified ? (
@@ -155,16 +152,15 @@ async function AccountSettings() {
                   </Badge>
                 )
               }
-              actions={emailOn && !user.emailVerified ? <ResendVerification email={user.email} /> : undefined}
-            >
-              <ItemMeta>
-                {user.emailVerified
+              note={
+                user.emailVerified
                   ? 'Alerts and password-reset links can be sent to this address.'
                   : emailOn
                     ? 'Confirming your address lets you receive alerts by email and reset your password if you forget it.'
-                    : 'This installation has no email service set up, so addresses cannot be confirmed. Monitors still run, and alerts can go to Slack or a webhook.'}
-              </ItemMeta>
-            </Item>
+                    : 'This installation has no email service set up, so addresses cannot be confirmed. Monitors still run, and alerts can go to Slack or a webhook.'
+              }
+              canResend={emailOn && !user.emailVerified}
+            />
           </ItemList>
           <ChangePasswordForm email={user.email} passwordMin={PASSWORD_MIN} />
         </Panel>
@@ -264,35 +260,9 @@ async function AccountSettings() {
           />
           {channels.length > 0 ? (
             <ItemList label="Alert channels">
-              {channels.map((c) => {
-                const KindIcon = CHANNEL_ICONS[c.kind];
-                return (
-                  <Item
-                    key={c.id}
-                    icon={<KindIcon />}
-                    title={c.label}
-                    actions={
-                      <>
-                        <TestAlert id={c.id} destination={c.destination} />
-                        <Confirm
-                          trigger="Delete"
-                          triggerLabel={`Delete ${c.label}`}
-                          align="end"
-                          confirmLabel="Delete channel"
-                          action={deleteChannel}
-                          fields={{ id: c.id }}
-                        >
-                          <p>Delete “{c.label}”? Alerts stop going there at once.</p>
-                        </Confirm>
-                      </>
-                    }
-                  >
-                    <ItemMeta>
-                      {CHANNEL_KINDS[c.kind]} · {c.destination}
-                    </ItemMeta>
-                  </Item>
-                );
-              })}
+              {channels.map((c) => (
+                <ChannelItem key={c.id} id={c.id} kind={c.kind} label={c.label} destination={c.destination} />
+              ))}
             </ItemList>
           ) : (
             <PanelBody>
@@ -302,7 +272,7 @@ async function AccountSettings() {
             </PanelBody>
           )}
           {channels.length < planLimits.alertChannels ? (
-            <ChannelForm email={user.email} emailUnavailable={emailUnavailable} startOpen={channels.length === 0 && !keyFormOpen} />
+            <ChannelForm email={user.email} emailUnavailable={emailUnavailable} startOpen={false} />
           ) : (
             <PanelBody>
               <Callout variant="caution" word="Limit reached" size="sm" as="div">

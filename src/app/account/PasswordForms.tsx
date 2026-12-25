@@ -7,9 +7,8 @@ import { Confirm } from '@/components/app/Confirm';
 import { FormFailure, FormStatus } from '@/components/app/FormStatus';
 import { useActionForm } from '@/components/app/useActionForm';
 import styles from '@/components/app/forms.module.css';
-import { changePassword, deleteAccount, resendVerification } from '@/server/auth/actions';
+import { changePassword, deleteAccount } from '@/server/auth/actions';
 import { ACCOUNT_FORMS, CancelForm } from './CancelForm';
-import local from './account.module.css';
 
 /**
  * "Change password" as the last row of the sign-in panel (id="password", so old /account#password links
@@ -63,19 +62,5 @@ export function DeleteAccountForm() {
     >
       <p>Delete your account and everything in it? This cannot be undone.</p>
     </Confirm>
-  );
-}
-
-/** A row action of the sign-in panel: the button beside the address, its result on a line of its own. */
-export function ResendVerification({ email }: { email: string }) {
-  const { state, pending, form } = useActionForm(resendVerification, { focusOnFailure: true });
-  return (
-    <form {...form} className={local.rowForm}>
-      <Button type="submit" variant="secondary" loading={pending}>
-        {pending ? 'Sending…' : 'Resend confirmation link'}
-      </Button>
-      {state?.ok ? <FormStatus>Sent. Open the link in the email to {email}; it expires in 24 hours.</FormStatus> : null}
-      {state && !state.ok ? <FormFailure>{state.error}</FormFailure> : null}
-    </form>
   );
 }

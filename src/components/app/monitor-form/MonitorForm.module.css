@@ -502,9 +502,11 @@
     max-height: calc(100dvh - var(--header-height) - var(--space-7));
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* Room at the left for the links' focus rings, with the text kept on the column line. */
+    /* Room at the left for the links' focus rings, with the text kept on the column line. No room at the
+       right: the rule between the two blocks and the caution callout end on the page's right edge, level
+       with the top bar's button. */
     margin-left: calc(-1 * var(--space-2));
-    padding: 0 var(--space-2) var(--space-5);
+    padding: 0 0 var(--space-5) var(--space-2);
   }
 
   .toc {

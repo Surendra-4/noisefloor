@@ -163,7 +163,7 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
             ) : null}
             {s.lastDay && s.active ? <span>Last run {formatDay(s.lastDay)}</span> : null}
             {s.simulated ? <SimulatedTag /> : null}
-            <RelatedModels {...related} vendor={s.vendor} />
+            <OtherHosts models={related.sameModel} />
           </>
         }
         signal={
@@ -410,30 +410,26 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
           .
         </p>
       </Callout>
+
+      {related.sameVendor.length > 0 ? (
+        <p className={styles.also}>
+          Also from {s.vendor}: <ModelLinks models={related.sameVendor} />
+        </p>
+      ) : null}
     </div>
   );
 }
 
 /**
- * The related-models line, as the last item of the header's meta row (one item, so it starts its own line
- * rather than trailing the facts before it): the same model served by another host, then the rest of its
- * maker's tracked models. Nothing when there are none.
+ * In the header's meta row (one item, so it starts its own line): the same model served by another host.
+ * Nothing when there is none. The maker's other tracked models are linked at the end of the page, so the
+ * header stays short and the record line stays on a phone's first screen.
  */
-function RelatedModels({ sameModel, sameVendor, vendor }: { sameModel: ModelSummary[]; sameVendor: ModelSummary[]; vendor: string }) {
-  if (sameModel.length === 0 && sameVendor.length === 0) return null;
+function OtherHosts({ models }: { models: ModelSummary[] }) {
+  if (models.length === 0) return null;
   return (
     <span>
-      {sameModel.length > 0 ? (
-        <>
-          The same model on {sameModel.length === 1 ? 'another host' : 'other hosts'}: <ModelLinks models={sameModel} />
-        </>
-      ) : null}
-      {sameModel.length > 0 && sameVendor.length > 0 ? ' · ' : null}
-      {sameVendor.length > 0 ? (
-        <>
-          Also from {vendor}: <ModelLinks models={sameVendor} />
-        </>
-      ) : null}
+      The same model on {models.length === 1 ? 'another host' : 'other hosts'}: <ModelLinks models={models} />
     </span>
   );
 }

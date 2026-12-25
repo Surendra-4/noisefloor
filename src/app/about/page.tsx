@@ -30,7 +30,9 @@ export default async function AboutPage() {
   // The FAQ is the one source for both sections, so the two pages cannot say different things. It takes the
   // same count of real model APIs in the daily run as the lede, computed the way the FAQ page computes it.
   const faq = buildFaq(coverage, models).flatMap((g) => g.items);
-  const chosen = faq.find((i) => i.id === 'which-models')?.answer[1];
+  // Both paragraphs: the first says how many model APIs are configured and names them, so the count the
+  // second refers to ("None of the 13 …") has been stated on this page.
+  const chosen = faq.find((i) => i.id === 'which-models')?.answer.slice(0, 2) ?? [];
   const cite = faq.find((i) => i.id === 'how-to-cite')?.answer ?? [];
   const aboutLd = {
     '@context': 'https://schema.org',
@@ -49,12 +51,14 @@ export default async function AboutPage() {
         lede={aboutLede({ items: suiteNumbers.items, models, since: coverage.since })}
         meta={<span>Last updated {formatDay(PAGE_DATES.about.updated)}</span>}
       >
-        {chosen ? (
+        {chosen.length > 0 ? (
           <>
             <h2 id="how-models-are-chosen">How models are chosen</h2>
-            <p>
-              <Rich text={chosen} />
-            </p>
+            {chosen.map((paragraph) => (
+              <p key={paragraph}>
+                <Rich text={paragraph} />
+              </p>
+            ))}
           </>
         ) : null}
         {cite.length > 0 ? (

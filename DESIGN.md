@@ -401,7 +401,7 @@ A slate-and-white neutral system with a single interactive blue and state hues t
 - **Action Blue** (#2563EB): every button fill, link, focus ring, the inner search button and the pointed dip in the record explorer. It is the same value under three tokens (`accent`, `link`, `focus`) because the roles differ: fill, text and ring.
 - **Pressed Blue** (#1D4ED8, hover) and **Deep Pressed Blue** (#1E40AF, active): the two states of anything filled with Action Blue; link hover uses the hover value.
 - **Blue Wash** (#EFF6FF): the hover ground of quiet buttons. **Selection Blue** (#DBEAFE): text selection only.
-- **Destructive Red** (#DC2626, hover #B91C1C): the filled button on a confirming step and nowhere else.
+- **Destructive Red** (#DC2626, hover #B91C1C): the fill of the button on a confirming step and nowhere else. A button that opens a deletion ("Delete", "Delete account", "Delete monitor", a prompt card's "Remove") is a secondary or quiet button whose label takes the changed-state text colour (#B91C1C).
 
 ### Neutral
 - **Paper White** (#FFFFFF): the page, panels, tables, inputs, empty states.
@@ -529,6 +529,7 @@ Plain web buttons: confident, short, never decorated.
 - **Secondary:** Paper White with a Strong Hairline border, Ink Slate 14px medium label, rest lift. Hover Slate Wash with the Hover Hairline border.
 - **Quiet:** transparent, link-blue medium label, 12px side padding; hover Blue Wash. For Cancel, Clear, Edit, Copy and inline adds.
 - **Destructive:** Destructive Red fill, only on the confirming step of a destructive action.
+- **Delete triggers:** the button that opens a deletion's confirmation is secondary (quiet inside a card's head) with its label in the changed-state text colour; the red fill waits for the confirming step.
 - **Disabled / Loading:** disabled is Slate Mist with Muted Slate text, a Hairline border and no shadow; loading keeps the label and adds a 16px spinner, still under reduced motion.
 - **Focus:** 2px Action Blue outline, 2px offset.
 
