@@ -5,7 +5,7 @@ name: Monitors
 # between two runs is picked up by the next one.
 on:
   schedule:
-    - cron: '23 * * * *'
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 # One worker at a time. A run in progress is never cancelled (it may be mid-way through sending

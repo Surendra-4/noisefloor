@@ -8,7 +8,7 @@ name: Daily run
 # site uses. The time stays fixed so that speed numbers are always measured at the same hour.
 on:
   schedule:
-    - cron: '41 3 * * *'
+    - cron: "41 3 * * *"
   workflow_dispatch:
     inputs:
       model:
