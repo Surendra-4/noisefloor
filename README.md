@@ -69,7 +69,7 @@ pnpm lint && pnpm typecheck && pnpm test
 
 Tests sit next to the code as `*.test.ts`, in `src` and in `scripts`. Database tests get a fresh, migrated database in a temp file from `createTestDb()` in `src/db/testing.ts`. No test calls a model API.
 
-On every push to `main` and every pull request, CI (`.github/workflows/ci.yml`) looks for committed secrets (`scripts/check-secrets.sh`), audits the shipped dependencies, runs the checks above, migrates an empty database and makes a production build. After the deployment, `.github/workflows/smoke.yml` runs `scripts/smoke.ts` against the live site. Dependabot proposes dependency updates once a month.
+On every push to `main` and every pull request, CI (`.github/workflows/ci.yml`) looks for committed secrets (`scripts/check-secrets.sh`), audits the shipped dependencies, runs the checks above, migrates an empty database and makes a production build. After the deployment, `.github/workflows/smoke.yml` runs `scripts/smoke.ts` against the live site. Dependabot proposes minor and patch dependency updates once a month; major versions are taken by hand.
 
 ## Deploying and operating
 

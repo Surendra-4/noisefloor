@@ -10,6 +10,13 @@ updates:
     groups:
       npm:
         patterns: ['*']
+        update-types: ['minor', 'patch']
+    # Major versions are taken by hand. They need code changes (TypeScript, Next.js), or must follow
+    # the runtime (`@types/node` matches the Node version in package.json). The first grouped pull
+    # request mixed two of them in and failed CI. Known vulnerabilities still show as Dependabot alerts.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
