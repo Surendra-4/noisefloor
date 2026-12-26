@@ -1,6 +1,6 @@
 /**
  * Cached reads for public pages. Every public page reads through these so the daily run can refresh
- * the whole site with one tag: call `revalidateTag('metrics')` (or `updateTag`) after a run completes.
+ * the whole site with one tag: `POST /api/revalidate` drops that tag after a run completes.
  */
 import { cacheLife, cacheTag } from 'next/cache';
 import { getDb } from '@/db/client';
