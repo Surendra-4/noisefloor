@@ -1,0 +1,47 @@
+# The characters in the maths font the site serves (public/fonts/stix-two-math-subset.woff2).
+#
+# An equation may only draw characters listed here: anything else falls back to another font on Windows,
+# Android and Linux. Equation.test.ts checks it. After adding a character, rebuild the font with
+# scripts/fonts/build-maths-font.py. Format: U+XXXX or U+XXXX-YYYY, separated by white space.
+#
+# The test guards which characters exist, not how equations are laid out. After any rebuild, compare
+# screenshots of every equation with the font served before, and do not cut the list down without doing so:
+# a font with only the characters drawn today passes the test, but changes the height of the equations by
+# up to 4 px (Chromium, 1440 wide).
+
+# Basic Latin: digits, upright letters, ASCII operators and delimiters
+U+0020-007E
+
+# Greek letters and their symbol variants
+U+0391-03A1 U+03A3-03A9 U+03B1-03C9 U+03D1 U+03D5-03D6 U+03F0-03F1 U+03F4-03F5
+
+# Mathematical italic, which browsers use for a one-letter <mi>: Latin (italic h is U+210E), dotless i
+# and j, Greek with nabla and the partial derivative sign
+U+1D434-1D454 U+1D456-1D467 U+210E
+U+0131 U+0237 U+1D6A4-1D6A5
+U+1D6E2-1D71B
+
+# Mathematical Operators, the whole block: sums, products, integrals, roots, relations, minus
+U+2200-22FF
+
+# Operators and signs outside that block: not, macron, degree, plus-minus, middle dot, times, divide
+U+00AC U+00AF-00B1 U+00B7 U+00D7 U+00F7
+
+# Accents: spacing and combining grave, acute, circumflex, tilde, bar, breve, dot, diaeresis, ring, caron, vector
+U+02C6-02C7 U+02D8-02DA U+02DC
+U+0300-0308 U+030A U+030C U+20D7
+
+# Primes, ellipsis, double bar, overline
+U+2016 U+2026 U+2032-2034 U+203E
+
+# Spaces, and the invisible function application, times, separator and plus
+U+00A0 U+2002-2006 U+2009-200A U+2061-2064
+
+# Floor, ceiling, angle and white square brackets; braces and parentheses over or under a term
+U+2308-230B U+27E6-27E9 U+23DC-23DF
+
+# Arrows
+U+2190-2195 U+21A6 U+21D0-21D5
+
+# Letter-like: h-bar, script l, and the double-struck C, N, P, Q, R, Z, E and 1
+U+210F U+2113 U+2102 U+2115 U+2119-211A U+211D U+2124 U+1D53C U+1D7D9

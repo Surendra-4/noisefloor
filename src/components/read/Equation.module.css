@@ -4,7 +4,8 @@
  * not, and the fallback sets limits on top of the sum sign and radicals too short. STIX Two Math (SIL OFL
  * 1.1, licence in public/fonts/OFL-STIXTwoMath.txt) is the face macOS already uses, so every reader sees
  * the same equations. An installed copy is used first; otherwise the file is fetched, and only on pages
- * that draw an equation, because only `math` elements name this family.
+ * that draw an equation, because only `math` elements name this family. The file is a subset: it holds the
+ * characters in equation-characters.txt, and Equation.test.ts fails when an equation needs another one.
  */
 @font-face {
   font-family: 'STIX Two Math';
@@ -14,7 +15,7 @@
   src:
     local('STIX Two Math'),
     local('STIXTwoMath-Regular'),
-    url('/fonts/STIXTwoMath-Regular.woff2') format('woff2');
+    url('/fonts/stix-two-math-subset.woff2') format('woff2');
 }
 
 figure.equation {
