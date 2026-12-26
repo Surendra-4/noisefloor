@@ -16,13 +16,12 @@ import { DetectorSection, ScoringSection } from './_sections/Detector';
 import { LimitsSection, NoChangeSection } from './_sections/Rest';
 import { SuiteSection } from './_sections/Suite';
 import { ThresholdsSection } from './_sections/Thresholds';
+import { PAGE } from './meta';
 
-const TITLE = 'Methodology';
-const DOC_TITLE = 'Methodology: telling a model change from noise';
 const DESCRIPTION = `How ${site.name} tests AI model APIs each day, grades answers with fixed rules and flags a change only beyond normal variation: suite, statistics, audit, limits.`;
 const dates = PAGE_DATES.methodology;
 
-export const metadata: Metadata = pageMetadata({ title: DOC_TITLE, description: DESCRIPTION, path: '/methodology', type: 'article' });
+export const metadata: Metadata = pageMetadata({ title: PAGE.title, description: DESCRIPTION, path: '/methodology', type: 'article' });
 
 const TOC: TocEntry[] = [
   { id: 'in-short', label: 'In short' },
@@ -67,18 +66,17 @@ export default function MethodologyPage() {
     <>
       <JsonLd
         data={articleLd({
-          type: 'Article',
-          headline: DOC_TITLE,
+          headline: PAGE.title,
           description: DESCRIPTION,
           path: '/methodology',
           published: dates.published,
           modified: dates.updated,
         })}
       />
-      <JsonLd data={breadcrumbLd([], { label: TITLE, path: '/methodology' })} />
+      <JsonLd data={breadcrumbLd([], { label: PAGE.h1, path: '/methodology' })} />
       <ReadPage
-        title={TITLE}
-        lede="How the questions are sent and graded, and how the detector decides that a model changed rather than wobbled."
+        title={PAGE.h1}
+        lede={PAGE.lede}
         meta={
           <>
             <span>Last updated {formatDay(dates.updated)}</span>

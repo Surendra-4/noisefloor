@@ -18,7 +18,7 @@ export const PAGE_DATES = {
 } as const;
 
 /** The keys above that are guides. The guides index and the sitemap show the latest `updated` among them. */
-export const GUIDE_DATE_KEYS = ['guideChatgpt', 'guideDetect', 'guideAliases', 'guideSampleSize'] as const;
+const GUIDE_DATE_KEYS = ['guideChatgpt', 'guideDetect', 'guideAliases', 'guideSampleSize'] as const;
 
 /** The most recent `updated` among the guides (YYYY-MM-DD); ISO dates compare as strings. */
 export function newestGuideUpdate(): string {

@@ -51,7 +51,7 @@ export function FormDisclosure({ label, open, group, kind = 'add', id, onClose, 
     >
       <summary className={styles.summary}>
         {kind === 'add' ? <PlusIcon size={16} className={styles.plus} /> : null}
-        <span className={styles.label}>{label}</span>
+        <span>{label}</span>
         {kind === 'edit' ? <ChevronDownIcon size={16} className={styles.chevron} /> : null}
       </summary>
       <div className={styles.body}>{children}</div>

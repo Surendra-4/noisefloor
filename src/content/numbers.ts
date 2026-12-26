@@ -110,6 +110,11 @@ export function monitorCostExample() {
 /** Plain number formatting for prose: 18250 → "18,250"; 8.6465 → "8.65"; negatives with a true minus. */
 export { fmt, times };
 
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** Small counts in words, as running text writes them: 10 → "ten"; 12 → "12". */
+export const inWords = (n: number) => WORDS[n] ?? fmt(n);
+export const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export const usd = (n: number, digits = 2) => `$${fmt(n, digits)}`;
 
 /** A probability as a percentage for prose and tables: 0.873 → "87%", 0.003 → "under 1%". */

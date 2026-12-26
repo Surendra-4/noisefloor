@@ -1,14 +1,11 @@
-import { site } from '@/config/site';
 import { OG_SIZE, shareImage } from '../_og/og';
+import { PAGE } from './meta';
 
-export const alt = `${site.name} pricing: free in beta, on your own API key`;
+export const alt = PAGE.title;
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
-/** The page's own heading and lede, word for word, so a shared link says what the page says. */
+/** The page's own heading and lede, so a shared link says what the page says. */
 export default function Image() {
-  return shareImage({
-    title: 'Pricing',
-    sentence: "Free during the beta. You bring your own model API key and pay your provider for your monitor's calls.",
-  });
+  return shareImage({ title: PAGE.h1, sentence: PAGE.lede });
 }

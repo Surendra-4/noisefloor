@@ -5,7 +5,7 @@ export const alt = GLOSSARY.title;
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
-/** The page's heading and lede, as on the page; hyphens do not break. */
+/** The page's own heading and lede, so a shared link says what the page says. */
 export default function Image() {
-  return shareImage({ title: GLOSSARY.h1, sentence: GLOSSARY.lede.replaceAll('-', '\u2011') });
+  return shareImage({ title: GLOSSARY.h1, sentence: GLOSSARY.lede });
 }

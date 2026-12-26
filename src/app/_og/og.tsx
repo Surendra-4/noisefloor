@@ -11,6 +11,7 @@ import { ImageResponse } from 'next/og';
 import type { STATUS_BADGES } from '@/components/StateBadge';
 import { site } from '@/config/site';
 import type { ItemOutcome } from '@/db/read-models';
+import { BrandMark } from './BrandMark';
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -26,7 +27,6 @@ const C = {
   border: '#E2E8F0',
   bgMuted: '#F1F5F9',
   borderControl: '#8391A7',
-  inverse: '#FFFFFF',
   line: '#334155',
   changeMark: '#DC2626',
 };
@@ -164,23 +164,6 @@ function ShareCard({ title, sentence, badge, note, outcomes, changed, simulated,
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** The brand mark (src/app/icon.svg): a record line with one dip on a dark rounded square. */
-function BrandMark({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24">
-      <rect width="24" height="24" rx="6" fill={C.text} />
-      <path
-        d="M4.5 10H10.25l1.75 6 1.75-6H19.5"
-        fill="none"
-        stroke={C.inverse}
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 

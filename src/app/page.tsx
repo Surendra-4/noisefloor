@@ -5,6 +5,7 @@ import { site } from '@/config/site';
 import { isBehaviourChange } from '@/components/changes/describe';
 import { formatCount, formatPlural, toMetricKey } from '@/components/format';
 import { HomeView } from '@/components/home/HomeView';
+import { testedModels } from '@/components/models/reading';
 import { JsonLd, organization, website } from '@/components/read/JsonLd';
 import type { MethodExample } from '@/components/home/MethodSection';
 import type { Day } from '@/core/types';
@@ -18,7 +19,7 @@ import { pageMetadata } from './_lib/seo';
  */
 export async function generateMetadata(): Promise<Metadata> {
   const summary = await loadSiteSummary();
-  const apis = summary.models.filter((m) => m.active && !m.simulated).length;
+  const apis = testedModels(summary.models).length;
   const description =
     apis > 0 && summary.suite.items > 0
       ? `Every day ${site.name} sends the same ${formatCount(summary.suite.items)} questions to ${formatPlural(apis, 'AI model API')} and flags a model only when its results move more than normal variation. Free to read.`

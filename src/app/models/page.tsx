@@ -19,7 +19,7 @@ import {
   type Sort,
   type SortKey,
 } from '@/components/models/ModelsTable';
-import { isPublishable } from '@/components/models/reading';
+import { indexedModels, isPublishable } from '@/components/models/reading';
 import { PageHeader } from '@/components/PageHeader';
 import { JsonLd } from '@/components/read/JsonLd';
 import { site } from '@/config/site';
@@ -27,6 +27,7 @@ import type { LatestItemOutcomes } from '@/db/queries';
 import type { ModelSummary } from '@/db/read-models';
 import { loadLatestItemOutcomes, loadSiteSummary } from '../_lib/data';
 import { pageMetadata } from '../_lib/seo';
+import { PAGE } from './meta';
 import { ModelsToolbar } from './ModelsToolbar';
 import styles from './page.module.css';
 
@@ -43,15 +44,12 @@ export async function generateMetadata(): Promise<Metadata> {
     active.length > 0
       ? `Daily quality, refusals, speed and cost for ${active.length} AI model APIs${lastRunDay ? `, last measured ${formatDay(lastRunDay)}` : ''}. Each with its 95% interval and the days since its last detected change.`
       : `Daily quality, refusals, speed and cost for AI model APIs, each with its 95% interval. First readings appear after the first daily run.`;
-  return pageMetadata({ title: 'AI model API quality and speed, tested daily', description, path: '/models' });
+  return pageMetadata({ title: PAGE.title, description, path: '/models' });
 }
 
 /** ItemList markup: the models whose pages are indexed (tracked, with a scored reading), in the table's default order. */
 function itemListLd(models: ModelSummary[]) {
-  const listed = sortModels(
-    models.filter((m) => m.active && isPublishable(m)),
-    DEFAULT_SORT,
-  );
+  const listed = sortModels(indexedModels(models), DEFAULT_SORT);
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -87,8 +85,8 @@ export default async function ModelsPage({ searchParams }: PageProps<'/models'>)
     <div className="page">
       {active.some(isPublishable) ? <JsonLd data={itemListLd(summary.models)} /> : null}
       <PageHeader
-        title="Models"
-        description={`Every model ${site.name} sends its test suite to each day, with its latest readings.`}
+        title={PAGE.h1}
+        description={PAGE.lede}
         meta={
           <>
             <span>{summary.lastRunDay ? `Last run ${formatDay(summary.lastRunDay)}` : 'No completed run yet'}</span>

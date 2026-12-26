@@ -11,10 +11,11 @@ import { PAGE_DATES } from '@/content/dates';
 import { checkLimits, fmt, monitorCostExample, monitorLevels, share, usd } from '@/content/numbers';
 import { pageMetadata } from '../_lib/seo';
 import { DocsPager, DocsRail } from './_nav';
+import { PAGE } from './meta';
 
 const DESCRIPTION = `Set up a private ${site.name} monitor on your own prompts and API key: prompts, checks, samples, schedule, sensitivity, baseline resets, limits and providers.`;
 
-export const metadata: Metadata = pageMetadata({ title: 'Docs: set up a private monitor', description: DESCRIPTION, path: '/docs' });
+export const metadata: Metadata = pageMetadata({ title: PAGE.title, description: DESCRIPTION, path: '/docs' });
 
 const TOC: TocEntry[] = [
   { id: 'what-a-monitor-does', label: 'What a monitor does' },
@@ -40,8 +41,8 @@ export default function DocsPage() {
     <>
       <JsonLd data={breadcrumbLd([], { label: 'Docs', path: '/docs' })} />
       <ReadPage
-        title="Docs"
-        lede="Put the prompts your product depends on under daily or hourly watch, on your own API key, and hear when the model's behaviour on them changes."
+        title={PAGE.h1}
+        lede={PAGE.lede}
         meta={<span>Last updated {formatDay(PAGE_DATES.docs.updated)}</span>}
         rail={<DocsRail current="/docs" toc={TOC} />}
         railLabel="Docs"

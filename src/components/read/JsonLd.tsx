@@ -46,18 +46,16 @@ export function breadcrumbLd(crumbs: Crumb[], current: { label: string; path: st
 }
 
 /**
- * Article (or TechArticle) for a long-form page: its dates, its share image, the organization as author
+ * Article for a long-form page: its dates, its share image, the organization as author
  * and publisher. Dates are given as days ('2026-12-25') and written as UTC midnight.
  */
 export function articleLd({
-  type = 'Article',
   headline,
   description,
   path,
   published,
   modified,
 }: {
-  type?: 'TechArticle' | 'Article';
   headline: string;
   description: string;
   path: string;
@@ -66,7 +64,7 @@ export function articleLd({
 }) {
   return {
     '@context': 'https://schema.org',
-    '@type': type,
+    '@type': 'Article',
     headline,
     description,
     url: absolute(path),

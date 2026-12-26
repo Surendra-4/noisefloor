@@ -78,15 +78,6 @@
   line-height: var(--leading-ui);
 }
 
-/* The rail's small titles (.railTitle in ReadPage.module.css). */
-.asideTitle {
-  margin-bottom: var(--space-3);
-  color: var(--color-text);
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-snug);
-}
-
 .contents {
   display: none;
 }

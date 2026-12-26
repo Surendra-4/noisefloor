@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { site } from '@/config/site';
 import { formatDay } from '@/components/format';
+import { indexedModels } from '@/components/models/reading';
 import { articleLd, breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { Rich } from '@/components/read/Rich';
@@ -14,15 +15,12 @@ import { EXAMPLES, P, pts } from '@/content/sample-size';
 import { loadSiteSummary } from '@/app/_lib/data';
 import { pageMetadata } from '@/app/_lib/seo';
 import { SampleSizeTable } from '../llm-eval-sample-size/SampleSizeTable';
+import { GUIDE } from './meta';
 
-const PATH = '/guides/did-chatgpt-get-dumber';
-const TITLE = 'Did ChatGPT get dumber? How to tell a real change from noise';
-const DESCRIPTION =
-  'Why “did the model get worse?” keeps coming back, which incidents model makers confirmed, and how to check for yourself with fixed prompts and repeated runs.';
 const dates = PAGE_DATES.guideChatgpt;
 const crumbs = [{ href: '/guides', label: 'Guides' }];
 
-export const metadata: Metadata = pageMetadata({ title: TITLE, absolute: true, description: DESCRIPTION, path: PATH, type: 'article' });
+export const metadata: Metadata = pageMetadata({ title: GUIDE.title, absolute: true, description: GUIDE.description, path: GUIDE.path, type: 'article' });
 
 const TOC: TocEntry[] = [
   { id: 'short-answer', label: 'The short answer' },
@@ -54,7 +52,7 @@ async function Coverage() {
  */
 async function ModelExamples() {
   const { models } = await loadSiteSummary();
-  const scored = models.filter((m) => m.active && !m.simulated && m.latest.quality !== null);
+  const scored = indexedModels(models);
   const first = scored[0];
   const second = first && scored.find((m) => m.vendor !== first.vendor);
   if (!first || !second) return null;
@@ -71,11 +69,11 @@ export default function GuidePage() {
   const [one, five] = EXAMPLES;
   return (
     <>
-      <JsonLd data={articleLd({ headline: TITLE, description: DESCRIPTION, path: PATH, published: dates.published, modified: dates.updated })} />
-      <JsonLd data={breadcrumbLd(crumbs, { label: 'Did ChatGPT get dumber?', path: PATH })} />
+      <JsonLd data={articleLd({ headline: GUIDE.title, description: GUIDE.description, path: GUIDE.path, published: dates.published, modified: dates.updated })} />
+      <JsonLd data={breadcrumbLd(crumbs, { label: GUIDE.h1, path: GUIDE.path })} />
       <ReadPage
-        title="Did ChatGPT get dumber?"
-        lede="How to tell a real model change from noise: what is known, what model makers have confirmed, and how to check for yourself."
+        title={GUIDE.h1}
+        lede={GUIDE.lede}
         breadcrumbs={crumbs}
         meta={<span>Last updated {formatDay(dates.updated)}</span>}
         toc={TOC}

@@ -14,12 +14,13 @@ import { PAGE_DATES } from '@/content/dates';
 import { fmt, monitorCostExample, usd } from '@/content/numbers';
 import { formatDay } from '@/components/format';
 import { PLAN_ROWS } from '@/content/pricing';
+import { PAGE } from './meta';
 import styles from './pricing.module.css';
 
 const DESCRIPTION = `${site.name} is free during its beta. Public results and the data API cost nothing; private monitors run on your own provider API key. Paid plans are not decided.`;
 
 export const metadata: Metadata = pageMetadata({
-  title: `${site.name} pricing: free in beta, on your own API key`,
+  title: PAGE.title,
   absolute: true,
   description: DESCRIPTION,
   path: '/pricing',
@@ -34,8 +35,8 @@ export default function PricingPage() {
       <div className="page">
         <PageHeader
           size="read"
-          title="Pricing"
-          description="Free during the beta. You bring your own model API key and pay your provider for your monitor's calls."
+          title={PAGE.h1}
+          description={PAGE.lede}
           meta={<span>Last updated {formatDay(PAGE_DATES.pricing.updated)}</span>}
         />
 

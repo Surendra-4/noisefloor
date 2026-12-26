@@ -3,13 +3,16 @@ import { TRACKED_MODELS } from '@/config/models';
 import { METRIC_KEYS, type MetricKey } from '@/config/metrics';
 import type { ChangeSummary, MetricPoint, ModelDetail, ModelStatus, ModelSummary } from '@/db/read-models';
 import {
+  baseModelName,
   changePageDescription,
   changePageTitle,
   DESCRIPTION_MAX,
+  indexedModels,
   isPublishable,
   modelDescription,
   readingSentence,
   relatedModels,
+  testedModels,
 } from './reading';
 
 const point = (day: string, value: number, extra: Partial<MetricPoint> = {}): MetricPoint => ({
@@ -182,6 +185,25 @@ describe('isPublishable', () => {
     expect(isPublishable(gemini.summary)).toBe(true);
     expect(isPublishable(scout.summary)).toBe(false);
     expect(isPublishable({ ...gemini.summary, simulated: true })).toBe(false);
+  });
+});
+
+describe('testedModels and indexedModels', () => {
+  const retired = { ...gemini.summary, id: 'google/retired', active: false };
+  const simulated = { ...gemini.summary, id: 'mock/demo', simulated: true };
+  const models = [scout.summary, retired, simulated, gemini.summary];
+
+  it('keep the order and drop retired and simulated models; an indexed one also has a reading', () => {
+    expect(testedModels(models)).toEqual([scout.summary, gemini.summary]);
+    expect(indexedModels(models)).toEqual([gemini.summary]);
+  });
+});
+
+describe('baseModelName', () => {
+  it('drops the host a model is served by', () => {
+    expect(baseModelName('Gemma 4 26B on Cloudflare')).toBe('Gemma 4 26B');
+    expect(baseModelName('Nemotron 3.5 Super VL via Kilo')).toBe('Nemotron 3.5 Super VL');
+    expect(baseModelName('GLM-4.7-Flash')).toBe('GLM-4.7-Flash');
   });
 });
 

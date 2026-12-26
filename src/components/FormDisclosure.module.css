@@ -53,7 +53,8 @@
   border-radius: 0 0 calc(var(--radius-xl) - var(--border-width)) calc(var(--radius-xl) - var(--border-width));
 }
 
-.plus {
+.plus,
+.chevron {
   flex: none;
   width: 1rem;
   height: 1rem;
@@ -66,13 +67,6 @@
 }
 
 /* An edit row ("Change password") ends in the inline disclosure's chevron, which turns when it is open. */
-.chevron {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  transition: transform var(--duration-base) var(--ease-out);
-}
-
 .disclosure[open] > .summary .chevron {
   transform: rotate(180deg);
 }

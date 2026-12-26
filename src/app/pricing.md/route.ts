@@ -1,6 +1,7 @@
 import { site } from '@/config/site';
 import { PAGE_DATES } from '@/content/dates';
 import { PLAN_ROWS } from '@/content/pricing';
+import { markdownTwin } from '../_lib/markdown';
 
 /** GET /pricing.md: the pricing page's facts as plain Markdown, for agents and scripts. */
 export function GET() {
@@ -26,11 +27,5 @@ ${PLAN_ROWS.map(([label, value]) => `- ${label}: ${value}`).join('\n')}
 - Docs: ${site.url}/docs
 - Create account: ${site.url}/signup
 `;
-  return new Response(body, {
-    headers: {
-      'Content-Type': 'text/markdown; charset=utf-8',
-      // The HTML page is the one to index; this file repeats its facts for agents and scripts.
-      Link: `<${site.url}/pricing>; rel="canonical"`,
-    },
-  });
+  return markdownTwin(body, '/pricing');
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Crumb } from '../Breadcrumbs';
 import { PageHeader } from '../PageHeader';
+import contents from './contents.module.css';
 import { Disclosure } from './Disclosure';
 import { OpenOnHash } from './OpenOnHash';
 import styles from './ReadPage.module.css';
@@ -46,7 +47,7 @@ export function ReadPage({ title, lede, breadcrumbs, meta, toc, rail, railLabel 
               {nav}
             </Disclosure>
             <aside className={styles.rail} aria-label={railLabel}>
-              <p className={styles.railTitle} aria-hidden="true">
+              <p className={contents.title} aria-hidden="true">
                 {railLabel}
               </p>
               {nav}
@@ -64,7 +65,7 @@ export function ReadPage({ title, lede, breadcrumbs, meta, toc, rail, railLabel 
 export function Contents({ entries }: { entries: TocEntry[] }) {
   return (
     <nav aria-label="On this page">
-      <ol className={styles.toc}>
+      <ol className={contents.list}>
         {entries.map((e) => (
           <li key={e.id}>
             <a href={`#${e.id}`}>{e.label}</a>

@@ -1,30 +1,12 @@
 import { formatCount, formatDay, formatInterval, formatMs, formatPercent, formatTokensPerSecond } from '@/components/format';
+import { providerLabel } from '@/components/models/ModelsTable';
+import { indexedModels } from '@/components/models/reading';
 import { STATUS_BADGES } from '@/components/StateBadge';
 import { METRICS } from '@/config/metrics';
-import { PROVIDERS } from '@/core/providers/registry';
-import type { ProviderId } from '@/core/types';
 import { site } from '@/config/site';
 import type { MetricPoint, ModelSummary } from '@/db/read-models';
 import { loadSiteSummary } from '../_lib/data';
-
-const DASH = '–';
-const COLUMNS = [
-  'Model',
-  'Maker',
-  'Served by',
-  'Pass rate',
-  '95% interval',
-  'Scored answers',
-  'Day',
-  'Time to first token',
-  'Output speed',
-  'Status',
-  'Page',
-  'JSON',
-];
-
-/** A table cell: no pipe or line break can end it early. */
-const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim() || DASH;
+import { DASH, markdownTable, markdownTwin, READING_COLUMNS } from '../_lib/markdown';
 
 /** A speed value, with its own day when it is not the pass rate's day, so the row never mixes days silently. */
 function onDay(point: MetricPoint | null, day: string, format: (v: number) => string): string {
@@ -32,12 +14,12 @@ function onDay(point: MetricPoint | null, day: string, format: (v: number) => st
   return point.day === day ? format(point.value) : `${format(point.value)} (${formatDay(point.day)})`;
 }
 
-function row(m: ModelSummary & { latest: { quality: MetricPoint } }, u: (path: string) => string): string {
+function cells(m: ModelSummary & { latest: { quality: MetricPoint } }, u: (path: string) => string): string[] {
   const q = m.latest.quality;
-  return `| ${[
+  return [
     m.name,
     m.vendor,
-    PROVIDERS[m.provider as ProviderId]?.label ?? m.provider,
+    providerLabel(m.provider),
     formatPercent(q.value),
     formatInterval('quality', q.ciLow, q.ciHigh),
     formatCount(q.n),
@@ -47,9 +29,7 @@ function row(m: ModelSummary & { latest: { quality: MetricPoint } }, u: (path: s
     STATUS_BADGES[m.status].word,
     u(`/models/${m.id}`),
     u(`/api/v1/models/${m.id}`),
-  ]
-    .map(cell)
-    .join(' | ')} |`;
+  ];
 }
 
 /**
@@ -59,16 +39,16 @@ function row(m: ModelSummary & { latest: { quality: MetricPoint } }, u: (path: s
 export async function GET() {
   const summary = await loadSiteSummary();
   const u = (path: string) => `${site.url}${path}`;
-  // The model pages that may be indexed (the model page's own rule): tracked, real, with a scored reading.
-  const models = summary.models.filter(
-    (m): m is ModelSummary & { latest: { quality: MetricPoint } } => m.active && !m.simulated && m.latest.quality != null,
-  );
+  const models = indexedModels(summary.models);
   const intro = summary.lastRunDay
     ? `The latest daily reading of each model API that ${site.name} tracks, from the run on ${formatDay(summary.lastRunDay)}.`
     : `The latest daily reading of each model API that ${site.name} tracks. No run has completed yet.`;
   const table =
     models.length > 0
-      ? [`| ${COLUMNS.join(' | ')} |`, `| ${COLUMNS.map(() => '---').join(' | ')} |`, ...models.map((m) => row(m, u))].join('\n')
+      ? markdownTable(
+          READING_COLUMNS,
+          models.map((m) => cells(m, u)),
+        )
       : 'No model has a scored reading yet.';
   const body = `# ${site.name} model readings
 
@@ -83,11 +63,5 @@ ${table}
 - Method: ${u('/methodology')}
 - JSON for every model: ${u('/api/v1/models')}
 `;
-  return new Response(body, {
-    headers: {
-      'Content-Type': 'text/markdown; charset=utf-8',
-      // The HTML page is the one to index; this file repeats its numbers for agents and scripts.
-      Link: `<${u('/models')}>; rel="canonical"`,
-    },
-  });
+  return markdownTwin(body, '/models');
 }

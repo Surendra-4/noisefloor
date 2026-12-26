@@ -8,6 +8,7 @@ import { Callout } from '@/components/Callout';
 import { formatCount, formatPlural } from '@/components/format';
 import { AlertIcon, ArrowDownIcon, ArrowUpIcon, PlusIcon } from '@/components/icons';
 import { Panel } from '@/components/Panel';
+import contents from '@/components/read/contents.module.css';
 import type { Check } from '@/core/suite/checks';
 import { createMonitor, updateMonitor } from '@/server/monitors/actions';
 import { Choice } from '../Choice';
@@ -659,10 +660,10 @@ export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, min
       */}
       <div className={styles.rail}>
         <nav className={styles.toc} aria-labelledby="mf-toc">
-          <p id="mf-toc" className={styles.railTitle}>
+          <p id="mf-toc" className={contents.title}>
             On this page
           </p>
-          <ol>
+          <ol className={contents.list}>
             {SECTIONS.map((s) => (
               <li key={s.id}>
                 <a href={`#${s.id}`}>{s.label}</a>

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { changeTitle } from '@/components/changes/describe';
 import { formatDay, formatPlural } from '@/components/format';
+import { testedModels } from '@/components/models/reading';
 import { articleLd, breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { ProseTable, ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { References, Src } from '@/components/read/Sources';
@@ -11,12 +12,11 @@ import { site } from '@/config/site';
 import { matureRows, powerProfile } from '@/content/audit';
 import { publicCoverage } from '@/content/coverage';
 import { PAGE_DATES } from '@/content/dates';
-import { fmt, publicDetection as d, share } from '@/content/numbers';
+import { capitalise, fmt, inWords, publicDetection as d, share } from '@/content/numbers';
 import { EXAMPLES, HIDDEN_DROP, P, pts } from '@/content/sample-size';
 import { loadChanges, loadSiteSummary } from '@/app/_lib/data';
 import { pageMetadata } from '@/app/_lib/seo';
 import { SampleSizeTable } from '../llm-eval-sample-size/SampleSizeTable';
-import { trackedIds } from '../model-aliases-and-pinned-versions/model-ids';
 import { GUIDE } from './meta';
 
 const dates = PAGE_DATES.guideDetect;
@@ -55,7 +55,6 @@ const STEPS: ReactNode[] = [
   </>,
   'Log your own changes (system prompt, library, output limit) and start a new baseline after each.',
 ];
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
 /** A size of simulated drop in pass rate, in points. */
 const points = (size: number) => formatPlural(size * 100, 'point');
@@ -64,7 +63,7 @@ export default async function DetectGuidePage() {
   // Cached reads ('use cache' in app/_lib/data.ts), the same ones the home page and change log use.
   const [summary, changes] = await Promise.all([loadSiteSummary(), loadChanges()]);
   const coverage = publicCoverage(summary);
-  const tested = trackedIds(summary.models);
+  const tested = testedModels(summary.models);
   const example = tested.find((m) => m.latest.quality !== null);
   const latestChange = changes.find((c) => !c.simulated);
   const pub = powerProfile('public');
@@ -127,7 +126,7 @@ export default async function DetectGuidePage() {
         <p>
           Send a fixed set of prompts on a schedule, grade each reply with a rule that needs no judgement, and compare every
           run with the model&rsquo;s own recent runs. Flag a change only when the difference is larger than the usual
-          run-to-run movement and it lasts. {COUNT_WORDS[STEPS.length] ?? fmt(STEPS.length)} steps cover it.
+          run-to-run movement and it lasts. {capitalise(inWords(STEPS.length))} steps cover it.
         </p>
         <ol>
           {STEPS.map((step, i) => (

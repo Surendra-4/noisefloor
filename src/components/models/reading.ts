@@ -1,6 +1,7 @@
 /**
  * The words search engines, share cards and answer engines read about a model or a change: the dated
- * reading sentence, the meta description, which model pages may be indexed, and the related-models line.
+ * reading sentence, the meta description, which models count and which model pages may be indexed, and the
+ * related-models line.
  * Pure functions over the read models (no I/O), so every sentence comes from stored numbers.
  */
 import { detectConfig } from '@/config/monitoring';
@@ -21,6 +22,19 @@ const SIMULATED = 'Simulated model. ';
  */
 export function isPublishable(s: Pick<ModelSummary, 'simulated' | 'latest'>): boolean {
   return !s.simulated && s.latest.quality !== null;
+}
+
+/** The models the daily run tests: still tracked, and real rather than simulated. In the order given. */
+export function testedModels<M extends Pick<ModelSummary, 'active' | 'simulated'>>(models: readonly M[]): M[] {
+  return models.filter((m) => m.active && !m.simulated);
+}
+
+/**
+ * The models whose pages may be indexed: still tracked, with a reading to publish. The sitemap, the text
+ * twins and the list markup name only these; the others keep their pages but carry noindex.
+ */
+export function indexedModels<M extends Pick<ModelSummary, 'active' | 'simulated' | 'latest'>>(models: readonly M[]) {
+  return models.filter((m): m is M & { latest: { quality: MetricPoint } } => m.active && isPublishable(m));
 }
 
 /** " (95% interval 87.4–96.6%)" style text, or nothing when the day has no interval. */

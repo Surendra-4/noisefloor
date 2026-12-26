@@ -8,20 +8,17 @@ import { ArrowRightIcon } from '@/components/icons';
 import { breadcrumbLd, JsonLd, organization } from '@/components/read/JsonLd';
 import { ProseTable, ReadPage } from '@/components/read/ReadPage';
 import { PAGE_DATES } from '@/content/dates';
-import { fmt, monitorCostExample, monitorLevels } from '@/content/numbers';
+import { capitalise, fmt, inWords, monitorCostExample, monitorLevels } from '@/content/numbers';
 import { PLAN_ROWS } from '@/content/pricing';
 import { keyProviders } from '@/server/accounts/keys';
 import { isEmailConfigured } from '@/server/email';
 import { SCHEDULES } from '@/server/monitors/input';
 import { pageMetadata } from '../_lib/seo';
+import { PAGE } from './meta';
 import styles from './private-monitors.module.css';
 
-const TITLE = 'Private monitors for your own prompts';
-/** Also the share image's sentence (opengraph-image.tsx). */
-const LEDE = 'Free during the beta. You need an account and an API key from one of the supported providers, and setup takes a few minutes.';
-
 export const metadata: Metadata = pageMetadata({
-  title: 'Private LLM monitors: alerts when your model API changes',
+  title: PAGE.title,
   absolute: true,
   description:
     'Run your own prompts against the model you depend on, on your own API key, and get an alert when results change by more than normal variation. Free in beta.',
@@ -31,12 +28,8 @@ export const metadata: Metadata = pageMetadata({
 /** The providers a user can add a key for, as the server accepts them, less the simulated one (development only). */
 const providers = keyProviders.filter((p) => p.wire !== 'mock');
 
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-/** Small counts in words, as running text writes them: 10 → "ten"; 12 → "12". */
-const inWords = (n: number) => WORDS[n] ?? fmt(n);
 const and = (xs: readonly string[]) => new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(xs);
 const or = (xs: readonly string[]) => new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(xs);
-const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A false-alarm budget per 1,000 runs, as the docs print it: 0.5, 2, 8. */
 const budget = (x: number) => fmt(x, x % 1 ? 1 : 0);
 
@@ -76,8 +69,8 @@ export default function PrivateMonitorsPage() {
       <JsonLd data={appLd} />
       <JsonLd data={breadcrumbLd([], { label: 'Private monitors', path: '/private-monitors' })} />
       <ReadPage
-        title={TITLE}
-        lede={LEDE}
+        title={PAGE.h1}
+        lede={PAGE.lede}
         meta={<span>Last updated {formatDay(PAGE_DATES.privateMonitors.updated)}</span>}
       >
         <h2 id="what-is-a-private-monitor">What is a private monitor?</h2>

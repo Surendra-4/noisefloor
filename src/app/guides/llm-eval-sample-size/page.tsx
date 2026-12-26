@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDay, formatInterval, formatMetric, formatPlural, formatTimes } from '@/components/format';
+import { testedModels } from '@/components/models/reading';
 import { articleLd, breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { ProseTable, ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { References, Src } from '@/components/read/Sources';
@@ -12,7 +13,6 @@ import { fmt, publicDetection as d, suiteNumbers as s } from '@/content/numbers'
 import { DETECT_Z, ERROR_BAR_EXAMPLES, ERROR_BARS, EXAMPLES, P, pts } from '@/content/sample-size';
 import { loadModelDetail, loadSiteSummary } from '@/app/_lib/data';
 import { pageMetadata } from '@/app/_lib/seo';
-import { trackedIds } from '../model-aliases-and-pinned-versions/model-ids';
 import { GUIDE } from './meta';
 import { SampleSizeTable } from './SampleSizeTable';
 import { lastTwoScoredDays } from './two-days';
@@ -49,7 +49,7 @@ export default async function SampleSizeGuidePage() {
   // Cached reads ('use cache' in app/_lib/data.ts): the site summary, then each tracked model's series, as the
   // model pages read them.
   const summary = await loadSiteSummary();
-  const tracked = trackedIds(summary.models);
+  const tracked = testedModels(summary.models);
   const rows = await Promise.all(
     tracked.map(async (m) => {
       const detail = await loadModelDetail(m.id);

@@ -12,6 +12,7 @@ import { Meter } from '@/components/Meter';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel, PanelBody, PanelFoot, PanelHead } from '@/components/Panel';
 import { Confirm } from '@/components/app/Confirm';
+import contents from '@/components/read/contents.module.css';
 import { Contents, type TocEntry } from '@/components/read/ReadPage';
 import { OpenOnHash } from '@/components/read/OpenOnHash';
 import { planLimits } from '@/config/monitoring';
@@ -42,7 +43,6 @@ export const metadata: Metadata = { title: 'Account', robots: { index: false } }
  * (with noindex), and the signed-out 307 for /monitors and /account comes from src/proxy.ts.
  */
 export const instant = false;
-
 
 const SECTIONS: TocEntry[] = [
   { id: 'signin', label: 'Sign-in' },
@@ -109,13 +109,13 @@ async function AccountSettings() {
           </div>
         </div>
         <div className={styles.contents}>
-          <p className={styles.asideTitle} aria-hidden="true">
+          <p className={contents.title} aria-hidden="true">
             On this page
           </p>
           <Contents entries={SECTIONS} />
         </div>
         <div className={styles.plan}>
-          <p className={styles.asideTitle}>Free beta plan</p>
+          <p className={contents.title}>Free beta plan</p>
           <Meter value={monitors.length} max={planLimits.monitors} label={`${monitorWords} used`}>
             {monitorWords}
           </Meter>
@@ -272,7 +272,7 @@ async function AccountSettings() {
             </PanelBody>
           )}
           {channels.length < planLimits.alertChannels ? (
-            <ChannelForm email={user.email} emailUnavailable={emailUnavailable} startOpen={false} />
+            <ChannelForm email={user.email} emailUnavailable={emailUnavailable} />
           ) : (
             <PanelBody>
               <Callout variant="caution" word="Limit reached" size="sm" as="div">

@@ -10,6 +10,7 @@ import { publicCoverage } from '@/content/coverage';
 import type { ChangeKind } from '@/db/read-models';
 import { loadChanges, loadModels, loadSiteSummary } from '../_lib/data';
 import { pageMetadata } from '../_lib/seo';
+import { PAGE } from './meta';
 import styles from './page.module.css';
 
 const KINDS: ChangeKind[] = ['shift', 'anomaly', 'alias'];
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     : since
       ? `Every change ${site.name} flags in an AI model API, with its size, 95% interval and evidence. Nothing has been flagged since tracking began on ${formatDay(since)}.`
       : `Every change ${site.name} flags in an AI model API is listed here with its size, 95% interval and evidence. Nothing has been flagged yet.`;
-  return pageMetadata({ title: 'Change log: flagged changes in AI model APIs', description, path: '/changes' });
+  return pageMetadata({ title: PAGE.title, description, path: '/changes' });
 }
 
 /*
@@ -46,8 +47,8 @@ export default async function ChangesPage({ searchParams }: PageProps<'/changes'
   return (
     <div className="page">
       <PageHeader
-        title="Changes"
-        description="Every change the detector has flagged, newest first, with the numbers behind it."
+        title={PAGE.h1}
+        description={PAGE.lede}
         actions={
           <a href="/changes.xml" className="link-standalone">
             <FeedIcon size={16} />

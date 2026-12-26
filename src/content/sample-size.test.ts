@@ -12,7 +12,7 @@ describe('sample-size arithmetic', () => {
     expect(DETECT_Z).toBeCloseTo(2.8, 1);
   });
 
-  it('keeps the guide table as it was before the constants moved', () => {
+  it('prints the guide table’s margins and drops', () => {
     expect(EXAMPLES.map((e) => [pts(e.margin), pts(e.detectable)])).toEqual([
       ['15.7 points', '22.4 points'],
       ['7.0 points', '10.0 points'],

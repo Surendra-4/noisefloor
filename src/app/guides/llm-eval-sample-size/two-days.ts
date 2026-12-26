@@ -8,7 +8,7 @@ import type { MetricPoint } from '@/db/read-models';
  * A day counts when it was scored: it has valid answers and was not marked insufficient (too few valid
  * answers, a day the detector skips). The model page counts calibration days by the same rule.
  */
-export const isScoredDay = (p: Pick<MetricPoint, 'state' | 'n'>) => p.state !== 'insufficient' && p.n > 0;
+const isScoredDay = (p: Pick<MetricPoint, 'state' | 'n'>) => p.state !== 'insufficient' && p.n > 0;
 
 /** The two most recent scored days. With only one, it is `later` and `earlier` is null; with none, both are null. */
 export function lastTwoScoredDays<T extends Pick<MetricPoint, 'day' | 'state' | 'n'>>(points: readonly T[]): { earlier: T | null; later: T | null } {

@@ -1,13 +1,11 @@
 import { OG_SIZE, shareImage } from '../_og/og';
+import { PAGE } from './meta';
 
-export const alt = 'Private LLM monitors: alerts when your model API changes';
+export const alt = PAGE.title;
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
-/** The page's H1 and lede, word for word (page.tsx). */
+/** The page's own heading and lede, so a shared link says what the page says. */
 export default function Image() {
-  return shareImage({
-    title: 'Private monitors for your own prompts',
-    sentence: 'Free during the beta. You need an account and an API key from one of the supported providers, and setup takes a few minutes.',
-  });
+  return shareImage({ title: PAGE.h1, sentence: PAGE.lede });
 }

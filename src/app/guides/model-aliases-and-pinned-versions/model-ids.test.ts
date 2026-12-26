@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { baseName, pinnedClause, sameModelGroups, trackedIds } from './model-ids';
+import { pinnedClause, sameModelGroups } from './model-ids';
 
-const model = (name: string, extra: { active?: boolean; simulated?: boolean } = {}) => ({ name, active: true, simulated: false, ...extra });
-
-describe('trackedIds', () => {
-  it('keeps active real models in order and drops retired and simulated ones', () => {
-    const models = [model('A'), model('Retired', { active: false }), model('Demo', { simulated: true }), model('B')];
-    expect(trackedIds(models).map((m) => m.name)).toEqual(['A', 'B']);
-  });
-});
+const model = (name: string) => ({ name });
 
 describe('sameModelGroups', () => {
   it('pairs a model with the same model on another host', () => {
-    expect(baseName('Gemma 4 26B on Cloudflare')).toBe('Gemma 4 26B');
-    expect(baseName('Nemotron 3.5 Super VL via Kilo')).toBe('Nemotron 3.5 Super VL');
-    expect(baseName('GLM-4.7-Flash')).toBe('GLM-4.7-Flash');
     const models = [
       model('Gemini 3.5 Flash-Lite'),
       model('Gemma 4 26B'),

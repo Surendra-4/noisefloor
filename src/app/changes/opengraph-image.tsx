@@ -1,13 +1,11 @@
 import { OG_SIZE, shareImage } from '../_og/og';
+import { PAGE } from './meta';
 
-export const alt = 'Change log: flagged changes in AI model APIs';
+export const alt = PAGE.title;
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
-/** The page's own heading and lede, word for word, so a shared link says what the page says. */
+/** The page's own heading and lede, so a shared link says what the page says. */
 export default function Image() {
-  return shareImage({
-    title: 'Changes',
-    sentence: 'Every change the detector has flagged, newest first, with the numbers behind it.',
-  });
+  return shareImage({ title: PAGE.h1, sentence: PAGE.lede });
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
 import { formatDay, formatPlural } from '@/components/format';
+import { testedModels } from '@/components/models/reading';
 import { articleLd, breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { ProseTable, ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { References, Src } from '@/components/read/Sources';
@@ -10,7 +11,7 @@ import { PAGE_DATES } from '@/content/dates';
 import { loadSiteSummary } from '@/app/_lib/data';
 import { pageMetadata } from '@/app/_lib/seo';
 import { GUIDE } from './meta';
-import { pinnedClause, sameModelGroups, trackedIds } from './model-ids';
+import { pinnedClause, sameModelGroups } from './model-ids';
 
 const dates = PAGE_DATES.guideAliases;
 const crumbs = [{ href: '/guides', label: 'Guides' }];
@@ -37,7 +38,7 @@ const TOC: TocEntry[] = [
 export default async function AliasesGuidePage() {
   // The cached site summary the home page and the FAQ read ('use cache' in app/_lib/data.ts).
   const summary = await loadSiteSummary();
-  const rows = trackedIds(summary.models);
+  const rows = testedModels(summary.models);
   const pinned = rows.filter((m) => m.pinned).length;
   const reported = rows.filter((m) => m.servedModel !== null);
   const differing = reported.filter((m) => m.servedModel !== m.apiModel);

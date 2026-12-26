@@ -1,5 +1,5 @@
 import { formatDay, formatPlural } from '@/components/format';
-import { isPublishable } from '@/components/models/reading';
+import { indexedModels } from '@/components/models/reading';
 import { TRACKED_MODELS } from '@/config/models';
 import { detectConfig, planLimits } from '@/config/monitoring';
 import { site } from '@/config/site';
@@ -22,8 +22,7 @@ export async function GET() {
     coverage.latestDay && coverage.since
       ? `As of ${formatDay(coverage.latestDay)}: ${formatPlural(coverage.trackedModels, 'model API')} tracked since ${formatDay(coverage.since)}; ${formatPlural(flagged, 'change')} flagged. The detector needs ${detectConfig.minBaselineRate} valid days for a model before it can flag a change.\n\n`
       : '';
-  // The model pages that may be indexed (the model page's own rule): tracked, real, with a scored reading.
-  const models = summary.models.filter((m) => m.active && isPublishable(m));
+  const models = indexedModels(summary.models);
   const simulated = summary.hasSimulated
     ? ' Models marked "simulated" in the data are demonstration data from a test provider, not measurements.'
     : '';

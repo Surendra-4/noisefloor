@@ -10,7 +10,7 @@ export const P = 0.8;
 /** Two-sided 95% quantile of the normal distribution. */
 export const Z95 = 1.959964;
 /** One-sided 80% quantile: a drop of (Z95 + Z80) standard errors is caught four times in five. */
-export const Z80 = 0.841621;
+const Z80 = 0.841621;
 /** Standard errors of the difference a drop must reach to be caught four times in five. */
 export const DETECT_Z = Z95 + Z80;
 

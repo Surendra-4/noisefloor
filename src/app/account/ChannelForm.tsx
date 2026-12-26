@@ -18,8 +18,6 @@ export interface ChannelFormProps {
   email: string;
   /** Why email alerts cannot be added, or null when they can. */
   emailUnavailable: string | null;
-  /** Open at first render (no channels yet, and the key form is not the one open). */
-  startOpen: boolean;
 }
 
 const URL_HELP: Record<Exclude<Kind, 'email'>, string> = {
@@ -27,11 +25,9 @@ const URL_HELP: Record<Exclude<Kind, 'email'>, string> = {
   webhook: 'Any public HTTPS endpoint. Each alert is POSTed to it as JSON.',
 };
 
-/** "Add channel" as the last row of the channels panel; opens by itself when `startOpen` or when the last submit left a result. */
-export function ChannelForm({ email, emailUnavailable, startOpen }: ChannelFormProps) {
+/** "Add channel" as the last row of the channels panel; opens by itself when the last submit left a result. */
+export function ChannelForm({ email, emailUnavailable }: ChannelFormProps) {
   const { state, pending, fieldError, form, formKey, reset } = useActionForm(addChannel, { focusOnFailure: true });
-  // Read once, so the refresh that follows a first channel cannot close the form before its result shows.
-  const [opensAtFirst] = useState(startOpen);
   const [kind, setKind] = useState<Kind>(emailUnavailable ? 'slack' : 'email');
 
   const options: Array<{ value: Kind; label: string; help: string; disabled?: boolean }> = [
@@ -41,7 +37,7 @@ export function ChannelForm({ email, emailUnavailable, startOpen }: ChannelFormP
   ];
 
   return (
-    <FormDisclosure label="Add channel" group={ACCOUNT_FORMS} open={opensAtFirst || state != null} onClose={reset}>
+    <FormDisclosure label="Add channel" group={ACCOUNT_FORMS} open={state != null} onClose={reset}>
       <form key={formKey} {...form} className={styles.stack} noValidate>
         {state?.ok ? <FormStatus>Added “{state.data.label}”. Send it a test alert to check it works.</FormStatus> : null}
         {/* A URL problem is reported on the URL field; the form-level line never repeats a field's message. */}

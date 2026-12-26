@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { site } from '@/config/site';
 import { formatDay } from '@/components/format';
+import { testedModels } from '@/components/models/reading';
 import { breadcrumbLd, JsonLd, organization } from '@/components/read/JsonLd';
 import { ReadPage } from '@/components/read/ReadPage';
 import { Rich } from '@/components/read/Rich';
@@ -14,7 +15,7 @@ import { pageMetadata } from '../_lib/seo';
 import { aboutLede } from './lede';
 
 // Who runs the site, its funding, conflicts of interest, corrections, the data licence and contact are left out
-// until the owner supplies them (decision D5): no placeholders. Title and description name only what is here.
+// until the owner supplies them: no placeholders. Title and description name only what is here.
 export const metadata: Metadata = pageMetadata({
   title: `About ${site.name}: how models are chosen and how to cite`,
   absolute: true,
@@ -26,7 +27,7 @@ export default async function AboutPage() {
   // The cached site summary the home page reads, for the model count and the first tracked day.
   const summary = await loadSiteSummary();
   const coverage = publicCoverage(summary);
-  const models = summary.models.filter((m) => m.active && !m.simulated).length;
+  const models = testedModels(summary.models).length;
   // The FAQ is the one source for both sections, so the two pages cannot say different things. It takes the
   // same count of real model APIs in the daily run as the lede, computed the way the FAQ page computes it.
   const faq = buildFaq(coverage, models).flatMap((g) => g.items);

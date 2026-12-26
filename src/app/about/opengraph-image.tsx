@@ -1,3 +1,4 @@
+import { testedModels } from '@/components/models/reading';
 import { site } from '@/config/site';
 import { publicCoverage } from '@/content/coverage';
 import { suiteNumbers } from '@/content/numbers';
@@ -12,7 +13,7 @@ export const contentType = 'image/png';
 /** The page's H1 and lede, word for word, from the same cached summary the page reads. */
 export default async function Image() {
   const summary = await loadSiteSummary();
-  const models = summary.models.filter((m) => m.active && !m.simulated).length;
+  const models = testedModels(summary.models).length;
   return shareImage({
     title: `About ${site.name}`,
     sentence: aboutLede({ items: suiteNumbers.items, models, since: publicCoverage(summary).since }),

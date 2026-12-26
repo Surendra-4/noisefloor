@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { cacheLife, cacheTag } from 'next/cache';
-import { isPublishable } from '@/components/models/reading';
+import { indexedModels } from '@/components/models/reading';
 import { site } from '@/config/site';
 import { newestGuideUpdate, PAGE_DATES } from '@/content/dates';
 import { loadChanges, loadSiteSummary, METRICS_TAG } from './_lib/data';
@@ -49,16 +49,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     reading('/about', PAGE_DATES.about, 0.5),
   ];
 
-  const models: MetadataRoute.Sitemap = summary.models
-    // Only pages that may be indexed: a model that is still tracked, is not simulated and has a scored
-    // reading (the model page's own rule). The others keep their pages but carry noindex.
-    .filter((m) => m.active && isPublishable(m))
-    .map((m) => ({
-      url: url(`/models/${m.id}`),
-      lastModified: m.lastDay ? day(m.lastDay) : undefined,
-      changeFrequency: 'daily',
-      priority: 0.7,
-    }));
+  const models: MetadataRoute.Sitemap = indexedModels(summary.models).map((m) => ({
+    url: url(`/models/${m.id}`),
+    lastModified: m.lastDay ? day(m.lastDay) : undefined,
+    changeFrequency: 'daily',
+    priority: 0.7,
+  }));
 
   const changePages: MetadataRoute.Sitemap = changes.map((c) => ({
     url: url(`/changes/${c.id}`),

@@ -5,13 +5,10 @@ import { STATUS_BADGES } from '@/components/StateBadge';
 import { site } from '@/config/site';
 import type { MetricPoint } from '@/db/read-models';
 import { loadModelDetail } from '../../../../_lib/data';
+import { DASH, markdownTable, markdownTwin, READING_COLUMNS } from '../../../../_lib/markdown';
 
 /** Days in the history table, newest first. */
 const DAYS = 30;
-
-const DASH = '–';
-
-const row = (cells: string[]) => `| ${cells.join(' | ')} |`;
 
 /**
  * GET /models/{provider}/{model}/latest.md: one model's reading as plain Markdown, for agents and scripts:
@@ -28,7 +25,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pro
   }
 
   const s = detail.summary;
-  const page = `${site.url}/models/${s.id}`;
+  const path = `/models/${s.id}`;
   const json = `${site.url}/api/v1/models/${s.id}`;
   const host = servedBy(s);
   // Speed in the current row only when measured on the pass rate's day, so the row is one day's reading.
@@ -54,50 +51,44 @@ Made by ${s.vendor}${host ? `, served by ${host}` : ''}. API model id \`${s.apiM
 
 ## Latest reading
 
-${row(['Model', 'Maker', 'Served by', 'Pass rate', '95% interval', 'Scored answers', 'Day', 'Time to first token', 'Output speed', 'Status', 'Page', 'JSON'])}
-${row(Array(12).fill('---'))}
-${row([
-  s.name,
-  s.vendor,
-  host ?? s.vendor,
-  formatPercent(q.value),
-  formatInterval('quality', q.ciLow, q.ciHigh),
-  formatCount(q.n),
-  formatDay(q.day),
-  ttft ? formatMs(ttft.value) : DASH,
-  tps ? formatTokensPerSecond(tps.value) : DASH,
-  status,
-  `[page](${page})`,
-  `[JSON](${json})`,
+${markdownTable(READING_COLUMNS, [
+  [
+    s.name,
+    s.vendor,
+    host ?? s.vendor,
+    formatPercent(q.value),
+    formatInterval('quality', q.ciLow, q.ciHigh),
+    formatCount(q.n),
+    formatDay(q.day),
+    ttft ? formatMs(ttft.value) : DASH,
+    tps ? formatTokensPerSecond(tps.value) : DASH,
+    status,
+    `[page](${site.url}${path})`,
+    `[JSON](${json})`,
+  ],
 ])}
 
 ## Last ${days.length === 1 ? 'day' : `${days.length} days`}
 
 Newest first. A dash means no valid reading of that metric on that day.
 
-${row(['Day', 'Pass rate', '95% interval', 'Scored answers', 'Time to first token', 'Output speed'])}
-${row(Array(6).fill('---'))}
-${days
-  .map((day) => {
+${markdownTable(
+  ['Day', 'Pass rate', '95% interval', 'Scored answers', 'Time to first token', 'Output speed'],
+  days.map((day) => {
     const dq = quality.get(day);
-    return row([
+    return [
       formatDay(day),
       formatPercent(dq?.value),
       formatInterval('quality', dq?.ciLow, dq?.ciHigh),
       formatCount(dq?.n),
       formatMs(first.get(day)?.value),
       formatTokensPerSecond(speed.get(day)?.value),
-    ]);
-  })
-  .join('\n')}
+    ];
+  }),
+)}
 
 Full daily series and flagged changes: ${json}. Method: ${site.url}/methodology.
 `;
 
-  return new Response(body, {
-    headers: {
-      'Content-Type': 'text/markdown; charset=utf-8',
-      Link: `<${page}>; rel="canonical"`,
-    },
-  });
+  return markdownTwin(body, path);
 }
