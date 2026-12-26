@@ -61,6 +61,41 @@ describe('dispatchUnlessStarted', () => {
     const { fake } = github([], { dispatchStatus: 403 });
     expect(await dispatchUnlessStarted('monitors.yml', since, config(fake))).toEqual({ workflow: 'monitors.yml', action: 'failed', step: 'dispatch', status: 403 });
   });
+
+  it.each([
+    ['has no list of runs', () => Response.json({ message: 'unexpected' })],
+    ['is not JSON', () => new Response('<html>busy</html>', { status: 200 })],
+  ])('starts nothing when the reply %s', async (_label, reply) => {
+    const calls: string[] = [];
+    const fake = (async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      return reply();
+    }) as typeof fetch;
+    const outcome = await dispatchUnlessStarted('daily-run.yml', since, config(fake));
+    expect(outcome).toEqual({ workflow: 'daily-run.yml', action: 'failed', step: 'list', status: 200, reason: 'the reply did not list runs' });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('reports a request that never got a reply and does not throw', async () => {
+    const fake = (async () => {
+      throw new Error('The operation timed out.');
+    }) as unknown as typeof fetch;
+    expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toEqual({
+      workflow: 'daily-run.yml',
+      action: 'failed',
+      step: 'list',
+      status: null,
+      reason: 'The operation timed out.',
+    });
+  });
+
+  it('names the dispatch step when the reply is lost after the list was read', async () => {
+    const fake = (async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/dispatches')) throw new Error('socket hang up');
+      return Response.json({ workflow_runs: [] });
+    }) as typeof fetch;
+    expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toMatchObject({ action: 'failed', step: 'dispatch', status: null });
+  });
 });
 
 describe('utcDayStart', () => {

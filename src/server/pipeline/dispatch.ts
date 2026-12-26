@@ -17,7 +17,8 @@ export interface DispatchConfig {
 export type DispatchOutcome =
   | { workflow: string; action: 'dispatched' }
   | { workflow: string; action: 'skipped'; reason: string }
-  | { workflow: string; action: 'failed'; step: 'list' | 'dispatch'; status: number };
+  /** `status` is GitHub's HTTP status, or null when no reply arrived (a network error or the time limit). */
+  | { workflow: string; action: 'failed'; step: 'list' | 'dispatch'; status: number | null; reason?: string };
 
 interface WorkflowRun {
   status: string | null;
@@ -39,30 +40,39 @@ const counts = (run: WorkflowRun) => run.status !== 'completed' || run.conclusio
 
 /**
  * Starts `workflow` (a file name under .github/workflows) unless a run of it that began at or after
- * `since` is still going or has succeeded. Never throws for an HTTP error: the outcome says what happened.
+ * `since` is still going or has succeeded. Never throws: a refusal, a reply that is not a list of runs, a
+ * network error and the time limit all come back as a `failed` outcome, which the caller logs. A reply that
+ * cannot be read is a failure and not "nothing has started", so it never starts a second run.
  */
 export async function dispatchUnlessStarted(workflow: string, since: Date, config: DispatchConfig): Promise<DispatchOutcome> {
   const call = config.fetch ?? fetch;
   const base = `${API}/repos/${config.repo}/actions/workflows/${encodeURIComponent(workflow)}`;
   const created = encodeURIComponent(`>=${since.toISOString().slice(0, 19)}Z`);
 
-  const list = await call(`${base}/runs?per_page=30&created=${created}`, { headers: headers(config.token), signal: AbortSignal.timeout(15_000) });
-  if (!list.ok) return { workflow, action: 'failed', step: 'list', status: list.status };
-  const body = (await list.json()) as { workflow_runs?: WorkflowRun[] };
-  const started = (body.workflow_runs ?? []).filter((run) => new Date(run.created_at) >= since && counts(run));
-  if (started.length > 0) {
-    const first = started[started.length - 1];
-    return { workflow, action: 'skipped', reason: `a run started at ${first.created_at} (${first.status === 'completed' ? 'finished' : 'still going'})` };
-  }
+  let step: 'list' | 'dispatch' = 'list';
+  try {
+    const list = await call(`${base}/runs?per_page=30&created=${created}`, { headers: headers(config.token), signal: AbortSignal.timeout(15_000) });
+    if (!list.ok) return { workflow, action: 'failed', step, status: list.status };
+    const body = (await list.json().catch(() => null)) as { workflow_runs?: WorkflowRun[] } | null;
+    if (!Array.isArray(body?.workflow_runs)) return { workflow, action: 'failed', step, status: list.status, reason: 'the reply did not list runs' };
+    const started = body.workflow_runs.filter((run) => new Date(run.created_at) >= since && counts(run));
+    if (started.length > 0) {
+      const first = started[started.length - 1];
+      return { workflow, action: 'skipped', reason: `a run started at ${first.created_at} (${first.status === 'completed' ? 'finished' : 'still going'})` };
+    }
 
-  const dispatch = await call(`${base}/dispatches`, {
-    method: 'POST',
-    headers: { ...headers(config.token), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ref: config.ref }),
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!dispatch.ok) return { workflow, action: 'failed', step: 'dispatch', status: dispatch.status };
-  return { workflow, action: 'dispatched' };
+    step = 'dispatch';
+    const dispatch = await call(`${base}/dispatches`, {
+      method: 'POST',
+      headers: { ...headers(config.token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: config.ref }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!dispatch.ok) return { workflow, action: 'failed', step, status: dispatch.status };
+    return { workflow, action: 'dispatched' };
+  } catch (error) {
+    return { workflow, action: 'failed', step, status: null, reason: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 /** 00:00 UTC of the day `now` falls in: the daily run is keyed by the UTC day. */

@@ -26,7 +26,8 @@ export async function GET(request: Request) {
   const slug = process.env.VERCEL_GIT_REPO_SLUG;
   const repo = process.env.GITHUB_DISPATCH_REPO || (owner && slug ? `${owner}/${slug}` : null);
   if (!token || !repo) {
-    return Response.json({ error: 'The fallback trigger is not configured: GITHUB_DISPATCH_TOKEN is not set.' }, { status: 503, headers: noStore });
+    const missing = token ? 'GITHUB_DISPATCH_REPO' : 'GITHUB_DISPATCH_TOKEN';
+    return Response.json({ error: `The fallback trigger is not configured: ${missing} is not set.` }, { status: 503, headers: noStore });
   }
 
   const config = { repo, token, ref: process.env.GITHUB_DISPATCH_REF || 'main' };
@@ -35,6 +36,6 @@ export async function GET(request: Request) {
   const monitors = await dispatchUnlessStarted('monitors.yml', new Date(now.getTime() - MONITORS_WINDOW_MS), config);
   const failed = daily.action === 'failed' || monitors.action === 'failed';
   // The response goes to Vercel's cron log; the function log keeps the cause too.
-  if (failed) console.error('Daily-run fallback: GitHub refused a request', { daily, monitors });
+  if (failed) console.error('Daily-run fallback: a request to GitHub failed', { daily, monitors });
   return Response.json({ daily, monitors }, { status: failed ? 502 : 200, headers: noStore });
 }
