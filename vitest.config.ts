@@ -10,7 +10,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     environment: 'node',
     // Password hashing runs at production cost and detector tests replay long histories;
     // the 5 s default fails on a loaded machine or a small CI runner.

@@ -19,10 +19,16 @@
     "run:daily": "tsx --conditions=react-server scripts/run-daily.ts",
     "run:monitors": "tsx --conditions=react-server scripts/run-monitors.ts",
     "demo:seed": "tsx scripts/demo-seed.ts",
-    "preflight": "tsx --conditions=react-server scripts/preflight.ts"
+    "preflight": "tsx --conditions=react-server scripts/preflight.ts",
+    "smoke": "node scripts/smoke.ts",
+    "ops:check": "node scripts/ops-check.ts",
+    "ops:errors": "tsx --conditions=react-server scripts/ops-errors.ts",
+    "backup": "tsx scripts/backup.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "d3-array": "^3.2.5",
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",

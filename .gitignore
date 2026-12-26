@@ -44,6 +44,8 @@ next-env.d.ts
 # local database, and database dumps saved in the project root (they hold user data)
 /.data/
 /*.sql
+# encrypted database backups made by `pnpm backup`
+*.nfbak
 
 # design tooling cache (the rest of .impeccable/ is meant to be committed; its runtime folders ignore themselves)
 /.impeccable/hook.cache.json

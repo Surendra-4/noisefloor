@@ -2,3 +2,9 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+
+# drizzle-kit's loader (@esbuild-kit) pins esbuild 0.18, which has advisory GHSA-67mh-4wv8-2f99
+# (its development server answers any website). Nothing here starts that server, but the override
+# moves the loader to the esbuild that drizzle-kit itself already uses and clears the alert.
+overrides:
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
