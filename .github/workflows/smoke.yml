@@ -1,0 +1,81 @@
+name: Smoke test
+
+# Reads the live site after each production deployment (scripts/smoke.ts).
+#
+# Trigger: Vercel sets the commit status "Vercel" to success once the deployment is ready and the
+# production address points at it (https://vercel.com/docs/git/vercel-for-github#commit-status), and
+# GitHub runs `on: status` workflows for it. The two other events Vercel can send, `deployment_status`
+# and `repository_dispatch`, are both switched off in this project's Vercel settings.
+# A rollback or a promotion sets no commit status: start this by hand after one.
+on:
+  status:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: 'Site to test (empty = the NEXT_PUBLIC_SITE_URL variable)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  smoke:
+    # A skipped job uses no Actions minutes. This stops the "pending" status, failed builds, other
+    # branches, and builds that scripts/vercel-ignore.sh skipped, which Vercel also reports as a success
+    # ("Canceled by Ignored Build Step").
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success' &&
+      !startsWith(github.event.description, 'Canceled') && contains(github.event.branches.*.name, 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.sha || github.sha }} # the deployed commit, which is not always the newest
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Smoke test
+        shell: bash # bash -eo pipefail: the step fails when the script fails, not when tee succeeds
+        env:
+          SITE_URL: ${{ inputs.site || vars.NEXT_PUBLIC_SITE_URL }}
+        run: node scripts/smoke.ts --site "$SITE_URL" 2>&1 | tee smoke.log
+
+      # GitHub emails a run's result to whoever started it. Here that is Vercel's bot, so a red run
+      # alone would reach nobody. An issue assigned to the owner does send an email.
+      - name: Tell the owner
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.event.sha || github.sha }}
+          TITLE: The smoke test failed on the live site
+        run: |
+          {
+            echo "Commit $COMMIT, [run]($RUN_URL). What to do: DEPLOY.md, \"Rolling back a bad deploy\"."
+            echo
+            echo '```'
+            grep -vE '^PASS ' smoke.log 2>/dev/null || echo "The test did not start; see the run."
+            echo '```'
+          } > issue.md
+          # Only an issue this workflow opened: in a public repository anyone can open one with the same title,
+          # and it would take the comments without being assigned to the owner. If the search fails, a second
+          # issue is better than none.
+          if ! open=$(gh api --method GET "repos/$GH_REPO/issues" -f state=open -f creator='github-actions[bot]' -f per_page=100 \
+            --jq 'map(select(.title == env.TITLE and .user.login == "github-actions[bot]" and (has("pull_request") | not)))[0].number // empty'); then
+            open=""
+          fi
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file issue.md
+          else
+            gh issue create --title "$TITLE" --assignee "$OWNER" --body-file issue.md
+          fi

@@ -92,6 +92,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
+          OPS_WEBHOOK_URL: ${{ secrets.OPS_WEBHOOK_URL }}
         run: |
           args=()
           IFS=', ' read -ra ids <<< "$MODELS"
@@ -115,3 +116,34 @@ jobs:
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # The run is the day's only large write, so the copy is taken after it, whatever its result.
+      # A backup that fails turns the job red, and GitHub emails the owner. DEPLOY.md, "Backups and restoring".
+      - name: Back up the database
+        id: backup
+        if: always()
+        shell: bash
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::No backup was made: the BACKUP_PASSPHRASE secret is not set. See DEPLOY.md, \"Backups and restoring\"."
+            exit 0
+          fi
+          name="noisefloor-$(date -u +%F)"
+          file="$RUNNER_TEMP/$name.nfbak"
+          # --quiet: no row counts per table in the log, which anyone can read if the repository is public.
+          pnpm backup create --quiet --out "$file"
+          pnpm backup verify --quiet "$file"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the backup for 14 days
+        if: always() && steps.backup.outputs.file != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.backup.outputs.name }}
+          path: ${{ steps.backup.outputs.file }}
+          retention-days: 14
+          compression-level: 0 # encrypted data does not compress
+          if-no-files-found: error

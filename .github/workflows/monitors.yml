@@ -3,6 +3,9 @@ name: Monitors
 # Runs every private monitor that is due, then sends alerts (scripts/run-monitors.ts). Minute 23
 # avoids the top of the hour, when GitHub delays scheduled runs most. A monitor that falls due
 # between two runs is picked up by the next one.
+#
+# The last step checks that the site is up and its readings are current (scripts/ops-check.ts). It sits
+# here because every extra job costs Actions minutes, and a failed run makes GitHub email the owner.
 on:
   schedule:
     - cron: "23 * * * *"
@@ -58,6 +61,7 @@ jobs:
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
           NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+          OPS_WEBHOOK_URL: ${{ secrets.OPS_WEBHOOK_URL }}
         run: pnpm run:monitors 2>&1 | tee monitors.log
 
       - name: Job summary
@@ -71,3 +75,15 @@ jobs:
             grep -E '^(monitors:|crashed )' monitors.log 2>/dev/null || tail -n 20 monitors.log 2>/dev/null || echo "No output captured."
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check that the site is up and its readings are current
+        if: always()
+        shell: bash
+        env:
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::warning::The site was not checked: the NEXT_PUBLIC_SITE_URL variable is not set. See DEPLOY.md, step 8."
+            exit 0
+          fi
+          node scripts/ops-check.ts --site "$SITE_URL"
