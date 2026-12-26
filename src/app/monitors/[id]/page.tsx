@@ -264,7 +264,7 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
         <h2 id="setup-heading" className="section-title">
           Setup
         </h2>
-        <DataTable caption="Setup" hideCaption className={styles.setup}>
+        <DataTable caption="Monitor settings" hideCaption className={styles.setup}>
           <thead>
             <tr>
               <th scope="col">Setting</th>

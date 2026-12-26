@@ -1,6 +1,4 @@
 /** Words for a monitor's settings, shared by the list, the monitor page and the form. Client-safe. */
-import { formatPlural } from '../format';
-
 export type Schedule = 'hourly' | 'daily' | 'manual';
 export type Sensitivity = 'low' | 'medium' | 'high';
 
@@ -14,5 +12,5 @@ export const RUNS_PER_DAY: Record<Schedule, number> = { hourly: 24, daily: 1, ma
 
 export const SENSITIVITY_LABELS: Record<Sensitivity, string> = { low: 'Low', medium: 'Medium', high: 'High' };
 
-/** "about 2 false alarms per 1,000 runs", from the configured false-alarm budget. */
-export const falseAlarmRate = (perThousand: number) => `about ${formatPlural(perThousand, 'false alarm')} per 1,000 runs`;
+/** "about 2 false alarms per 1,000 runs", from the configured budget, which may be under one: it is never rounded. */
+export const falseAlarmRate = (perThousand: number) => `about ${perThousand} ${perThousand === 1 ? 'false alarm' : 'false alarms'} per 1,000 runs`;

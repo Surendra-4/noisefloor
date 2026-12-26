@@ -5,8 +5,9 @@ import { Suspense, useEffect, useEffectEvent, useRef, type ReactNode } from 'rea
 
 /**
  * The phone menu: a native <details>, so it opens without JavaScript. With JavaScript it also
- * closes after navigation and on Escape. A tap during load can open it before hydration, so its `open`
- * attribute is allowed to differ from the server's (React never sets it here).
+ * closes after navigation, on Escape, on a press outside it and when focus moves on past it. A tap during
+ * load can open it before hydration, so its `open` attribute is allowed to differ from the server's (React
+ * never sets it here).
  */
 export function MobileMenu({ className, summaryClassName, summaryVariant, summary, children }: {
   className?: string;
@@ -18,6 +19,15 @@ export function MobileMenu({ className, summaryClassName, summaryVariant, summar
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
 
+  useEffect(() => {
+    const onPointer = (event: PointerEvent) => {
+      const menu = ref.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, []);
+
   return (
     <details
       ref={ref}
@@ -28,6 +38,10 @@ export function MobileMenu({ className, summaryClassName, summaryVariant, summar
           ref.current.open = false;
           ref.current.querySelector('summary')?.focus();
         }
+      }}
+      onBlur={(e) => {
+        // No relatedTarget means focus left the page (another window, the address bar): the menu stays.
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
       }}
     >
       <summary className={summaryClassName} data-variant={summaryVariant} data-size={summaryVariant ? 'md' : undefined}>

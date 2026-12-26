@@ -48,7 +48,7 @@ export function Board({ summary, outcomes, runTime, today }: BoardProps) {
         <p className={styles.lede}>{lede(active.length, summary.suite.items)}</p>
         {headline.note ? <p className={styles.note}>{headline.note}</p> : <CalibrationLine models={active} today={today} />}
         <div className={styles.actions}>
-          <SearchForm models={active} />
+          <SearchForm />
           <LinkButton href="/signup" variant="secondary" size="lg" icon={<BellIcon size={18} />} iconPosition="start" className={styles.watch}>
             Watch your own prompts
           </LinkButton>
@@ -136,8 +136,7 @@ function CalibrationLine({ models, today }: { models: ModelSummary[]; today?: Da
 }
 
 /** GET /models?q=…: the models page filters by name, maker, provider and API id. */
-function SearchForm({ models }: { models: ModelSummary[] }) {
-  const example = exampleName(models);
+function SearchForm() {
   return (
     <form className={styles.search} role="search" action="/models" method="get">
       <label className="visually-hidden" htmlFor="home-search">
@@ -151,19 +150,13 @@ function SearchForm({ models }: { models: ModelSummary[] }) {
         type="search"
         autoComplete="off"
         enterKeyHint="search"
-        placeholder={example ? `Find your model, e.g. ${example}` : 'Find your model'}
+        placeholder="Find your model"
       />
       <button type="submit" className={styles.searchButton}>
         Search
       </button>
     </form>
   );
-}
-
-/** The shortest name of a tracked model, as the search placeholder's example. */
-function exampleName(models: ModelSummary[]): string | null {
-  const [first] = [...models].sort((a, b) => Number(a.simulated) - Number(b.simulated) || a.name.length - b.name.length || a.name.localeCompare(b.name));
-  return first?.name ?? null;
 }
 
 /**

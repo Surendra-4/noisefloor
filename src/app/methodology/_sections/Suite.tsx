@@ -127,7 +127,8 @@ export function SuiteSection() {
       <ul>
         <li>
           Output is capped at {fmt(runConfig.maxOutputTokens)} tokens per answer, counting reasoning tokens wherever the
-          provider bills them as output. {s.ownCapItems > 0 ? `${formatPlural(s.ownCapItems, 'question')} ${s.ownCapItems === 1 ? 'sets a cap of its' : 'set a cap of their'} own.` : ''}
+          provider bills them as output. {s.ownCapItems > 0 ? `${formatPlural(s.ownCapItems, 'question')} ${s.ownCapItems === 1 ? 'sets a cap of its' : 'set a cap of their'} own.` : ''}{' '}
+          An answer cut off by the cap is graded on the text that arrived.
         </li>
         <li>Answers are streamed, so the time to the first token can be measured.</li>
         <li>

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createTestDb } from '@/db/testing';
-import { alertChannels, monitors, providerKeys, sessions, users } from '@/db/schema';
+import { alertChannels, errorEvents, monitors, providerKeys, sessions, users } from '@/db/schema';
 import { UserError } from '@/server/accounts/result';
 import * as flows from './flows';
 import { hashPassword } from './password';
@@ -126,6 +126,10 @@ describe('sign-up with email configured', async () => {
     emailStatus = 500;
     await expect(flows.signUp(db, { email: 'fresh@example.com', password: PASSWORD }, ip())).rejects.toThrow(/could not send/);
     await expect(flows.signUp(db, { email: 'taken@example.com', password: PASSWORD }, ip())).rejects.toThrow(/could not send/);
+    // The owner sees one error with a count, and no address.
+    expect(await db.select().from(errorEvents)).toEqual([
+      expect.objectContaining({ kind: 'server', source: 'auth email', summary: 'email not sent: ResendHttp500', count: 2 }),
+    ]);
   });
 });
 
@@ -262,6 +266,9 @@ describe('password reset', async () => {
     await Promise.all(tasks.map((t) => t()));
     expect(sent).toHaveLength(1);
     expect(console.error).toHaveBeenCalled();
+    expect(await db.select().from(errorEvents)).toEqual([
+      expect.objectContaining({ source: 'password reset email', summary: 'email not sent: ResendHttp500' }),
+    ]);
   });
 
   test('resetting changes the password, confirms the email and signs out every session; the page can show whose link it is', async () => {

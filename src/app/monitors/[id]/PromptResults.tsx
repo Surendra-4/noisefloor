@@ -33,7 +33,7 @@ function Share({ c, empty, label }: { c: { n: number; k: number } | null; empty:
 /** Each prompt's pass counts, latest run against the baseline, with its checks and the latest replies on demand. */
 export function PromptResults({ prompts, latestSamples }: Pick<MonitorDetail, 'prompts' | 'latestSamples'>) {
   return (
-    <DataTable caption="Prompts" hideCaption className={styles.promptTable}>
+    <DataTable caption="Results by prompt" hideCaption className={styles.promptTable}>
       <thead>
         <tr className={styles.promptHead}>
           <th scope="col">Prompt</th>

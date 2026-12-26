@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { proxy } from './proxy';
 import { SESSION_COOKIE } from './server/auth/cookie';
 
-const visit = (path: string, init?: { method?: string; cookie?: string }) =>
+const visit = (path: string, init?: { method?: string; cookie?: string; dest?: string }) =>
   proxy(
     new NextRequest(`http://localhost${path}`, {
       method: init?.method ?? 'GET',
-      headers: init?.cookie ? { cookie: init.cookie } : undefined,
+      headers: { ...(init?.cookie ? { cookie: init.cookie } : {}), ...(init?.dest ? { 'sec-fetch-dest': init.dest } : {}) },
     }),
   );
 
@@ -45,5 +45,28 @@ describe('proxy', () => {
     expect(target(visit('/'))).toBeNull();
     expect(target(visit('/private-monitors'))).toBeNull();
     expect(target(visit('/models'))).toBeNull();
+  });
+
+  describe('re-issuing the session cookie', () => {
+    const cookie = `${SESSION_COOKIE}=token`;
+    const reissued = (response: Response) => response.headers.get('set-cookie');
+
+    it('happens on a full page load', () => {
+      expect(reissued(visit('/models', { cookie, dest: 'document' }))).toMatch(new RegExp(`^${SESSION_COOKIE}=token;.*Max-Age=2592000`));
+    });
+
+    it("does not happen on the router's own requests, so one still in flight at sign-out cannot put the cookie back", () => {
+      expect(reissued(visit('/models', { cookie, dest: 'empty' }))).toBeNull();
+      expect(reissued(visit('/account', { cookie, dest: 'empty' }))).toBeNull();
+    });
+
+    it('still happens on every GET for a browser that sends no Sec-Fetch-Dest', () => {
+      expect(reissued(visit('/models', { cookie }))).toMatch(new RegExp(`^${SESSION_COOKIE}=token;`));
+    });
+
+    it('never happens without a cookie or on a form post', () => {
+      expect(reissued(visit('/models', { dest: 'document' }))).toBeNull();
+      expect(reissued(visit('/account', { cookie, dest: 'document', method: 'POST' }))).toBeNull();
+    });
   });
 });

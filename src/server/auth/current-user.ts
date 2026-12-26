@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getDb } from '@/db/client';
-import { SESSION_COOKIE, sessionCookieOptions } from './cookie';
+import { SESSION_COOKIE, expiredSessionCookieOptions, sessionCookieOptions } from './cookie';
 import { validateSession, type NewSession, type SessionUser } from './session';
 
 /** The signed-in user, or null. Reads the cookie, so with Cache Components call it inside a `<Suspense>` boundary. */
@@ -42,4 +42,9 @@ export function safeNext(value: unknown): string | null {
 /** Only callable from server actions and route handlers. */
 export async function setSessionCookie({ token }: NewSession): Promise<void> {
   (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions);
+}
+
+/** Removes the session cookie from the browser. Only callable from server actions and route handlers. */
+export async function clearSessionCookie(): Promise<void> {
+  (await cookies()).set(SESSION_COOKIE, '', expiredSessionCookieOptions);
 }

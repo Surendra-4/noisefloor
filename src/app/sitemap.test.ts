@@ -88,6 +88,8 @@ describe('sitemap', () => {
     expect(paths(entries)).toEqual(
       expect.arrayContaining([
         '/about',
+        '/privacy',
+        '/terms',
         '/private-monitors',
         '/glossary',
         '/guides/detect-silent-model-updates',

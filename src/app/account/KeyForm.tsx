@@ -6,6 +6,7 @@ import { Field, Input, Select } from '@/components/Form';
 import { FormDisclosure } from '@/components/FormDisclosure';
 import { FormFailure, FormStatus } from '@/components/app/FormStatus';
 import { useActionForm } from '@/components/app/useActionForm';
+import { useEarlyEdits } from '@/components/app/useEarlyEdits';
 import styles from '@/components/app/forms.module.css';
 import { addProviderKey } from '@/server/accounts/actions';
 import { ACCOUNT_FORMS, CancelForm } from './CancelForm';
@@ -26,11 +27,12 @@ export function KeyForm({ providers, startOpen }: { providers: KeyProvider[]; st
   // brings the result, and the form must not close on that render.
   const [opensAtFirst] = useState(startOpen);
   const [provider, setProvider] = useState(providers[0]?.id ?? '');
+  const early = useEarlyEdits((edits) => setProvider(edits.get('provider') ?? provider));
   const current = providers.find((p) => p.id === provider);
 
   return (
     <FormDisclosure label="Add provider key" group={ACCOUNT_FORMS} open={opensAtFirst || state != null} onClose={reset}>
-      <form key={formKey} {...form} className={styles.stack} noValidate>
+      <form key={formKey} id={early.id} {...form} className={styles.stack} noValidate>
         {state?.ok ? (
           <FormStatus>
             Saved “{state.data.label}”, ending in {state.data.last4}.

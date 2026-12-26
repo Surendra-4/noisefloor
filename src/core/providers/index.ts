@@ -29,7 +29,12 @@ export const MAX_ATTEMPTS = 3;
 const BASE_DELAY_MS = 1_000;
 /** A Retry-After longer than this will not reopen within one call; give up rather than hold a worker. */
 const MAX_RETRY_DELAY_MS = 60_000;
-const MESSAGE_LIMIT = 300;
+const PROVIDER_TEXT_LIMIT = 300;
+/**
+ * Text a provider wrote, cut to one line of bounded length without control characters: it is stored, shown and
+ * quoted in alerts, where a line break could pass for a line of the alert's own.
+ */
+const oneLine = (text: string) => text.replace(/[\s\p{Cc}]+/gu, ' ').trim().slice(0, PROVIDER_TEXT_LIMIT);
 const RETRYABLE = new Set<CompletionErrorKind>(['rate_limit', 'overloaded', 'server', 'timeout', 'network']);
 /** Out of credit or over a spend cap: a 429 that no amount of waiting inside one call fixes. */
 const NO_RETRY_CODE = /quota|spend_limit|usage_limit|credit|billing/i;
@@ -83,7 +88,7 @@ async function attempt(wire: Wire, info: ProviderInfo, req: CompletionRequest, d
     error: {
       kind,
       // Never echo the key, even if a provider's error text quotes it back.
-      message: message.split(req.apiKey || '\0').join('[redacted]').slice(0, MESSAGE_LIMIT),
+      message: oneLine(message.split(req.apiKey || '\0').join('[redacted]')),
       httpStatus: status,
       retryable: RETRYABLE.has(kind) && !NO_RETRY_CODE.test(code) && shouldRetry !== 'false',
     },
@@ -128,7 +133,8 @@ async function attempt(wire: Wire, info: ProviderInfo, req: CompletionRequest, d
         ttftMs,
         inputTokens: draft.inputTokens,
         outputTokens: draft.outputTokens,
-        servedModel: draft.servedModel,
+        // The wires read JSON without checking types, and a name that is no string must not fail a good call.
+        servedModel: typeof draft.servedModel === 'string' ? oneLine(draft.servedModel) || null : null,
         fingerprint: draft.fingerprint,
       },
     };

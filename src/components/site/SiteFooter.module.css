@@ -1,5 +1,5 @@
 /*
- * The footer: a subtle grey band under one hairline. Identity, three link groups, then the stated limit.
+ * The footer: a subtle grey band under one hairline. Identity, four link groups, then the stated limit.
  * Its top margin (--space-8, --space-9 from md) is the only space before it: pages add no bottom padding.
  */
 
@@ -77,6 +77,11 @@
   transition: color var(--duration-fast) var(--ease-out);
 }
 
+/* The link itself fills its line, so the whole height takes the tap (.feed is an inline-flex box already). */
+.links a {
+  display: inline-block;
+}
+
 .identityLinks a:hover,
 .links a:hover {
   color: var(--color-text);
@@ -116,7 +121,7 @@
   }
 
   .grid {
-    grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
+    grid-template-columns: 2fr repeat(4, minmax(0, 1fr));
   }
 
   .identity {
@@ -124,6 +129,6 @@
   }
 
   .groups {
-    grid-column: span 3;
+    grid-column: span 4;
   }
 }

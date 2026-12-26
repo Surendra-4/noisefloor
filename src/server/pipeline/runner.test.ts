@@ -96,7 +96,9 @@ describe('runModel', () => {
   it('stops early when the first calls all fail with auth errors', async () => {
     const outcome = await run(db, failing('auth'), 3);
     expect(outcome.sent).toBe(3);
-    expect(outcome.stopped).toMatch(/auth/);
+    // The daily run prints this in a public log, so the provider's own words stay in the database.
+    expect(outcome.stopped).toBe("first 3 calls failed (auth); the provider's message is in the stored samples");
+    expect((await db.select({ output: samples.output }).from(samples))[0].output).toBe('simulated auth');
     expect(await db.$count(samples)).toBe(3);
     const [r] = await db.select().from(runs);
     expect(r.status).toBe('failed');

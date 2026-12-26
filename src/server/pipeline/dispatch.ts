@@ -71,7 +71,9 @@ export async function dispatchUnlessStarted(workflow: string, since: Date, confi
     if (!dispatch.ok) return { workflow, action: 'failed', step, status: dispatch.status };
     return { workflow, action: 'dispatched' };
   } catch (error) {
-    return { workflow, action: 'failed', step, status: null, reason: error instanceof Error ? error.message : String(error) };
+    // A token with a line break in it is quoted whole in fetch's own error message, so it is cut out here.
+    const reason = (error instanceof Error ? error.message : String(error)).split(config.token).join('[token]');
+    return { workflow, action: 'failed', step, status: null, reason };
   }
 }
 

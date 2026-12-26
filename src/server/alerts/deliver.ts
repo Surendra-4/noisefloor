@@ -3,9 +3,12 @@ import { and, eq } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { alertDeliveries, users } from '@/db/schema';
 import { site } from '@/config/site';
-import type { AlertChannel } from '@/server/accounts/channels';
+import { channelUrl, UNREADABLE, type AlertChannel } from '@/server/accounts/channels';
 import { isEmailConfigured, sendEmail } from '@/server/email';
+import { log } from '@/server/log';
 import { OutboundError, postToPublicUrl } from '@/server/net';
+import { emailFailure, reportError } from '@/server/ops/errors';
+import { safeErrorSummary } from '@/server/safe-error';
 
 export interface Alert {
   title: string;
@@ -38,6 +41,10 @@ export function webhookBody(alert: Alert, eventId: string | null, now = new Date
 // a monitor name or provider error containing `<!channel>` would ping the whole workspace.
 const slackEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// `verbatim`: without it Slack also turns plain text such as `@here` and `#general` into mentions and links
+// (docs.slack.dev/messaging/formatting-message-text, "Automatic parsing").
+const mrkdwn = (text: string) => ({ type: 'mrkdwn', text, verbatim: true });
+
 export function slackBody(alert: Alert) {
   return {
     // Shown in notifications and by clients that do not render blocks.
@@ -45,17 +52,17 @@ export function slackBody(alert: Alert) {
     blocks: [
       // plain_text is never parsed for mentions, so the title needs no escaping here.
       { type: 'header', text: { type: 'plain_text', text: alert.title.slice(0, 150) } },
-      { type: 'section', text: { type: 'mrkdwn', text: slackEscape(alert.summary) } },
+      { type: 'section', text: mrkdwn(slackEscape(alert.summary)) },
       ...(alert.facts.length
         ? [
             {
               type: 'section',
               // Slack accepts at most 10 fields per section.
-              fields: alert.facts.slice(0, 10).map((f) => ({ type: 'mrkdwn', text: `*${slackEscape(f.label)}*\n${slackEscape(f.value)}` })),
+              fields: alert.facts.slice(0, 10).map((f) => mrkdwn(`*${slackEscape(f.label)}*\n${slackEscape(f.value)}`)),
             },
           ]
         : []),
-      { type: 'section', text: { type: 'mrkdwn', text: `<${alert.url}|View details on ${site.name}>` } },
+      { type: 'section', text: mrkdwn(`<${alert.url}|View details on ${site.name}>`) },
     ],
   };
 }
@@ -83,16 +90,19 @@ export async function sendToChannel(
     try {
       await sendEmail({ to: user.email, subject: `${site.name}: ${alert.title}`, text: emailText(alert) }, fetchImpl);
     } catch (err) {
-      // The provider's reply can name internals; the user gets a fixed message, the log gets the detail.
-      console.error('Alert email failed:', err);
+      // The provider's reply can name internals: the user gets a fixed message, the site's owner the error's name.
+      log.error('alert_email_failed', { error: safeErrorSummary(err) });
+      await reportError(db, emailFailure('alert email', err));
       throw new OutboundError('The email provider did not accept the message.', { cause: err });
     }
     return;
   }
 
   const body = channel.kind === 'slack' ? slackBody(alert) : webhookBody(alert, eventId);
+  const url = channelUrl(channel);
+  if (url === null) throw new OutboundError(UNREADABLE);
   const status = await postToPublicUrl(
-    channel.target,
+    url,
     { headers: { 'Content-Type': 'application/json', 'User-Agent': `${site.name}-Alerts` }, body: JSON.stringify(body) },
     fetchImpl,
   );

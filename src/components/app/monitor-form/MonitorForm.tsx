@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Button, LinkButton } from '@/components/Button';
 import { Field, FormError, Input, Select, Textarea } from '@/components/Form';
 import { Callout } from '@/components/Callout';
@@ -13,10 +13,24 @@ import type { Check } from '@/core/suite/checks';
 import { createMonitor, updateMonitor } from '@/server/monitors/actions';
 import { Choice } from '../Choice';
 import choices from '../choices.module.css';
+import { isConnectionError } from '../connection';
 import { RUNS_PER_DAY, SCHEDULE_LABELS, SENSITIVITY_LABELS, falseAlarmRate, type Schedule, type Sensitivity } from '../monitor-labels';
 import { useActionForm } from '../useActionForm';
+import { useEarlyEdits } from '../useEarlyEdits';
 import { CheckEditor } from './CheckEditor';
-import { afterEdit, checkToDraft, emptyCheck, firstError, formErrors, serialize, type DraftPrompt, type FieldErrors } from './draft';
+import {
+  afterEdit,
+  checkToDraft,
+  emptyCheck,
+  firstError,
+  formErrors,
+  serialize,
+  withFieldEdits,
+  withPromptEdits,
+  type DraftPrompt,
+  type FieldErrors,
+  type MonitorFields,
+} from './draft';
 import { InlineKeyAdd, type FormKey, type FormProvider } from './InlineKeyAdd';
 import styles from './MonitorForm.module.css';
 
@@ -102,15 +116,37 @@ interface Failure {
  *
  * Every save goes to the server, which checks every field against the one input schema and names each
  * one that is wrong (see ./draft). Each error stays on its field until that field is edited.
+ *
+ * The router keeps a page it leaves, with its state. After a saved edit the form starts again from what was
+ * saved, so opening it later does not show the old result (and leave again at once), and new prompts have ids.
  */
-export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, minBaseline }: MonitorFormProps) {
+export function MonitorForm(props: MonitorFormProps) {
+  const [saves, setSaves] = useState(0);
+  return <Editor key={saves} {...props} onLeft={() => setSaves((n) => n + 1)} />;
+}
+
+function Editor({
+  monitor,
+  keys,
+  providers,
+  limits,
+  falseAlarms,
+  minBaseline,
+  onLeft,
+}: MonitorFormProps & {
+  /** The page has gone off screen after a saved edit. */
+  onLeft: () => void;
+}) {
   const router = useRouter();
+  const back = monitor ? `/monitors/${monitor.id}` : '/monitors';
   const { state, pending, form } = useActionForm(monitor ? updateMonitor : createMonitor);
+  const [leaving, startLeaving] = useTransition();
+  const saving = pending || leaving;
   const counter = useRef(0);
   const newKey = () => `n${++counter.current}`;
 
   const firstProvider = monitor?.provider ?? (keys.find((k) => providers.some((p) => p.id === k.provider))?.provider || providers[0]?.id) ?? '';
-  const [fields, setFields] = useState({
+  const [fields, setFields] = useState<MonitorFields>({
     name: monitor?.name ?? '',
     provider: firstProvider,
     apiModel: monitor?.apiModel ?? '',
@@ -118,12 +154,16 @@ export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, min
     system: monitor?.system ?? '',
     maxOutputTokens: String(monitor?.maxOutputTokens ?? Math.min(1024, limits.maxOutputTokens)),
     samplesPerPrompt: String(monitor?.samplesPerPrompt ?? Math.min(3, limits.maxSamplesPerPrompt)),
-    schedule: monitor?.schedule ?? ('daily' as Schedule),
-    sensitivity: monitor?.sensitivity ?? ('medium' as Sensitivity),
+    schedule: monitor?.schedule ?? 'daily',
+    sensitivity: monitor?.sensitivity ?? 'medium',
   });
   const [prompts, setPrompts] = useState<DraftPrompt[]>(() =>
     monitor ? draftPrompts(monitor.prompts) : [{ key: 'p0', name: '', prompt: '', checks: [emptyCheck('contains', 'p0c0')] }],
   );
+  const early = useEarlyEdits((edits) => {
+    setFields((f) => withFieldEdits(f, edits, keys));
+    setPrompts((ps) => withPromptEdits(ps, edits));
+  });
   const [addingKey, setAddingKey] = useState(false);
   // What the last save sent: the prompts, to map the server's index-based error paths back onto the
   // prompts as they are now, and the browser's wording for values as typed.
@@ -145,7 +185,10 @@ export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, min
   // A new action result replaces the errors on screen with the ones it names.
   if (result !== state) {
     setResult(state);
-    if (state && !state.ok) {
+    if (state && !state.ok && isConnectionError(state.error)) {
+      // Nothing was judged, so the field errors already on screen still stand.
+      setFailure({ id: (failure?.id ?? 0) + 1, message: state.error, named: false, focusSummary: true });
+    } else if (state && !state.ok) {
       const next = formErrors(state.fieldErrors ?? {}, sent?.prompts ?? prompts, sent?.hints ?? {});
       setErrors(next);
       setFailure({
@@ -159,7 +202,7 @@ export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, min
 
   /** Drops the errors that editing the values at `paths` settles. */
   const edited = (...paths: string[]) => setErrors((e) => paths.reduce(afterEdit, e));
-  const set = <K extends keyof typeof fields>(name: K, value: (typeof fields)[K]) => {
+  const set = <K extends keyof MonitorFields>(name: K, value: MonitorFields[K]) => {
     setFields((f) => ({ ...f, [name]: value }));
     edited(name);
   };
@@ -171,11 +214,19 @@ export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, min
   useEffect(() => {
     // After a failed save: focus the first field, in document order, that is wrong; failing that, the summary.
     if (state && !state.ok) {
-      const path = firstError(errors, prompts);
+      // A connection error is about the save, not a field: focus goes to the summary, which says so.
+      const path = isConnectionError(state.error) ? undefined : firstError(errors, prompts);
       ((path ? errorControl(path) : null) ?? summary.current)?.focus();
     }
-    // An edit saves in place; go back to the monitor, where the new settings show.
-    if (state?.ok && monitor) router.push(`/monitors/${monitor.id}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per action result
+  }, [state]);
+
+  // An edit saves in place; go back to the monitor, where the new settings show. In a transition, started
+  // before the browser paints, so the button stays busy from the save until the monitor is on screen.
+  useLayoutEffect(() => {
+    if (!state?.ok) return;
+    startLeaving(() => router.push(back));
+    return onLeft;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per action result
   }, [state]);
 
@@ -266,6 +317,7 @@ export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, min
 
   return (
     <form
+      id={early.id}
       {...form}
       onSubmit={(event) => {
         setSent({ prompts, hints: serialize(prompts, unreadableNumbers(event.currentTarget)).hints });
@@ -718,10 +770,11 @@ export function MonitorForm({ monitor, keys, providers, limits, falseAlarms, min
       </div>
 
       <div className={styles.actions}>
-        <Button type="submit" loading={pending}>
-          {pending ? 'Saving…' : monitor ? (resets.length > 0 ? 'Save and reset baseline' : 'Save changes') : 'Create monitor'}
+        {/* Sent before the script is ready, the form would go without the prompts. */}
+        <Button type="submit" loading={saving} disabled={!early.ready}>
+          {saving ? 'Saving…' : monitor ? (resets.length > 0 ? 'Save and reset baseline' : 'Save changes') : 'Create monitor'}
         </Button>
-        <LinkButton href={monitor ? `/monitors/${monitor.id}` : '/monitors'} variant="quiet">
+        <LinkButton href={back} variant="quiet">
           Cancel
         </LinkButton>
       </div>

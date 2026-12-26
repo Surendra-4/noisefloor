@@ -2,8 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ActionResult } from '@/server/accounts/result';
-
-type FormAction<T> = (prev: ActionResult<T> | null, form: FormData) => Promise<ActionResult<T>>;
+import { orConnectionError, type FormAction } from './connection';
 
 export interface ActionFormOptions {
   /**
@@ -20,7 +19,8 @@ export const FORM_FAILURE_SELECTOR = '[data-form-failure]';
 /**
  * `useActionState` for a server action returning `ActionResult`, with one change: React resets a
  * form after every action, which would wipe what the user typed when the server rejects it. With
- * JavaScript, submission goes through `onSubmit` instead, so fields keep their values on failure.
+ * JavaScript, submission goes through `onSubmit` instead, so fields keep their values on failure,
+ * including when the connection is lost: that comes back as a failed result like any other.
  * Without JavaScript, `action` posts the form as usual.
  *
  * Spread `form` onto the <form>. For a form that stays on the page after success, also pass
@@ -29,7 +29,9 @@ export const FORM_FAILURE_SELECTOR = '[data-form-failure]';
  * `reset()` hides the last result (for a panel that closes) until the next submit brings a new one.
  */
 export function useActionForm<T>(action: FormAction<T>, { focusOnFailure = false }: ActionFormOptions = {}) {
-  const [result, dispatch, pending] = useActionState(action, null);
+  // The server draws the form with the action itself, which is what lets it post without JavaScript.
+  const send: FormAction<T> = typeof window === 'undefined' ? action : orConnectionError(action);
+  const [result, dispatch, pending] = useActionState(send, null);
   const ref = useRef<HTMLFormElement>(null);
   const [generation, setGeneration] = useState({ seen: result, successes: 0 });
   if (generation.seen !== result) setGeneration({ seen: result, successes: generation.successes + (result?.ok ? 1 : 0) });

@@ -133,6 +133,25 @@ describe('complete: happy path per wire format', () => {
     expect(await complete(req({ provider: 'openrouter' }), h.deps)).toMatchObject({ ok: true, text: 'Héllo wörld' });
   });
 
+  it.each([
+    ['openai', OPENAI_OK, 'gpt-test-2026-12-01'],
+    ['anthropic', ANTHROPIC_OK, 'claude-test-5'],
+    ['google', GOOGLE_OK, 'gemini-test-001'],
+  ])('%s: a junk served-model name is cut to one line of at most 300 characters', async (provider, body, name) => {
+    const h = harness();
+    // `\\n` is an escaped line break inside the event's JSON.
+    h.responses.push(h.stream(body.replaceAll(name, `${name}\\n${'x'.repeat(5_000)}`), { chunk: 1_000 }));
+    const r = (await complete(req({ provider }), h.deps)) as CompletionOk;
+    expect(r.ok).toBe(true);
+    expect(r.servedModel).toBe(`${name} ${'x'.repeat(5_000)}`.slice(0, 300));
+  });
+
+  it('a served-model name that is not text is dropped, and the answer kept', async () => {
+    const h = harness();
+    h.responses.push(h.stream(OPENAI_OK.replaceAll('"gpt-test-2026-12-01"', '42')));
+    expect(await complete(req(), h.deps)).toMatchObject({ ok: true, text: 'Héllo wörld', servedModel: null, attempts: 1 });
+  });
+
   it('maps refusal, length and blocked-prompt stops', async () => {
     const h = harness();
     h.responses.push(h.stream(ANTHROPIC_OK.replace('"end_turn"', '"refusal"')));

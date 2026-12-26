@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
+import { LinkPending } from '../LinkPending';
 
 interface NavLinkProps {
   href: string;
@@ -22,7 +23,7 @@ export function NavLink(props: NavLinkProps) {
     <Suspense
       fallback={
         <Link href={props.href} className={props.className} data-variant={props.variant} data-size={props.variant ? 'md' : undefined}>
-          {props.children}
+          <Label>{props.children}</Label>
         </Link>
       }
     >
@@ -42,7 +43,17 @@ function CurrentLink({ href, className, variant, children }: NavLinkProps) {
       data-size={variant ? 'md' : undefined}
       aria-current={current ? 'page' : undefined}
     >
-      {children}
+      <Label>{children}</Label>
     </Link>
+  );
+}
+
+/** The link's words, with a working ring after them while its page loads. */
+function Label({ children }: { children: ReactNode }) {
+  return (
+    <span>
+      {children}
+      <LinkPending />
+    </span>
   );
 }

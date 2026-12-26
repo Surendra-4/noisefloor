@@ -9,7 +9,7 @@ import styles from './Equation.module.css';
 export function Equation({ label, math, children }: { label: string; math: ReactNode | ReactNode[]; children?: ReactNode }) {
   const parts = Array.isArray(math) ? math : [math];
   return (
-    <figure className={styles.equation} role="group" aria-label={label}>
+    <figure className={styles.equation} aria-label={label}>
       <div className={styles.frame}>
         {parts.map((part, i) => (
           <math key={i} display="block">

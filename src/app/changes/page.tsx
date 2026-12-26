@@ -3,6 +3,7 @@ import { ChangesRecord } from '@/components/changes/ChangesRecord';
 import { formatDay } from '@/components/format';
 import { FeedIcon } from '@/components/icons';
 import { PageHeader } from '@/components/PageHeader';
+import { breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { StateBadge } from '@/components/StateBadge';
 import { detectConfig } from '@/config/monitoring';
 import { site } from '@/config/site';
@@ -46,6 +47,7 @@ export default async function ChangesPage({ searchParams }: PageProps<'/changes'
 
   return (
     <div className="page">
+      <JsonLd data={breadcrumbLd([], { label: 'Changes', path: '/changes' })} />
       <PageHeader
         title={PAGE.h1}
         description={PAGE.lede}

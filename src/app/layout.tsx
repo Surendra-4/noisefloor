@@ -4,6 +4,7 @@ import localFont from 'next/font/local';
 import { site } from '@/config/site';
 import { SiteFooter } from '@/components/site/SiteFooter';
 import { AccountLink, SiteHeader } from '@/components/site/SiteHeader';
+import { Telemetry } from '@/components/site/Telemetry';
 import { SessionAccountLink } from '@/components/app/SessionAccountLink';
 import { SiteDemoNotice } from './_lib/site-demo-notice';
 import './globals.css';
@@ -70,6 +71,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           {children}
         </main>
         <SiteFooter />
+        {/* Only the production site on Vercel serves the scripts these load; elsewhere they would only fail. */}
+        {process.env.VERCEL_ENV === 'production' ? <Telemetry /> : null}
       </body>
     </html>
   );

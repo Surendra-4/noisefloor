@@ -95,6 +95,8 @@ describe('GET /llms.txt', () => {
     for (const path of [
       '/models.md',
       '/about',
+      '/privacy',
+      '/terms',
       '/private-monitors',
       '/glossary',
       '/guides/detect-silent-model-updates',

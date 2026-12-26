@@ -9,7 +9,7 @@ import { attempt, ok, parseForm, type ActionResult } from '@/server/accounts/res
 import { clientIp } from '@/server/rate-limit';
 import { SESSION_COOKIE } from './cookie';
 import { actionUser } from './action-user';
-import { safeNext, setSessionCookie } from './current-user';
+import { clearSessionCookie, safeNext, setSessionCookie } from './current-user';
 import * as flows from './flows';
 import { PASSWORD_MAX, PASSWORD_MIN } from './password';
 import { deleteSession } from './session';
@@ -60,10 +60,9 @@ export async function logIn(_prev: Prev, form: FormData): Promise<ActionResult> 
 
 /** Redirects to the home page. */
 export async function logOut(): Promise<void> {
-  const store = await cookies();
-  const value = store.get(SESSION_COOKIE)?.value;
+  const value = (await cookies()).get(SESSION_COOKIE)?.value;
   if (value) await deleteSession(getDb(), value);
-  store.delete(SESSION_COOKIE);
+  await clearSessionCookie();
   redirect('/');
 }
 
@@ -125,6 +124,6 @@ export async function deleteAccount(_prev: Prev, form: FormData): Promise<Action
   if (failure) return failure;
   const result = await attempt(() => flows.deleteAccount(getDb(), user.id, data.password));
   if (result.failure) return result.failure;
-  (await cookies()).delete(SESSION_COOKIE);
+  await clearSessionCookie();
   redirect('/');
 }

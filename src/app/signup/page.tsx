@@ -40,5 +40,13 @@ export default async function SignupPage({ searchParams }: PageProps<'/signup'>)
 
 async function SignupGate({ next }: { next: string | null }) {
   if (await getCurrentUser()) redirect(next ?? '/monitors');
-  return <CredentialsForm mode="signup" next={next} passwordMin={PASSWORD_MIN} />;
+  return (
+    <>
+      <CredentialsForm mode="signup" next={next} passwordMin={PASSWORD_MIN} />
+      <p>
+        By creating an account you agree to the <Link href="/terms">terms of use</Link> and the{' '}
+        <Link href="/privacy">privacy policy</Link>.
+      </p>
+    </>
+  );
 }

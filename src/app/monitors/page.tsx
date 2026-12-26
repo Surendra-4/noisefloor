@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/Badge';
 import { LinkButton } from '@/components/Button';
 import { DataTable } from '@/components/DataTable';
+import { LinkPending } from '@/components/LinkPending';
 import { Meter } from '@/components/Meter';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel, PanelBody, PanelFoot, PanelHead } from '@/components/Panel';
@@ -160,6 +161,7 @@ function Row({ monitor: m, runs, events, now }: { monitor: MonitorSummary; runs:
       <th scope="row" className={styles.identity}>
         <Link href={`/monitors/${m.id}`} className={styles.name} data-row-link>
           {m.name}
+          <LinkPending />
         </Link>
         <span className={styles.sub}>
           {m.provider === 'mock' ? <SimulatedTag /> : m.providerLabel}

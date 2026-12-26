@@ -4,7 +4,10 @@ import type { Db } from '@/db/client';
 import { users } from '@/db/schema';
 import { site } from '@/config/site';
 import { isEmailConfigured, sendEmail } from '@/server/email';
+import { log } from '@/server/log';
+import { emailFailure, reportError } from '@/server/ops/errors';
 import { consumeRateLimit, type RateLimit } from '@/server/rate-limit';
+import { safeErrorSummary } from '@/server/safe-error';
 import { UserError } from '@/server/accounts/result';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from './password';
 import { createSession, deleteUserSessions, type NewSession, type SessionUser } from './session';
@@ -28,6 +31,9 @@ const authLimits = {
   resetIp: { limit: 5, windowMs: HOUR },
   resetEmail: { limit: 3, windowMs: HOUR },
   verifyResend: { limit: 3, windowMs: HOUR },
+  // Someone holding a stolen session could otherwise guess the password on the account page, past the
+  // login form's limits; each try also costs a hash.
+  currentPassword: { limit: 10, windowMs: 15 * MINUTE },
 } satisfies Record<string, RateLimit>;
 
 const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
@@ -41,11 +47,12 @@ async function limit(db: Db, checks: Array<[string, RateLimit]>): Promise<void> 
   if (results.includes(false)) throw new UserError(TOO_MANY);
 }
 
-async function send(to: string, subject: string, text: string): Promise<void> {
+async function send(db: Db, to: string, subject: string, text: string): Promise<void> {
   try {
     await sendEmail({ to, subject, text });
   } catch (err) {
-    console.error('Email send failed:', err);
+    log.error('auth_email_failed', { error: safeErrorSummary(err) });
+    await reportError(db, emailFailure('auth email', err));
     throw new UserError(EMAIL_FAILED);
   }
 }
@@ -55,6 +62,7 @@ const findUser = async (db: Db, email: string) => (await db.select().from(users)
 async function sendVerification(db: Db, user: { id: string; email: string }): Promise<void> {
   const token = await createEmailToken(db, user.id, 'verify');
   await send(
+    db,
     user.email,
     `Confirm your email for ${site.name}`,
     `Open this link to confirm your email address and sign in to ${site.name}:\n\n${site.url}/verify-email?token=${token}\n\nThe link works once and expires in 24 hours. If you did not sign up, ignore this email.`,
@@ -100,6 +108,7 @@ export async function signUp(db: Db, input: { email: string; password: string },
   } else {
     await verifyAgainstDummy(input.password); // the other branches each pay one hash
     await send(
+      db,
       existing.email,
       `You already have a ${site.name} account`,
       `Someone tried to sign up for ${site.name} with this email address, which already has an account.\n\nSign in: ${site.url}/login\nForgot your password? ${site.url}/forgot-password\n\nIf this was not you, you can ignore this email; nothing has changed.`,
@@ -167,8 +176,9 @@ export async function requestPasswordReset(
         text: `Open this link to choose a new password for ${site.name}:\n\n${site.url}/reset-password?token=${token}\n\nThe link works once and expires in 1 hour. Resetting signs you out everywhere else. If you did not ask for this, ignore this email; your password has not changed.`,
       });
     } catch (err) {
-      // The response has already gone, and reporting a failure only for real accounts would reveal them.
-      console.error('Password reset email failed:', err);
+      // The response has already gone, and telling the visitor only for real accounts would reveal them.
+      log.error('password_reset_email_failed', { error: safeErrorSummary(err) });
+      await reportError(db, emailFailure('password reset email', err));
     }
   });
 }
@@ -228,6 +238,7 @@ export async function resendVerification(db: Db, user: SessionUser): Promise<voi
 }
 
 async function checkPassword(db: Db, userId: string, password: string): Promise<void> {
+  await limit(db, [[`password:user:${userId}`, authLimits.currentPassword]]);
   const [user] = await db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, userId));
   if (!user || !(await verifyPassword(password, user.hash))) throw new UserError('That password is incorrect.');
 }

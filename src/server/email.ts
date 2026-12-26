@@ -23,14 +23,20 @@ export async function sendEmail({ to, subject, text }: Email, fetchImpl: typeof 
     body: JSON.stringify({
       from,
       to: [to],
-      subject,
+      // One line: a monitor or model name in the subject can carry a line break.
+      subject: subject.replace(/\s+/g, ' '),
       text,
       html: textToHtml(text),
       ...(site.contactEmail && { reply_to: site.contactEmail }),
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(`Resend returned HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) {
+    const err = new Error(`Resend returned HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    // The logs show an error's name and never its message, which here can quote an address (see safeErrorSummary).
+    err.name = `ResendHttp${res.status}`;
+    throw err;
+  }
 }
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

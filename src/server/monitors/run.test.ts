@@ -1,6 +1,6 @@
 import { and, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { alertDeliveries, monitorEvents, monitorRuns, monitorSamples, monitors } from '@/db/schema';
+import { alertChannels, alertDeliveries, monitorEvents, monitorRuns, monitorSamples, monitors } from '@/db/schema';
 import { monitorDetectConfig, monitorRunConfig } from '@/config/monitoring';
 import type { Complete } from '@/core/providers';
 import { UserError } from '@/server/accounts/result';
@@ -8,7 +8,7 @@ import { alertFor } from './alerts';
 import { getMonitor, listMonitors } from './queries';
 import { runMonitor, runMonitorNow } from './run';
 import { createMonitor, deleteMonitor, resetBaseline, setMonitorStatus } from './service';
-import { addWebhooks, fakeComplete, HOUR, monitorInput, setupDb, T0 } from './testing';
+import { addWebhooks, fakeComplete, HOUR, monitorInput, setupDb, T0, WEBHOOK } from './testing';
 
 /** Webhook bodies received, so tests can read the alert copy. */
 const sent: Array<{ url: string; body: { eventId: string; title: string; summary: string; facts: Array<{ label: string; value: string }>; url: string } }> = [];
@@ -29,7 +29,7 @@ const RATES = [0.99, 0.98, 0.97, 0.96, 0.95, 0.95, 0.9, 0.9];
 const rateOf = (prompt: string) => RATES[Number(prompt.split(' ')[1])];
 
 describe('runMonitor', async () => {
-  const { db, key1 } = await setupDb();
+  const { db, key1, key2 } = await setupDb();
   await addWebhooks(db, 'u1', 2);
 
   async function runSeries(id: string, complete: Complete, from: number, count: number) {
@@ -191,6 +191,30 @@ describe('runMonitor', async () => {
     expect(event.detail).toEqual({ before: 'gpt-a', after: 'gpt-b' });
     expect(sent[0].body.title).toBe('"Support bot prompts" is now answered by gpt-b (was gpt-a)');
     await deleteMonitor(db, 'u1', id);
+  });
+
+  test('a channel whose address cannot be decrypted fails alone: the run completes and the other channel gets the alert', async () => {
+    await addWebhooks(db, 'u2', 2);
+    await db.update(alertChannels).set({ target: 'not an encrypted address' }).where(eq(alertChannels.id, 'u2-ch0'));
+    const { id } = await createMonitor(db, 'u2', monitorInput(key2), at(0)());
+    await runMonitor(db, id, { trigger: 'manual', complete: fakeComplete(() => 1, 1, 'gpt-a'), now: at(1) });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const outcome = await runMonitor(db, id, { trigger: 'manual', complete: fakeComplete(() => 1, 1, 'gpt-b'), now: at(2) });
+    const lines = logged.mock.calls.map(([line]) => String(line));
+    logged.mockRestore();
+
+    expect(outcome).toMatchObject({ status: 'complete', events: ['served_model'] });
+    expect(sent.map((s) => s.url)).toEqual([`${WEBHOOK}/1`]);
+    const [event] = await eventsOf(id);
+    const deliveries = await db.select().from(alertDeliveries).where(eq(alertDeliveries.eventId, event.id));
+    expect(deliveries.map((d) => [d.channelId, d.status, d.error]).sort()).toEqual([
+      ['u2-ch0', 'failed', 'The saved address cannot be read. Delete this channel and add it again.'],
+      ['u2-ch1', 'sent', null],
+    ]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('"event":"alert_channel_unreadable"');
+    expect(lines[0]).not.toContain('not an encrypted address');
+    await deleteMonitor(db, 'u2', id);
   });
 
   test('failed runs: readable error, alert on the first failure after a good run, pause with an alert after 5 in a row', async () => {

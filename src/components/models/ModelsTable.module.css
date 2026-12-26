@@ -265,7 +265,8 @@
     grid-area: model;
   }
 
-  .frame .row > .state {
+  /* Doubled class: the hover rule above resets cell padding and would otherwise move the row by 2px. */
+  .frame .row.row > .state {
     grid-area: state;
     justify-self: end;
     align-self: start;

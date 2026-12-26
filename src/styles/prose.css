@@ -160,7 +160,9 @@
   /* Space between blocks comes from the column's sibling rule; the browser's own bottom margin would add
      to a container's padding when a block ends it. */
   margin-bottom: 0;
-  overflow-x: auto;
+  /* Long lines wrap, as in .code-block: a block that scrolled sideways could not be reached from the keyboard. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: var(--space-4) var(--space-5);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);

@@ -9,6 +9,20 @@
  * the server rejected that field.
  */
 import { CHECK_KINDS, type Check, type CheckType } from '@/core/suite/checks';
+import type { Schedule, Sensitivity } from '../monitor-labels';
+
+/** The monitor's own settings, as the form's controls hold them. */
+export interface MonitorFields {
+  name: string;
+  provider: string;
+  apiModel: string;
+  keyId: string;
+  system: string;
+  maxOutputTokens: string;
+  samplesPerPrompt: string;
+  schedule: Schedule;
+  sensitivity: Sensitivity;
+}
 
 export interface DraftCheck {
   key: string;
@@ -57,6 +71,40 @@ export function emptyCheck(type: CheckType, key: string): DraftCheck {
   const values: Record<string, string> = {};
   for (const field of CHECK_KINDS[type].fields) if (field.input === 'select' && field.options) values[field.name] = field.options[0];
   return { key, type, values };
+}
+
+/**
+ * The settings with `edits` (values by field name, see `useEarlyEdits`) put in. A new provider brings its own
+ * first key, as when it is chosen later: the key menu on screen was still the old provider's.
+ */
+export function withFieldEdits(fields: MonitorFields, edits: ReadonlyMap<string, string>, keys: ReadonlyArray<{ id: string; provider: string }>): MonitorFields {
+  const next: MonitorFields = { ...fields, ...Object.fromEntries([...edits].filter(([name]) => name in fields)) };
+  const own = keys.filter((k) => k.provider === next.provider);
+  if (!own.some((k) => k.id === next.keyId)) next.keyId = next.provider === fields.provider ? fields.keyId : (own[0]?.id ?? '');
+  return next;
+}
+
+/**
+ * The prompts with `edits` put in, keyed as in FieldErrors ("<prompt>.name", "<prompt>.<check>" for a check's
+ * type, "<prompt>.<check>.<field>"). A check given a new type keeps the text of a box both types have: before
+ * the script was ready the old type's boxes were still the ones on screen.
+ */
+export function withPromptEdits(prompts: DraftPrompt[], edits: ReadonlyMap<string, string>): DraftPrompt[] {
+  return prompts.map((p) => ({
+    ...p,
+    name: edits.get(`${p.key}.name`) ?? p.name,
+    prompt: edits.get(`${p.key}.prompt`) ?? p.prompt,
+    checks: p.checks.map((c) => {
+      const at = `${p.key}.${c.key}`;
+      const type = (edits.get(at) as CheckType | undefined) ?? c.type;
+      const values = { ...(type === c.type ? c.values : emptyCheck(type, c.key).values) };
+      for (const field of CHECK_KINDS[type].fields) {
+        const value = edits.get(`${at}.${field.name}`);
+        if (value !== undefined) values[field.name] = value;
+      }
+      return { ...c, type, values };
+    }),
+  }));
 }
 
 const JSON_HINT = 'Enter valid JSON, e.g. 42, "USD", true or {"id": 1}. Text needs double quotes.';

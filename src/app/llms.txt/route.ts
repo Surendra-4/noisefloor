@@ -83,6 +83,11 @@ ${models.map((m) => `- [${m.name}](${u(`/models/${m.id}`)}): ${m.vendor}; JSON a
 - [Check reference](${u('/docs/checks')}): every deterministic check type with examples
 - [Alerts and webhooks](${u('/docs/alerts')}): when alerts are sent and the exact webhook payload
 - [Pricing](${u('/pricing.md')}): free beta; up to ${planLimits.monitors} monitors with ${planLimits.promptsPerMonitor} prompts each, on your own API key; paid plans not decided
+
+## Policies
+
+- [Privacy policy](${u('/privacy')}): what the site records about visitors and account holders, who else handles it, how long it is kept and how to delete an account
+- [Terms of use](${u('/terms')}): what the readings are and are not, private monitors on your own key, acceptable use
 `;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }

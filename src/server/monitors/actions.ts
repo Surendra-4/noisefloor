@@ -41,12 +41,15 @@ const idField = z.object({ id: z.string().min(1) });
 
 function parseMonitor(form: FormData): { data: MonitorInput; failure?: never } | { data?: never; failure: ReturnType<typeof fail> } {
   const fields: Record<string, unknown> = Object.fromEntries(form);
+  let parsed: ReturnType<typeof monitorInputSchema.safeParse>;
   try {
     fields.prompts = JSON.parse(String(fields.prompts ?? ''));
-  } catch {
+    parsed = monitorInputSchema.safeParse(fields);
+  } catch (err) {
+    // SyntaxError: not JSON. RangeError: nested so deep that validating it overflows the stack. Anything else is a bug.
+    if (!(err instanceof SyntaxError || err instanceof RangeError)) throw err;
     return { failure: fail('Check the highlighted fields.', { prompts: 'The prompts could not be read. Reload the page and try again.' }) };
   }
-  const parsed = monitorInputSchema.safeParse(fields);
   if (parsed.success) return { data: parsed.data };
   const fieldErrors: Record<string, string> = {};
   for (const issue of parsed.error.issues) fieldErrors[issue.path.join('.')] ??= issue.message;

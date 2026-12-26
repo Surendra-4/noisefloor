@@ -6,6 +6,7 @@ import { Field, Input } from '@/components/Form';
 import { FormDisclosure } from '@/components/FormDisclosure';
 import { FormFailure, FormStatus } from '@/components/app/FormStatus';
 import { useActionForm } from '@/components/app/useActionForm';
+import { useEarlyEdits } from '@/components/app/useEarlyEdits';
 import styles from '@/components/app/forms.module.css';
 import { addChannel } from '@/server/accounts/actions';
 import { Choice } from '@/components/app/Choice';
@@ -29,6 +30,7 @@ const URL_HELP: Record<Exclude<Kind, 'email'>, string> = {
 export function ChannelForm({ email, emailUnavailable }: ChannelFormProps) {
   const { state, pending, fieldError, form, formKey, reset } = useActionForm(addChannel, { focusOnFailure: true });
   const [kind, setKind] = useState<Kind>(emailUnavailable ? 'slack' : 'email');
+  const early = useEarlyEdits((edits) => setKind((edits.get('kind') as Kind | undefined) ?? kind));
 
   const options: Array<{ value: Kind; label: string; help: string; disabled?: boolean }> = [
     { value: 'email', label: 'Email', help: emailUnavailable ?? `To ${email}, your account’s address.`, disabled: emailUnavailable !== null },
@@ -38,7 +40,7 @@ export function ChannelForm({ email, emailUnavailable }: ChannelFormProps) {
 
   return (
     <FormDisclosure label="Add channel" group={ACCOUNT_FORMS} open={state != null} onClose={reset}>
-      <form key={formKey} {...form} className={styles.stack} noValidate>
+      <form key={formKey} id={early.id} {...form} className={styles.stack} noValidate>
         {state?.ok ? <FormStatus>Added “{state.data.label}”. Send it a test alert to check it works.</FormStatus> : null}
         {/* A URL problem is reported on the URL field; the form-level line never repeats a field's message. */}
         {state && !state.ok && !Object.values(state.fieldErrors ?? {}).includes(state.error) ? <FormFailure>{state.error}</FormFailure> : null}

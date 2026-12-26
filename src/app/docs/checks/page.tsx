@@ -77,7 +77,8 @@ export default function ChecksPage() {
           read as a refusal, whether or not you added a refusal check.
         </p>
         <p>
-          Grading has fixed limits. A reply longer than {fmt(MAX_GRADED_CHARS)} characters is not graded: every check
+          A reply cut off by your output token cap is graded on the text that arrived, so leave room for the part your
+          checks read. Grading has fixed limits. A reply longer than {fmt(MAX_GRADED_CHARS)} characters is not graded: every check
           fails with the detail <code>not graded</code>, so nothing can hide past a cut-off. A pattern check may run for
           50 ms and all pattern checks on one reply share 100 ms; a check that runs out of time fails and says so. The
           search for JSON inside a reply tries a limited number of opening brackets, so put the JSON early or alone.

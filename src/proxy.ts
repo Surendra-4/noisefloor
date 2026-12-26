@@ -36,6 +36,8 @@ export const config = {
   // Pages only. The JSON API, feeds, text files and share images are served with public cache
   // headers, and a Set-Cookie on a publicly cacheable response could hand one visitor's session
   // to another through any shared cache in front of the site. `apple-icon` is a generated PNG served
-  // with no file extension, so it is named here.
-  matcher: ['/((?!_next/|api/|fonts/|favicon\\.ico|icon\\.svg|apple-icon|.*opengraph-image|.*\\.(?:xml|txt|md|json|png|svg|ico)$).*)'],
+  // with no file extension, so it is named here. Vercel serves the analytics and Speed Insights scripts
+  // under `_vercel/` or under a path of its own choosing that ends in `script.js`; a script is not a
+  // page, and no page address ends in `.js`.
+  matcher: ['/((?!_next/|_vercel/|api/|fonts/|favicon\\.ico|icon\\.svg|apple-icon|.*opengraph-image|.*\\.(?:xml|txt|md|json|png|svg|ico|js)$).*)'],
 };

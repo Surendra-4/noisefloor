@@ -50,11 +50,11 @@
   color: var(--color-text-muted);
 }
 
-/* Min and max ticks on the left, the plot beside them. */
+/* Min and max ticks on the left, the plot beside them, clear of "100%" by more than half a day's dot. */
 .plot {
   position: relative;
   margin-block: var(--space-3) var(--space-2);
-  padding-left: 2.25rem;
+  padding-left: 2.75rem;
 }
 
 .tick {

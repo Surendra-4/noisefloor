@@ -146,8 +146,9 @@
   opacity: 1;
 }
 
+/* Removed, not just unstyled: Safari keeps the hidden button's width, which cut the hint short at 320px. */
 .searchInput::-webkit-search-cancel-button {
-  appearance: none;
+  display: none;
 }
 
 .searchInput:hover {

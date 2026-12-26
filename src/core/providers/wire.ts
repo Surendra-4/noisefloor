@@ -39,7 +39,8 @@ export function kindFromCode(code: string): CompletionErrorKind {
   if (/auth|permission|billing/.test(c)) return 'auth';
   if (/not_found/.test(c)) return 'not_found';
   if (/content_filter|content_policy|safety/.test(c)) return 'content_filter';
-  if (/invalid|bad_request|too_large|precondition/.test(c)) return 'bad_request';
+  // A prompt over the model's context window is refused the same way every time, so it must not read as a server error.
+  if (/invalid|bad_request|too_large|precondition|context_length|context_window/.test(c)) return 'bad_request';
   return 'server';
 }
 

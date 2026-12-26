@@ -67,7 +67,7 @@ export interface RunOutcome {
   errors: number;
   /** Pass share of valid responses on quality (non-refusal) items; null with none. */
   passRate: number | null;
-  /** Why the run was stopped early, or null. */
+  /** Why the run was stopped early, or null. Printed in public CI logs, so it never quotes the provider, whose message can name the account. */
   stopped: string | null;
 }
 
@@ -168,7 +168,7 @@ export async function runModel(db: Db, input: RunModelInput): Promise<RunOutcome
     ok: totals.ok,
     errors: totals.errors,
     passRate: totals.qualityOk > 0 ? totals.qualityPassed / totals.qualityOk : null,
-    stopped: fatal ? `first ${runConfig.probeCalls} calls failed (${probe[0].errorKind}): ${probe[0].output}` : null,
+    stopped: fatal ? `first ${runConfig.probeCalls} calls failed (${probe[0].errorKind}); the provider's message is in the stored samples` : null,
   };
 }
 

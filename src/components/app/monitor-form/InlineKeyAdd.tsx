@@ -5,6 +5,7 @@ import { Button } from '@/components/Button';
 import { Field, FormError, Input } from '@/components/Form';
 import { Panel } from '@/components/Panel';
 import { addProviderKey } from '@/server/accounts/actions';
+import { orConnectionError } from '../connection';
 import styles from './MonitorForm.module.css';
 
 export interface FormKey {
@@ -26,6 +27,7 @@ export interface FormProvider {
  * Saves a provider key without leaving the monitor form. It sits inside that form, so it cannot be a
  * <form> of its own: its inputs carry no `name` (they stay out of the monitor's submission) and the
  * button calls the action directly. The action refreshes the page, which brings the new key into the list.
+ * The inputs are uncontrolled, so text typed before the page's script is ready stays, and is saved.
  */
 export function InlineKeyAdd({
   provider,
@@ -46,12 +48,11 @@ export function InlineKeyAdd({
   /** Closes the step without saving; offered when a key already exists to fall back on. */
   onCancel?: () => void;
 }) {
-  const [key, setKey] = useState('');
-  const [label, setLabel] = useState('');
   const [problem, setProblem] = useState<{ error: string; fieldErrors?: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
   const headingId = `k${useId().replace(/:/g, '')}`;
   const keyId = `${headingId}-key`;
+  const labelId = `${headingId}-label`;
 
   // Opened on request (another key), so the person is ready to paste: start in the key field.
   useEffect(() => {
@@ -60,15 +61,16 @@ export function InlineKeyAdd({
 
   const save = () =>
     startTransition(async () => {
+      const [key, label] = [keyId, labelId].map((id) => document.getElementById(id) as HTMLInputElement);
       const data = new FormData();
       data.set('provider', provider.id);
-      data.set('key', key);
-      data.set('label', label);
-      const result = await addProviderKey(null, data);
+      data.set('key', key.value);
+      data.set('label', label.value);
+      const result = await orConnectionError(addProviderKey)(null, data);
       if (!result.ok) return setProblem(result);
       setProblem(null);
-      setKey('');
-      setLabel('');
+      key.value = '';
+      label.value = '';
       onAdded(result.data.id);
     });
 
@@ -110,9 +112,7 @@ export function InlineKeyAdd({
           <Input
             id={keyId}
             type="password"
-            value={key}
-            onChange={(e) => {
-              setKey(e.target.value);
+            onChange={() => {
               // A problem with the key itself goes once the key is edited.
               if (problem?.fieldErrors?.key) setProblem(null);
               onKeyInput?.();
@@ -125,7 +125,7 @@ export function InlineKeyAdd({
           />
         </Field>
         <Field label="Label" required={false} help="To tell your keys apart, e.g. “Production”.">
-          <Input value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={onEnter} maxLength={60} />
+          <Input id={labelId} onKeyDown={onEnter} maxLength={60} />
         </Field>
       </div>
       <div className={styles.inlineKeyActions}>

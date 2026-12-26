@@ -1,0 +1,43 @@
+/* The working ring of a link whose page is loading (LinkPending.tsx): the loading button's ring, at 12px. */
+
+/* A point with no size after the last word, level with the middle of the letters. The ring hangs off it. */
+.mark {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: middle;
+}
+
+/* 3px from the word: with the ring's 12px that stays inside a button's 16px side padding. */
+.mark[data-pending]::after {
+  content: '';
+  position: absolute;
+  top: -0.375rem;
+  left: 0.1875rem;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  /* Unseen for the first 300ms. Under reduced motion (base.css reset) it then appears and stays still. */
+  animation-name: appear, turn;
+  animation-duration: var(--duration-fast), 800ms;
+  animation-timing-function: var(--ease-out), linear;
+  animation-delay: 300ms, 0ms;
+  animation-iteration-count: 1, infinite;
+  animation-fill-mode: backwards, none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

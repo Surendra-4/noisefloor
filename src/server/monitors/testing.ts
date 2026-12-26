@@ -7,6 +7,7 @@ import type { Complete } from '@/core/providers';
 import { createDb, type Db } from '@/db/client';
 import { alertChannels, users } from '@/db/schema';
 import { addProviderKey } from '@/server/accounts/keys';
+import { encryptSecret } from '@/server/crypto';
 import type { MonitorInput } from './input';
 
 /*
@@ -40,7 +41,7 @@ export async function setupDb() {
 
 export async function addWebhooks(db: Db, userId: string, n: number) {
   await db.insert(alertChannels).values(
-    Array.from({ length: n }, (_, i) => ({ id: `${userId}-ch${i}`, userId, kind: 'webhook' as const, target: `${WEBHOOK}/${i}`, label: `hook ${i}`, createdAt: new Date(T0) })),
+    Array.from({ length: n }, (_, i) => ({ id: `${userId}-ch${i}`, userId, kind: 'webhook' as const, target: encryptSecret(`${WEBHOOK}/${i}`), label: `hook ${i}`, createdAt: new Date(T0) })),
   );
 }
 

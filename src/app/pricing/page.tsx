@@ -76,7 +76,7 @@ export default function PricingPage() {
           </section>
 
           <div className={styles.side}>
-            <Callout variant="notice" word="Your provider bill" title="You pay for your own API calls" titleAs="h2">
+            <Callout variant="notice" word="Your provider bill" title="You pay for your own API calls" titleAs="h2" as="div">
               <p>
                 Monitors call the model on your own API key, so your provider bills you for those calls at its normal
                 rates. The number of calls is prompts &times; samples per prompt &times; runs.
@@ -89,7 +89,7 @@ export default function PricingPage() {
                 is {fmt(cost.dailyScheduleCallsPerDay)} calls a day.
               </p>
             </Callout>
-            <Callout variant="notice" word="Free for everyone" title="Public results and their data" titleAs="h2">
+            <Callout variant="notice" word="Free for everyone" title="Public results and their data" titleAs="h2" as="div">
               <p>
                 The public <Link href="/models">results</Link>, every <Link href="/changes">change page</Link>, the{' '}
                 <Link href="/docs/api">JSON API</Link> and the change feed are free to read, with no account.

@@ -150,6 +150,14 @@
   inset: 0;
 }
 
+/* Touch screens: the dips are too narrow and close together to tap, so the whole row opens the model. The
+   model page's own line keeps its links. */
+@media (pointer: coarse) {
+  .targets {
+    display: none;
+  }
+}
+
 .record .targets > a.target[href],
 .explore > a.target[href] {
   position: absolute;

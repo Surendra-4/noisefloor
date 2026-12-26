@@ -283,7 +283,7 @@ async function AccountSettings() {
         </Panel>
 
         <Panel as="section" flush id="delete" className={styles.panel} aria-labelledby="delete-heading">
-          <PanelHead title="Delete account" titleId="delete-heading" intro="Permanent. There is no undo and no backup to restore from." />
+          <PanelHead title="Delete account" titleId="delete-heading" intro="Permanent: this cannot be undone. Encrypted backups made before you delete expire within 14 days." />
           <PanelBody>
             <Callout variant="changed" word="Warning" size="sm" as="div">
               <p>

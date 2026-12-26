@@ -4,6 +4,8 @@ import { indexedModels } from '@/components/models/reading';
 import { site } from '@/config/site';
 import { newestGuideUpdate, PAGE_DATES } from '@/content/dates';
 import { loadChanges, loadSiteSummary, METRICS_TAG } from './_lib/data';
+import { PRIVACY } from './privacy/meta';
+import { TERMS_OF_USE } from './terms/meta';
 
 const url = (path: string) => `${site.url}${path}`;
 const day = (d: string) => new Date(`${d}T00:00:00Z`);
@@ -47,6 +49,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     reading('/private-monitors', PAGE_DATES.privateMonitors, 0.6),
     reading('/pricing', PAGE_DATES.pricing, 0.5),
     reading('/about', PAGE_DATES.about, 0.5),
+    reading(PRIVACY.path, PRIVACY, 0.3),
+    reading(TERMS_OF_USE.path, TERMS_OF_USE, 0.3),
   ];
 
   const models: MetadataRoute.Sitemap = indexedModels(summary.models).map((m) => ({

@@ -201,7 +201,7 @@ export const alertChannels = sqliteTable(
     userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     /** email: the account's verified address. slack: an incoming-webhook URL. webhook: any public HTTPS URL. */
     kind: text('kind', { enum: ['email', 'slack', 'webhook'] }).notNull(),
-    /** URL for slack and webhook; empty for email. */
+    /** The URL for slack and webhook, encrypted like `providerKeys.ciphertext` because it works as a password; empty for email. */
     target: text('target').notNull(),
     label: text('label').notNull(),
     createdAt: createdAt(),
@@ -356,3 +356,27 @@ export const alertDeliveries = sqliteTable(
   },
   (t) => [uniqueIndex('alert_deliveries_event_channel').on(t.eventId, t.channelId)],
 );
+
+// ───────────────────────────── Operations ─────────────────────────────
+
+/** Errors in the site and its jobs, one row per distinct error, with nothing about who met it (see `src/server/ops/errors.ts`). */
+export const errorEvents = sqliteTable('error_events', {
+  /** SHA-256 hex over kind, source and summary. */
+  fingerprint: text('fingerprint').primaryKey(),
+  kind: text('kind', { enum: ['server', 'client', 'job'] }).notNull(),
+  /** Route pattern or kind of email (server), page path (client) or script name (job). */
+  source: text('source').notNull(),
+  /**
+   * server and job: fixed text, an error's name and place, or the database driver's message. client: the
+   * browser's own `name: message`, up to 200 characters with email addresses removed. That is free text:
+   * it can quote what a visitor typed, and anyone can post it.
+   */
+  summary: text('summary').notNull(),
+  /** Next.js's digest of the latest occurrence: the reference the error page shows the visitor. */
+  digest: text('digest'),
+  count: integer('count').notNull(),
+  firstSeenAt: integer('first_seen_at', { mode: 'timestamp_ms' }).notNull(),
+  lastSeenAt: integer('last_seen_at', { mode: 'timestamp_ms' }).notNull(),
+  /** When a notification to the owner last fell due, whether or not a webhook is set. */
+  lastNotifiedAt: integer('last_notified_at', { mode: 'timestamp_ms' }),
+});

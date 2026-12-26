@@ -1,0 +1,67 @@
+import { createElement, type ComponentType } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** The page's HTML with these settings; the site config reads the environment once, when it is loaded. */
+async function render(page: 'privacy' | 'terms', env: Record<string, string> = {}): Promise<string> {
+  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  const { default: Page } = (page === 'privacy' ? await import('./page') : await import('../terms/page')) as { default: ComponentType };
+  return renderToStaticMarkup(createElement(Page));
+}
+
+const matches = (html: string, pattern: RegExp) => [...html.matchAll(pattern)].map((m) => m[1]);
+
+beforeEach(() => {
+  vi.resetModules();
+  for (const name of ['NEXT_PUBLIC_OPERATOR_NAME', 'NEXT_PUBLIC_CONTACT_EMAIL', 'NEXT_PUBLIC_DATA_LICENCE_URL']) vi.stubEnv(name, '');
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe.each(['privacy', 'terms'] as const)('the %s page', (page) => {
+  it('leaves out who runs the site, and the contact section, when neither is configured', async () => {
+    const html = await render(page);
+    expect(html).not.toContain('is run by');
+    expect(html).not.toContain('mailto:');
+    expect(html).not.toContain('#contact');
+  });
+
+  it('names the operator, with no contact section, when there is no contact address', async () => {
+    const html = await render(page, { NEXT_PUBLIC_OPERATOR_NAME: 'A. Person' });
+    expect(html).toContain('is run by A. Person.');
+    expect(html).not.toContain('id="contact"');
+    expect(html).not.toContain('#contact');
+  });
+
+  it('has a contact section when there is an address, with or without an operator name', async () => {
+    const html = await render(page, { NEXT_PUBLIC_CONTACT_EMAIL: 'hello@example.com' });
+    expect(html).toContain('id="contact"');
+    expect(html).toContain('Write to <a href="mailto:hello@example.com">hello@example.com</a>');
+    expect(html).not.toContain('is run by');
+
+    vi.resetModules();
+    const named = await render(page, { NEXT_PUBLIC_OPERATOR_NAME: 'A. Person', NEXT_PUBLIC_CONTACT_EMAIL: 'hello@example.com' });
+    expect(named).toContain('id="contact"');
+    expect(named).toContain('is run by A. Person.');
+  });
+
+  it('has a section for every entry in its contents', async () => {
+    const html = await render(page, { NEXT_PUBLIC_CONTACT_EMAIL: 'hello@example.com' });
+    const targets = matches(html, /href="#([^"]+)"/g);
+    expect(targets.length).toBeGreaterThan(0);
+    const ids = matches(html, /<h2 id="([^"]+)"/g);
+    expect(new Set(targets)).toEqual(new Set(ids));
+  });
+});
+
+it('the terms link to sections the privacy policy has', async () => {
+  const targets = matches(await render('terms'), /href="\/privacy#([^"]+)"/g);
+  const policy = await render('privacy');
+  expect(targets.length).toBeGreaterThan(0);
+  for (const id of targets) expect(policy).toContain(`id="${id}"`);
+});
+
+it('the terms name a data licence only when one is configured', async () => {
+  expect(await render('terms')).not.toContain('licence');
+  vi.resetModules();
+  expect(await render('terms', { NEXT_PUBLIC_DATA_LICENCE_URL: 'https://example.com/licence' })).toContain('href="https://example.com/licence"');
+});

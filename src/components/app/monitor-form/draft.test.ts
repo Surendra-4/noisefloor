@@ -2,7 +2,20 @@ import { describe, expect, test } from 'vitest';
 import { CHECK_KINDS, type CheckType } from '@/core/suite/checks';
 import { keyProviders } from '@/server/accounts/keys';
 import { monitorInputSchema } from '@/server/monitors/input';
-import { afterEdit, draftPath, emptyCheck, errorOrder, firstError, formErrors, serialize, type DraftCheck, type DraftPrompt } from './draft';
+import {
+  afterEdit,
+  draftPath,
+  emptyCheck,
+  errorOrder,
+  firstError,
+  formErrors,
+  serialize,
+  withFieldEdits,
+  withPromptEdits,
+  type DraftCheck,
+  type DraftPrompt,
+  type MonitorFields,
+} from './draft';
 
 /** The monitor fields as the form posts them (strings), with the prompts JSON from `serialize`. */
 function posted(prompts: DraftPrompt[], fields: Record<string, string> = {}) {
@@ -223,5 +236,60 @@ describe('focus goes to the first field that is wrong, in document order', () =>
   test('the order holds for the errors a real save returns', () => {
     const p0 = prompt('p0', [check('p0c0', 'contains')], { name: 'Capital' });
     expect(firstError(save([p0], { name: 'QA' }), [p0])).toBe('apiModel');
+  });
+});
+
+describe('what was entered before the script was ready is put into the form’s state', () => {
+  const fields: MonitorFields = {
+    name: '',
+    provider: 'a',
+    apiModel: '',
+    keyId: 'a1',
+    system: '',
+    maxOutputTokens: '1024',
+    samplesPerPrompt: '3',
+    schedule: 'daily',
+    sensitivity: 'medium',
+  };
+  const keys = [
+    { id: 'a1', provider: 'a' },
+    { id: 'a2', provider: 'a' },
+    { id: 'b1', provider: 'b' },
+  ];
+  const settings = (edits: Record<string, string>) => withFieldEdits(fields, new Map(Object.entries(edits)), keys);
+
+  test('settings: the edited ones change, the rest stay, and a path of another part of the form is left alone', () => {
+    expect(settings({ name: 'Support bot', maxOutputTokens: '', schedule: 'hourly', keyId: 'a2', 'p0.name': 'Capital' })).toEqual({
+      ...fields,
+      name: 'Support bot',
+      maxOutputTokens: '',
+      schedule: 'hourly',
+      keyId: 'a2',
+    });
+  });
+
+  test('a new provider brings its own key, whatever the old provider’s key menu showed', () => {
+    expect(settings({ provider: 'b', keyId: 'a2' })).toEqual({ ...fields, provider: 'b', keyId: 'b1' });
+    expect(settings({ provider: 'c' })).toEqual({ ...fields, provider: 'c', keyId: '' });
+  });
+
+  test('a saved key that is no longer in the list is not swapped for another', () => {
+    expect(withFieldEdits({ ...fields, keyId: 'gone' }, new Map([['name', 'QA']]), keys)).toEqual({ ...fields, keyId: 'gone', name: 'QA' });
+  });
+
+  test('prompts: each edit lands on its own box', () => {
+    const before = [prompt('p0', [check('p0c0', 'contains', { value: 'Paris' }), check('p0c1', 'count')], { name: 'Capital' }), prompt('p1', [check('p1c0', 'contains')])];
+    const after = withPromptEdits(before, new Map([['p0.prompt', 'What is the capital of France?'], ['p0.p0c1.min', '1'], ['p1.name', 'Sum'], ['name', 'Support bot']]));
+    expect(after).toEqual([
+      prompt('p0', [check('p0c0', 'contains', { value: 'Paris' }), check('p0c1', 'count', { min: '1' })], { name: 'Capital', prompt: 'What is the capital of France?' }),
+      prompt('p1', [check('p1c0', 'contains')], { name: 'Sum' }),
+    ]);
+  });
+
+  test('a new check type starts with its own boxes, and keeps the text of a box both types have', () => {
+    const before = [prompt('p0', [check('p0c0', 'contains')])];
+    const typed = (type: string) => withPromptEdits(before, new Map([['p0.p0c0', type], ['p0.p0c0.value', 'Paris']]))[0].checks;
+    expect(typed('equals')).toEqual([check('p0c0', 'equals', { value: 'Paris' })]);
+    expect(typed('count')).toEqual([check('p0c0', 'count')]);
   });
 });

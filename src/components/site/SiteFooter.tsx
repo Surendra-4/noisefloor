@@ -27,7 +27,6 @@ const GROUPS: readonly FooterGroup[] = [
       { href: '/faq', label: 'FAQ' },
       { href: '/guides', label: 'Guides' },
       { href: '/glossary', label: 'Glossary' },
-      { href: '/about', label: 'About' },
     ],
   },
   {
@@ -39,6 +38,14 @@ const GROUPS: readonly FooterGroup[] = [
       { href: '/pricing', label: 'Pricing' },
     ],
     account: true,
+  },
+  {
+    label: 'Site',
+    links: [
+      { href: '/about', label: 'About' },
+      { href: '/privacy', label: 'Privacy' },
+      { href: '/terms', label: 'Terms' },
+    ],
   },
 ];
 
@@ -55,7 +62,7 @@ async function SessionFooterAccountLink() {
 }
 
 /**
- * The footer: the site's identity, three link groups, and its one stated limit. Only the account link
+ * The footer: the site's identity, four link groups, and its one stated limit. Only the account link
  * depends on the session; it streams in behind its own Suspense boundary (signed-out fallback, as in
  * the top bar), so the rest of the footer stays in the static shell.
  */

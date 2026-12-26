@@ -17,6 +17,7 @@ import { PROVIDERS, runnerEnv, runnerKey } from '../src/core/providers/registry'
 import { getDb } from '../src/db/client';
 import { runs } from '../src/db/schema';
 import { pruneAuthRows } from '../src/server/auth/prune';
+import { reportError } from '../src/server/ops/errors';
 import { rebuildMetrics } from '../src/server/pipeline/metrics';
 import { runModel, syncModels, type RunOutcome } from '../src/server/pipeline/runner';
 import { safeErrorSummary } from '../src/server/safe-error';
@@ -33,11 +34,20 @@ const trigger = values.model || values.reps ? 'manual' : 'schedule';
 const db = getDb();
 const day = new Date().toISOString().slice(0, 10);
 let harnessFailed = false;
+const reports: Array<Promise<void>> = [];
 // Logs are public in CI: print only a safe summary, never an error's message (see safeErrorSummary).
 const fail = (what: string, error: unknown) => {
   harnessFailed = true;
-  console.error(`${what}: ${safeErrorSummary(error)}`);
+  const summary = safeErrorSummary(error);
+  console.error(`${what}: ${summary}`);
+  reports.push(reportError(db, { kind: 'job', source: 'daily-run', summary }));
 };
+// What the try blocks below do not cover, e.g. no database.
+process.on('uncaughtException', async (error) => {
+  fail('Daily run crashed', error);
+  await Promise.all(reports);
+  process.exit(1);
+});
 
 await syncModels(db, TRACKED_MODELS);
 
@@ -93,10 +103,13 @@ for (const o of outcomes) {
     o.modelId,
     `planned ${o.planned}, sent ${o.sent}, ok ${o.ok}, errors ${o.errors}, quality pass ${pass}, new events ${events.length}${events.length ? ` (${events.join(', ')})` : ''}${o.stopped ? `; stopped early: ${o.stopped}` : ''}`,
   );
+  // A dead key or model id leaves the job green, so this is what tells the owner. `stopped` never quotes the provider.
+  if (o.stopped) reports.push(reportError(db, { kind: 'job', source: 'daily-run', summary: `${o.modelId}: ${o.stopped}` }));
 }
 console.log(`\nDaily run ${day} (${reps} reps per item)`);
 for (const spec of selected) console.log(`  ${spec.id.padEnd(32)} ${lines.get(spec.id)}`);
 
+await Promise.all(reports);
 if (outcomes.length === 0) {
   console.error('\nNo model could be run (see above).');
   process.exit(1);

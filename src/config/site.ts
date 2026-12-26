@@ -8,6 +8,8 @@ export const site = {
   url: (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, ''),
   /** Public source repository; shown on the methodology page when set. */
   repoUrl: process.env.NEXT_PUBLIC_REPO_URL || null,
+  /** The person or organisation that runs the site, named on the privacy and terms pages when set. */
+  operatorName: process.env.NEXT_PUBLIC_OPERATOR_NAME || null,
   /** Contact address shown in the footer and used as the reply-to on emails. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || null,
   /** Licence of the published data, as a URL; emitted in Dataset markup when set. */

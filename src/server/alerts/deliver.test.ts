@@ -1,11 +1,14 @@
+import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createTestDb } from '@/db/testing';
-import { alertChannels, alertDeliveries, monitorEvents, monitorRuns, monitors, providerKeys, users } from '@/db/schema';
+import { alertChannels, alertDeliveries, errorEvents, monitorEvents, monitorRuns, monitors, providerKeys, users } from '@/db/schema';
 
+process.env.ENCRYPTION_KEY = randomBytes(32).toString('base64');
 vi.mock('node:dns/promises', () => ({ lookup: async () => [{ address: '93.184.215.14', family: 4 }] }));
 
-const { deliverAlert, slackBody, webhookBody } = await import('./deliver');
+const { deliverAlert, sendToChannel, slackBody, webhookBody } = await import('./deliver');
+const { encryptSecret } = await import('@/server/crypto');
 
 const alert = {
   title: 'Quality dropped on Support bot',
@@ -37,8 +40,8 @@ describe('deliverAlert', async () => {
     { id: 'e2', monitorId: 'm1', runId: 'r1', kind: 'anomaly', createdAt: now },
   ]);
   const channels = [
-    { id: 'c-webhook', userId: 'u1', kind: 'webhook' as const, target: 'https://example.com/hook', label: 'Hook', createdAt: now },
-    { id: 'c-slack', userId: 'u1', kind: 'slack' as const, target: 'https://hooks.slack.com/services/T/B/x', label: 'Slack', createdAt: now },
+    { id: 'c-webhook', userId: 'u1', kind: 'webhook' as const, target: encryptSecret('https://example.com/hook'), label: 'Hook', createdAt: now },
+    { id: 'c-slack', userId: 'u1', kind: 'slack' as const, target: encryptSecret('https://hooks.slack.com/services/T/B/x'), label: 'Slack', createdAt: now },
     { id: 'c-email', userId: 'u1', kind: 'email' as const, target: '', label: 'owner@example.com', createdAt: now },
   ];
   await db.insert(alertChannels).values(channels);
@@ -55,7 +58,9 @@ describe('deliverAlert', async () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(await delivery('e1', webhook.id)).toMatchObject({ status: 'sent', error: null });
 
-    const body = JSON.parse(String((fetchImpl.mock.calls[0] as unknown as [URL, RequestInit])[1].body));
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(url.href).toBe('https://example.com/hook');
+    const body = JSON.parse(String(init.body));
     expect(body).toMatchObject({ type: 'alert', eventId: 'e1', title: alert.title, facts: alert.facts, url: alert.url });
     expect(typeof body.sentAt).toBe('string');
   });
@@ -66,6 +71,7 @@ describe('deliverAlert', async () => {
     // The status only: the response body is never echoed.
     expect(result).toEqual({ status: 'failed', error: 'The endpoint returned HTTP 404.' });
     expect(await delivery('e1', slack.id)).toMatchObject({ status: 'failed', error: result.error });
+    expect((fetchImpl.mock.calls[0] as unknown as [URL])[0].href).toBe('https://hooks.slack.com/services/T/B/x');
 
     const throwing = vi.fn(async () => {
       throw new TypeError('fetch failed');
@@ -87,6 +93,17 @@ describe('deliverAlert', async () => {
     expect(sent.text).toContain('Before: 92%');
     expect(sent.text).toContain(alert.url);
     expect(sent.html).toContain('&lt;beyond&gt;');
+  });
+
+  test('a refused email is recorded for the site’s owner by its status, without the provider’s words', async () => {
+    process.env.RESEND_API_KEY = 're_test';
+    process.env.EMAIL_FROM = 'Noisefloor <alerts@example.com>';
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    const refuse = async () => new Response('owner@example.com is suppressed', { status: 403 });
+    await expect(sendToChannel(db, email, alert, null, refuse)).rejects.toThrow('The email provider did not accept the message.');
+    expect(await db.select().from(errorEvents)).toEqual([
+      expect.objectContaining({ kind: 'server', source: 'alert email', summary: 'email not sent: ResendHttp403' }),
+    ]);
   });
 });
 

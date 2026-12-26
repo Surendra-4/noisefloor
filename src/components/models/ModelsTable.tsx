@@ -10,6 +10,7 @@ import { RECORD_KEY_MARKS, RecordKey, RecordLine, RecordScale, type RecordKeyMar
 import { DataTable } from '../DataTable';
 import { daysBetween, formatCount, formatDay, formatDays, formatInterval, formatPercent } from '../format';
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon } from '../icons';
+import { LinkPending } from '../LinkPending';
 import { SimulatedTag } from '../SimulatedTag';
 import { STATUS_BADGES, StateBadge } from '../StateBadge';
 import styles from './ModelsTable.module.css';
@@ -336,6 +337,7 @@ function ModelRow({
       <th scope="row" className={styles.model}>
         <Link href={href} className={styles.name} data-row-link="">
           {m.name}
+          <LinkPending />
         </Link>
         <span className={styles.sub}>
           <span>
@@ -419,6 +421,7 @@ export function InactiveModelsTable({ models }: { models: ModelSummary[] }) {
             <th scope="row" className={styles.inactiveModel}>
               <Link href={`/models/${m.id}`} data-row-link="">
                 {m.name}
+                <LinkPending />
               </Link>{' '}
               <span className={styles.inlineMaker}>{m.vendor}</span> {m.simulated ? <SimulatedTag /> : null}
             </th>
