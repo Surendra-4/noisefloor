@@ -10,9 +10,10 @@ Plan limits and steps were checked against each provider's own documentation on 
 |---|---|---|
 | Website | Vercel (Hobby, free) | Serves the pages. Public pages are cached and re-read the database when the daily run asks them to. |
 | Database | Turso (Free) | Stores every sample, metric, change event, user and monitor. |
-| Daily run | GitHub Actions, `.github/workflows/daily-run.yml` | Once a day at 03:41 UTC: sends the test suite to every tracked model whose key is set, runs the change detector, tells the site to refresh. |
-| Monitors | GitHub Actions, `.github/workflows/monitors.yml` | Every hour at minute 23: runs users' private monitors and sends alerts. |
-| CI | GitHub Actions, `.github/workflows/ci.yml` | On every push and pull request: lint, typecheck, tests, migrate an empty database, production build. |
+| Daily run | GitHub Actions, `.github/workflows/daily-run.yml` | Once a day at 03:41 UTC: sends the test suite to every tracked model whose key is set, runs the change detector, tells the site to refresh, then stores an encrypted backup of the database. |
+| Monitors | GitHub Actions, `.github/workflows/monitors.yml` | Every hour at minute 23: runs users' private monitors and sends alerts, then checks that the site is up and its readings are current. |
+| CI | GitHub Actions, `.github/workflows/ci.yml` | On every push to `main` and every pull request: look for committed secrets, audit the shipped dependencies, lint, typecheck, tests, migrate an empty database, production build. |
+| Smoke test | GitHub Actions, `.github/workflows/smoke.yml` | After every production deployment: reads the live site and checks its pages, headers, structured data and API. |
 | Email (optional) | Resend (Free) | Address confirmation, password reset, monitor alerts by email. |
 
 The hosting is free. The model API calls are not: you pay each model provider for the tokens the daily run uses. Read [What it costs](#what-it-costs) before step 9.
@@ -33,7 +34,7 @@ The hosting is free. The model API calls are not: you pay each model provider fo
 12. [Tell search engines the site exists](#12-tell-search-engines-the-site-exists)
 13. [Optional: a fallback trigger for the daily run](#13-optional-a-fallback-trigger-for-the-daily-run)
 
-Then: [What it costs](#what-it-costs), [Day-two operations](#day-two-operations), [Known limits of this setup](#known-limits-of-this-setup), [Troubleshooting](#troubleshooting).
+Then: [What it costs](#what-it-costs), [Day-two operations](#day-two-operations), [Backups and restoring](#backups-and-restoring), [Rolling back a bad deploy](#rolling-back-a-bad-deploy), [Smoke test and uptime check](#smoke-test-and-uptime-check), [Errors, analytics and page speed](#errors-analytics-and-page-speed), [Staging](#staging), [Spend caps and billing alerts](#spend-caps-and-billing-alerts), [When the custom domain arrives](#when-the-custom-domain-arrives), [Known limits of this setup](#known-limits-of-this-setup), [Troubleshooting](#troubleshooting).
 
 ---
 
@@ -116,6 +117,7 @@ Optional: `pnpm demo:seed && pnpm dev`, then open http://localhost:3000 to see t
 
 - GitHub Actions is free on public repositories with standard runners ([GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). A private repository on GitHub Free gets $12 of runner time a month; the hourly monitors job alone runs about 720 times a month, and GitHub rounds every job up to a whole minute ([runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing)), so a private repository will likely go over and start billing.
 - The code contains no secrets; all of them live in GitHub, Vercel and Turso settings.
+- The daily backups are stored as artifacts of the repository, and in a public repository anyone with a GitHub account can download them. They are encrypted, so the passphrase is then the only protection: use the generated 44-character one from step 5, never a phrase you made up. See [Backups and restoring](#backups-and-restoring).
 - The catch: in a public repository GitHub disables scheduled workflows after 60 days with no repository activity. See [Known limits](#known-limits-of-this-setup).
 
 The code is under the MITNC-1.1 license, in `LICENSE`. It is a source-available license, not an OSI open-source one, so GitHub lists it as "Other".
@@ -179,12 +181,14 @@ Save both in your password manager. Do not create the database with `--tursodb`;
 ```bash
 openssl rand -base64 32    # → ENCRYPTION_KEY
 openssl rand -hex 32       # → CRON_SECRET
+openssl rand -base64 32    # → BACKUP_PASSPHRASE
 ```
 
 Run each once and save the output in your password manager.
 
-- `ENCRYPTION_KEY` encrypts the API keys users store for their monitors. Vercel and the Monitors workflow must have the **same** value. If you lose it or change it, every stored key becomes unreadable and users must enter their keys again.
+- `ENCRYPTION_KEY` encrypts the API keys users store for their monitors, and the Slack and webhook addresses their alerts go to. Vercel and the Monitors workflow must have the **same** value. If you lose it or change it, every stored key and address becomes unreadable and users must enter them again.
 - `CRON_SECRET` lets the daily run tell the site to refresh. Vercel and the Daily workflow must have the same value.
+- `BACKUP_PASSPHRASE` encrypts the database backups the daily workflow makes. Only GitHub needs it, and you: without it no backup can be opened, by anyone. GitHub never shows a secret again, so the password manager holds the only copy you can read.
 
 ## 6. Write your production settings file and migrate
 
@@ -196,7 +200,8 @@ DATABASE_URL=libsql://noisefloor-your-org.turso.io
 DATABASE_AUTH_TOKEN=paste-the-token
 ENCRYPTION_KEY=paste-the-base64-value
 CRON_SECRET=paste-the-hex-value
-NEXT_PUBLIC_SITE_URL=https://noisefloor.vercel.app
+BACKUP_PASSPHRASE=paste-the-other-base64-value
+NEXT_PUBLIC_SITE_URL=https://your-project.vercel.app
 # Add the provider keys you have, to check them with --live:
 # ANTHROPIC_API_KEY=
 # OPENAI_API_KEY=
@@ -237,7 +242,7 @@ It prints the worst-case cost first (one request of up to 32 output tokens per m
 | Name | Value | Required |
 |---|---|---|
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | Yes. Makes Vercel use pnpm 11 from `package.json`; without it Vercel picks pnpm 9 or 10 from the lockfile ([Vercel package managers](https://vercel.com/docs/package-managers), [Corepack](https://vercel.com/docs/builds/configure-a-build#corepack)). |
-| `NEXT_PUBLIC_SITE_URL` | `https://noisefloor.vercel.app` (your project name) | Yes |
+| `NEXT_PUBLIC_SITE_URL` | `https://your-project.vercel.app` (the address Vercel gave the project; confirm it after the first deploy) | Yes |
 | `DATABASE_URL` | from step 4 | Yes |
 | `DATABASE_AUTH_TOKEN` | from step 4 | Yes |
 | `ENCRYPTION_KEY` | from step 5 | Yes |
@@ -245,6 +250,8 @@ It prints the worst-case cost first (one request of up to 32 output tokens per m
 | `NEXT_PUBLIC_CONTACT_EMAIL` | an address you read | Optional: shown in the footer, reply-to on emails |
 | `NEXT_PUBLIC_REPO_URL` | `https://github.com/YOUR-USER/noisefloor` | Optional: shown on the methodology page |
 | `RESEND_API_KEY`, `EMAIL_FROM` | see step 10 | Optional: add later |
+| `OPS_WEBHOOK_URL` | the address of a Slack-compatible incoming webhook | Optional: a message to you when the site records a new error (see [Errors, analytics and page speed](#errors-analytics-and-page-speed)) |
+| `NEXT_PUBLIC_OPERATOR_NAME` | your name or your organisation's | Optional: named in the privacy policy and the terms |
 
 Do **not** add the model provider keys to Vercel (the site never calls the models), and never add `ALLOW_MOCK_PROVIDER`.
 
@@ -257,14 +264,14 @@ Do **not** add the model provider keys to Vercel (the site never calls the model
 **Check the deployed site** (replace the address):
 
 ```bash
-pnpm preflight --env-file .env.deploy --site https://noisefloor.vercel.app
+pnpm preflight --env-file .env.deploy --site https://your-project.vercel.app
 ```
 
 Expect `PASS  GET /api/health`, `WARN  Last completed daily run — none yet`, and `PASS` for both `/api/revalidate` lines (the wrong secret is rejected with HTTP 401, the right one accepted).
 
 **About this Vercel setup**
 
-- Only production deployments build. `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.sh`, which cancels builds for preview branches, because a preview build would otherwise run migrations against the production database. Canceled builds still count toward Hobby's 100 deployments per day ([Ignored Build Step](https://vercel.com/docs/project-configuration/project-settings#ignored-build-step)).
+- Only production and the `staging` branch build. `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore.sh`, which cancels builds for every other preview branch, because the build runs the database migrations and must only ever see its own database (see [Staging](#staging)). Canceled builds still count toward Hobby's 100 deployments per day ([Ignored Build Step](https://vercel.com/docs/project-configuration/project-settings#ignored-build-step)).
 - Node is pinned to 24 by `"engines": { "node": "24.x" }` in `package.json`, which overrides the project setting ([Node versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)). The workflows read `.nvmrc` (also 24).
 - The monitor page (`src/app/monitors/[id]/page.tsx`) sets `maxDuration = 300` so "run now" can finish. 300 seconds is the Hobby maximum ([Vercel functions limits](https://vercel.com/docs/functions/limitations)), so it works on the free plan; nothing in the code needs a paid plan.
 - Security headers (Content-Security-Policy, HSTS, `X-Frame-Options` and others) are set in `next.config.ts`. HSTS and `upgrade-insecure-requests` are only sent when `NEXT_PUBLIC_SITE_URL` starts with `https://`.
@@ -281,6 +288,8 @@ On the **Secrets** tab, click **New repository secret** for each row (name exact
 | `DATABASE_AUTH_TOKEN` | from step 4 | Daily, Monitors |
 | `CRON_SECRET` | same as in Vercel | Daily |
 | `ENCRYPTION_KEY` | same as in Vercel | Monitors |
+| `BACKUP_PASSPHRASE` | from step 5 | Daily: encrypts the backup. Without it the run prints a warning and makes none |
+| `OPS_WEBHOOK_URL` | the address of a Slack-compatible incoming webhook | Daily, Monitors (optional): a message to you when a job crashes |
 | `ANTHROPIC_API_KEY` | your key | Daily: `anthropic/claude-fable-5-2`, `anthropic/claude-haiku-5-5` |
 | `OPENAI_API_KEY` | your key | Daily: `openai/gpt-6.3-astra`, `openai/gpt-6-luna` |
 | `GEMINI_API_KEY` | your key (the name is `GEMINI_`, not `GOOGLE_`) | Daily: four of the tracked models, `google/gemini-3.5-flash-lite`, `google/gemini-3.1-flash-lite`, `google/gemma-4-26b-a4b-it`, `google/gemma-4-31b-it`. Untracked: `google/gemini-4-carbon` and four more (paid key) |
@@ -304,7 +313,7 @@ On the **Variables** tab, click **New repository variable**:
 
 | Variable | Value | Used by |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | the confirmed address from step 7, e.g. `https://noisefloor.vercel.app` | Daily (to refresh the site), Monitors (links in alerts) |
+| `NEXT_PUBLIC_SITE_URL` | the confirmed address from step 7, e.g. `https://your-project.vercel.app` | Daily (to refresh the site), Monitors (links in alerts, uptime check), Smoke test |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | same as in Vercel, if you set it | Monitors (optional) |
 | `RUN_REPS_PER_ITEM` | leave unset (default 1) | Daily (optional, see [What it costs](#what-it-costs)) |
 
@@ -312,7 +321,7 @@ On the **Variables** tab, click **New repository variable**:
 
 Read [What it costs](#what-it-costs) first. Start with one cheap model to prove the pipeline end to end.
 
-**Smoke test (one model, one repeat: 144 requests):**
+**Trial run (one model, one repeat: 144 requests):**
 
 1. Repository → **Actions** → **Daily run** (left column) → **Run workflow** (right).
 2. Branch `main`. **model:** a cheap model you have a key for, for example `anthropic/claude-haiku-5-5`. **reps:** `1`.
@@ -336,7 +345,7 @@ Also run **Monitors** once (**Actions → Monitors → Run workflow**). With no 
 Finally:
 
 ```bash
-pnpm preflight --env-file .env.deploy --site https://noisefloor.vercel.app
+pnpm preflight --env-file .env.deploy --site https://your-project.vercel.app
 ```
 
 should now show `PASS  Last completed daily run — <today>`. Run this line any time you want to know the deployment is healthy; a `WARN` on the last run date is the first sign the schedule stopped.
@@ -401,6 +410,8 @@ Set it up:
 1. On GitHub: your profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Name it, pick the longest expiry offered, choose **Only select repositories** and select this repository, and under **Repository permissions** set **Actions** to **Read and write**. Generate it and copy the token.
 2. In Vercel, add the production variable `GITHUB_DISPATCH_TOKEN` with that token, marked sensitive, and **Redeploy**. From a terminal with the token on the clipboard: `pbpaste | vercel env add GITHUB_DISPATCH_TOKEN production --sensitive`.
 3. Check it: `curl -s -H "Authorization: Bearer <CRON_SECRET>" https://<your-site>/api/cron/daily-run`. The answer names what it did for each workflow: `dispatched`, `skipped` (with the run it found) or `failed` (with GitHub's status code; 401 or 403 means the token is wrong or lacks the permission).
+
+The same daily call also does the site's clean-up, whether or not the fallback is set up: it deletes expired sessions, used links, old attempt counts and old error rows, which the privacy policy promises. `cleanup` in the answer says `done` or `failed`. Without the token the answer is `fallback: not configured` and the call still counts as a success.
 
 Limits to know: on Vercel's free plan a cron job runs once a day, so this covers the daily run fully but starts "Monitors" only once a day, not hourly. Vercel does not retry a failed call. When the token expires the fallback answers 502 until you replace it; GitHub emails you before a token expires.
 
@@ -469,17 +480,9 @@ These are list prices. The four larger Google models are free on Google's free t
 
 **Changing the test suite or graders.** Anything that changes what a model is asked or how it is graded changes the suite version (a hash in `src/core/suite`). Results are only compared within one version, so every model starts a new series and calibrates again (7–10 days without flags). Batch such changes.
 
-**Rotating `ENCRYPTION_KEY`: not supported.** There is no re-encryption tool. Changing the key makes every stored provider key unreadable; users would have to delete and re-add their keys. Only do it if the key leaked, and tell your users.
+**Rotating `ENCRYPTION_KEY`: not supported.** There is no re-encryption tool. Changing the key makes every stored provider key and every Slack or webhook address unreadable; users would have to delete and re-add them. Only do it if the key leaked, and tell your users.
 
-**Rotating other secrets.** `CRON_SECRET`, the Turso token and provider keys can be replaced at any time: update the value in Vercel (then redeploy) and/or GitHub. For Turso, create a new token with `turso db tokens create noisefloor`; to invalidate old ones, see `turso db tokens --help`.
-
-**Backing up the database.** The Free plan keeps 1 day of point-in-time restore. For your own copies:
-
-```bash
-turso db shell noisefloor .dump > noisefloor-$(date +%F).sql
-```
-
-Restore into a new database with `turso db shell <new-db> < noisefloor-2026-12-20.sql` ([`db shell`](https://docs.turso.tech/cli/db/shell)). Keep dumps out of the repository; they contain users' emails and encrypted keys.
+**Rotating other secrets.** `CRON_SECRET`, the Turso token and provider keys can be replaced at any time: update the value in Vercel (then redeploy) and/or GitHub. For Turso, create a new token with `turso db tokens create noisefloor`; to invalidate old ones, see `turso db tokens --help`. A new `BACKUP_PASSPHRASE` applies to new backups only: keep the old one until the last backup made with it has expired.
 
 **Reading logs.**
 - Daily run and monitors: **Actions** → the workflow → a run. The **Summary** shows the per-model table; click the job, then a step, for the full log.
@@ -489,10 +492,198 @@ Restore into a new database with `turso db shell <new-db> < noisefloor-2026-12-2
 
 **When a provider changes or retires a model id.** `preflight --live` shows `not_found`. Update `apiModel` in `src/config/models.ts`. If it is a genuinely different model, give it a new `id` rather than continuing the old series.
 
+## Backups and restoring
+
+**What runs when.** The last steps of every "Daily run" copy the whole database into a fresh SQLite file, check that copy (SQLite's integrity check, every foreign key, and the row count of every table against the source), compress and encrypt it, decrypt it again and repeat the checks, then store the file. So each backup has been restored once by the time it is kept. If any of this fails the run turns red and GitHub emails you. The script is `scripts/backup.ts`; its first comment describes the file format (gzip, then AES-256-GCM with a key made from `BACKUP_PASSPHRASE`, which must have at least 32 characters). The number of rows in each table is encrypted too. The job log shows only the number of tables, the total number of rows, the file size and its SHA-256; run `pnpm backup verify <file>` yourself to see the count of each table.
+
+**Where the files are.** Each is an artifact of its run, named after the UTC day, such as `noisefloor-2026-12-27`, and GitHub deletes it after 14 days. A second run on the same day makes a second backup.
+
+- **Space.** GitHub Free includes 500 MB of storage for artifacts ([GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). On 26 December 2026 the database was about 6 MB, so 14 daily copies stay under 84 MB even before compression. The allowance is reached when one backup is about 35 MB (500 / 14); the size is in the log of the backup step. When you get near it, lower `retention-days` in `daily-run.yml`.
+- **What they hold.** Everything in the database: users' email addresses, password hashes, encrypted provider keys and alert addresses, and the prompts and replies of their monitors. Whoever can read the repository can [download its artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts). If you make it public that is everyone with a GitHub account, and the passphrase is then the only protection.
+- **Copies you make.** The privacy policy tells users that backups expire within 14 days, which GitHub does for the artifacts. Delete any backup you download or make by hand within 14 days too.
+- **Deleted accounts.** Data a user has deleted stays in the older backups until those expire.
+- **What they do not hold.** The secrets. A restored database is only useful with the same `ENCRYPTION_KEY`, so keep that in your password manager too.
+
+Turso also keeps its own history: on the Free plan you can go back to any moment in the last 24 hours ([point-in-time recovery](https://docs.turso.tech/features/point-in-time-recovery)).
+
+**Check or open a backup.** Work outside the project folder, because an opened backup is personal data in the clear. The run id is in the address of the run's page, or in the first column of `gh run list --workflow daily-run.yml`.
+
+```bash
+mkdir -p ~/noisefloor-backups
+gh run download <run-id> --name noisefloor-2026-12-27 --dir ~/noisefloor-backups
+
+# checks only
+(set -a && . ./.env.deploy && pnpm backup verify ~/noisefloor-backups/noisefloor-2026-12-27.nfbak)
+
+# a plain SQLite file
+(set -a && . ./.env.deploy && pnpm backup decrypt ~/noisefloor-backups/noisefloor-2026-12-27.nfbak --out ~/noisefloor-backups/noisefloor-restored.db)
+```
+
+To make a backup by hand, for example before a risky migration: `pnpm backup create --out ~/noisefloor-backups/before-change.nfbak` with the same `.env.deploy` prefix.
+
+**Restore: turn a copy into the live database.** Both ways create a new database and leave the old one alone, so you can still change your mind. Whatever was written after the copy was taken is missing from it.
+
+1. Stop the two jobs that write: `gh workflow disable daily-run.yml` and `gh workflow disable monitors.yml`.
+2. Create the new database, one of:
+   - **The last 24 hours, from Turso's history** (the time in UTC): `turso db create noisefloor-restored --from-db noisefloor --timestamp 2026-12-27T09:00:00Z`
+   - **From a backup:** decrypt it as above, then `turso db import ~/noisefloor-backups/noisefloor-restored.db`. The database takes the file's name without `.db` ([`db import`](https://docs.turso.tech/cli/db/import)).
+3. Get its address and a token: `turso db show noisefloor-restored --url` and `turso db tokens create noisefloor-restored`. Put both in `.env.deploy` and run `pnpm preflight --env-file .env.deploy`: it must say `PASS  Database reachable` and `PASS  Migrations`.
+4. Change `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in Vercel and redeploy, then change both GitHub secrets.
+5. `gh workflow enable daily-run.yml` and `gh workflow enable monitors.yml`, start "Smoke test" by hand, and delete the decrypted file. Destroy the old database only when you are sure: `turso db destroy noisefloor`.
+
+**Restore drill, 26 December 2026.** The whole path was run once for real: a backup of the production database (19 tables, 5,328 samples, 1.5 MB encrypted), `verify`, `decrypt`, `turso db import` into a scratch database, then a second backup taken from that restored database. All 19 table counts matched, and the scratch database and the decrypted file were then deleted. It showed one thing worth knowing: for its first minutes a database that Turso has just imported reads slowly (about 9 seconds for 500 samples), so run `pnpm preflight` against it and give it a few minutes before you point the site at it. `pnpm backup` falls back to smaller pages when a source is that slow.
+
+## Rolling back a bad deploy
+
+**Fastest: point the site back at the previous deployment.** Vercel project → **Production Deployment** → **Instant Rollback**, or from the project folder:
+
+```bash
+vercel rollback
+```
+
+It takes effect at once because nothing is rebuilt. On the Hobby plan you can go back only to the deployment just before the current one ([Instant Rollback](https://vercel.com/docs/instant-rollback)). The old deployment comes back with the environment variables and the cron job it was built with.
+
+**After a rollback, pushes to `main` no longer go live.** Vercel still builds them, but stops pointing the site at new deployments until you promote one ([undo a rollback](https://vercel.com/docs/instant-rollback#undo-a-rollback)). So:
+
+1. Undo the change in the code as well: `git revert <commit>`, then `git push`. Wait for the deployment to be **Ready**.
+2. Make it live, which also switches automatic deployment back on: `vercel promote <address of the new deployment>`.
+3. Start "Smoke test" by hand (**Actions → Smoke test → Run workflow**). A rollback or a promotion does not start it.
+
+**To go back further than one deployment,** or when a few minutes do not matter, skip the rollback: `git revert <commit>` and push. That builds and goes live like any other push.
+
+**When a database migration is the problem.** Migrations run during the build (`pnpm db:migrate && pnpm build`), before the new version is live, and they only go forward. No rollback, promotion or `git revert` undoes one.
+
+- **The rule that keeps rollbacks safe:** a migration must leave the version that is live now working. Add tables and columns in one deploy. Remove or rename the old ones in a later deploy, when no version you might roll back to needs them.
+- **A migration that fails** is applied not at all: its statements run in one transaction, the build stops, and the old version stays live. Fix the migration and push.
+- **A migration that worked but was wrong:** never edit or delete its file, because the database has recorded it as done. Change `src/db/schema.ts`, run `pnpm db:generate` and push the new migration that corrects it.
+- **Reverting a commit that contains a migration:** keep the migration, or the files and the database no longer agree. `git revert --no-commit <commit>`, then `git restore --source=HEAD --staged --worktree drizzle src/db/schema.ts`, then `git commit`.
+- **A migration that destroyed data:** roll the site back, then restore a copy from before it ("Backups and restoring"). The build log has the time.
+- While the site is rolled back, a push still builds, and so still migrates the live database.
+- **The same rule holds for how data is written, not only for tables.** The release that started encrypting Slack and webhook alert addresses (27 December 2026) is an example: an alert address saved after it cannot be read by the version before it, whose account page would fail for that user. Before rolling back across a change like that, check whether such rows exist (`turso db shell noisefloor "select count(*) from alert_channels where target <> ''"`); if they do, fix forward instead.
+
+## Smoke test and uptime check
+
+**Smoke test: did this deploy break the site?** `scripts/smoke.ts` reads the live site and checks that the main pages answer, every page in the sitemap has its title, description, canonical address and structured data, the share images, text files, feed and API work, signed-out visitors are sent to the right place, the protected endpoints refuse a call without the secret, and the security headers are there. It changes nothing and needs nothing installed but Node 24, so you can also run it yourself against the live address:
+
+```bash
+(set -a && . ./.env.deploy && node scripts/smoke.ts --site "$NEXT_PUBLIC_SITE_URL")
+```
+
+`.github/workflows/smoke.yml` runs it after every production deployment. Vercel reports a finished deployment to GitHub as a [commit status](https://vercel.com/docs/git/vercel-for-github#commit-status), and that starts the workflow ([`status` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#status)). Under **Actions** each deployment therefore shows one skipped run (deployment started) and one real run (deployment finished). Skipped runs cost nothing.
+
+When it fails, the workflow opens an issue assigned to you, "The smoke test failed on the live site", or adds a comment to the one that is open. GitHub emails you about issues assigned to you, unless you turned email off for "Participating" in your [notification settings](https://github.com/settings/notifications). The red run itself sends no email: GitHub notifies whoever started a run ([notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)), and that is Vercel's bot. Close the issue when it is fixed.
+
+**Uptime and freshness check: is the site up, with current readings?** The last step of the hourly "Monitors" job runs `scripts/ops-check.ts`. It fails when `/api/health` is not healthy, or when fewer than half of the tracked models have a scored answer for the day that is due: today from 14:00 UTC on, yesterday before that. The message names the models that are behind. The cut-off is that late because GitHub has started the daily run up to seven hours late. Monitors still run when the check fails. The run turns red, and GitHub emails the person who last changed the workflow's schedule.
+
+```bash
+(set -a && . ./.env.deploy && node scripts/ops-check.ts --site "$NEXT_PUBLIC_SITE_URL")
+```
+
+It has two limits. It runs only when GitHub starts the hourly job, which on this repository has been every few hours rather than every hour. And if GitHub stops running schedules altogether, nothing runs and nothing emails you. For a faster and independent signal, point an outside uptime checker at `/api/health`: it answers HTTP 503 when the database cannot be reached.
+
+## Errors, analytics and page speed
+
+**Errors.** Errors are kept in the site's own database, in the table `error_events`, because Vercel's free plan keeps runtime logs only briefly. Four things write to it:
+
+- **the server** (`src/instrumentation.ts`): any request that fails with an error nobody handled;
+- **handled failures that matter**: an email that could not be sent, and a model whose daily run stopped early because its first calls all failed (an expired key looks like this);
+- **the two scheduled jobs** when they crash;
+- **the browser**: the error page reports what the server could not have seen, through `POST /api/client-errors`.
+
+A row is one distinct error with a count, its first and last time, and a short summary. For the first three the summary is the error's name and where it was thrown, never a query, a prompt, a reply or an address. A browser row is different: its summary is the browser's own error message, cut to 200 characters with email addresses removed, and anyone can post one. Treat browser rows as unverified hints. At most 200 are kept, and they cause at most one message every six hours, with fixed wording. Rows not seen for 90 days are deleted by the daily run.
+
+To see recent errors, run `(set -a && . ./.env.deploy && pnpm ops:errors)`; add `--days 30` to look further back. Each line is one distinct error with how often it happened, and "Reference" is the number the error page showed for its latest occurrence. To get a message when something new breaks, create an incoming webhook in Slack, Google Chat or Mattermost and save its address as `OPS_WEBHOOK_URL` in Vercel (then redeploy) and in the GitHub Actions secrets; you get one message per new error, repeated at most every six hours while it continues.
+
+**Test the alarm after a deploy.** `GET /api/ops/self-test` fails on purpose when it is called with the cron secret, so you can see an error arrive:
+
+```bash
+(set -a && . ./.env.deploy && curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $CRON_SECRET" "$NEXT_PUBLIC_SITE_URL/api/ops/self-test")   # 500 is the right answer
+(set -a && . ./.env.deploy && pnpm ops:errors)                                                                                                                # the SelfTestError row: new, or with a higher count and a fresh "last seen"
+```
+
+Server code logs through `src/server/log.ts`: one JSON line per event, with a level, an event name and plain fields. Vercel shows these under **Logs**; the jobs' lines are in each run's log on GitHub.
+
+**Visitor analytics and page speed.** The site loads [Vercel Web Analytics](https://vercel.com/docs/analytics) and [Speed Insights](https://vercel.com/docs/speed-insights) on the production deployment only (`src/components/site/Telemetry.tsx`). Both are cookieless. The site reports public pages only: nothing is sent for the signed-in area or for the password-reset and email-confirmation pages, query strings are removed, and nothing is sent when the browser signals Global Privacy Control or Do Not Track. The privacy policy says the same; change both together.
+
+- **Switch Web Analytics on once:** Vercel project → **Analytics** → **Enable**, then redeploy ([quickstart](https://vercel.com/docs/analytics/quickstart)). Until then its script answers 404 and nothing is counted.
+- **Free-plan limits** ([Web Analytics](https://vercel.com/docs/analytics/limits-and-pricing), [Speed Insights](https://vercel.com/docs/speed-insights/limits-and-pricing)): Web Analytics 50,000 events a month across all your projects; Speed Insights 10,000 events over 30 days. At the limit collection pauses; there is no charge.
+
+## Staging
+
+A second copy of the site for trying a change before production gets it. Its main use is a database migration, because migrations run during the build and only go forward.
+
+| Part | Where |
+|---|---|
+| Code | the `staging` branch on GitHub |
+| Site | Vercel's preview deployment of that branch: `https://<project>-git-staging-<team>.vercel.app` (`vercel ls` shows the address) |
+| Database | `noisefloor-staging` on Turso |
+| Settings | Vercel → **Settings → Environment Variables**, scoped to **Preview** and the branch `staging`; a copy in `.env.staging` on your machine (ignored by git) |
+
+**How it is kept apart from production**
+
+- `scripts/vercel-ignore.sh` builds only production and the `staging` branch. Every other preview is skipped.
+- The staging variables exist for that branch only: its own `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `ENCRYPTION_KEY`, `CRON_SECRET` and `NEXT_PUBLIC_SITE_URL`. The Preview environment holds no production variable, so a preview build cannot migrate the production database.
+- Vercel puts preview deployments behind its own sign-in and serves them with `X-Robots-Tag: noindex`. In a browser only you can open it, signed in to Vercel. From a terminal: `vercel curl /models.md --deployment <address>`.
+- No scheduled job runs against staging and it has no model keys. Its readings are the copy taken from production when it was last refreshed, with every account removed.
+
+**Try a change**
+
+```bash
+bash scripts/check-secrets.sh           # CI does not run on the staging branch, so run its first check yourself
+git push origin HEAD:staging            # add --force if staging has other commits
+vercel ls | head -5                     # wait for the Preview deployment to be Ready
+vercel curl /models.md --deployment <address>
+```
+
+The build runs `pnpm db:migrate` against the staging database first, so a migration that fails or misbehaves shows up here and not in production. Then push the same commit to `main`.
+
+**Refresh staging's data from production.** This deletes the staging database and makes a new copy without accounts:
+
+```bash
+turso db destroy noisefloor-staging --yes
+turso db create noisefloor-staging --from-db noisefloor
+turso db shell noisefloor-staging "delete from monitor_samples; delete from monitor_events; delete from monitor_runs; delete from monitor_prompts; delete from monitors; delete from alert_deliveries; delete from alert_channels; delete from provider_keys; delete from email_tokens; delete from sessions; delete from rate_limits; delete from users;"
+turso db tokens create noisefloor-staging     # then: vercel env update DATABASE_AUTH_TOKEN preview staging, and the same line in .env.staging
+```
+
+## Spend caps and billing alerts
+
+Nothing in this setup can charge you as it stands: every service is on a free plan with no payment method, and each one stops when its allowance runs out. What "stops" means differs, so it is worth knowing which limit bites first. Checked on 26 December 2026.
+
+| Service | Plan | At the limit | Alerts |
+|---|---|---|---|
+| Vercel | Hobby | The project is paused, in most cases for 30 days, and a paused Hobby team does not resume by itself ([Hobby plan](https://vercel.com/docs/plans/hobby), [fair use](https://vercel.com/docs/limits/fair-use-guidelines)). Spend Management is for Pro and Enterprise only ([Spend Management](https://vercel.com/docs/spend-management)). | Nothing to set on Hobby. Usage is under **Usage** in the dashboard. |
+| Turso | Free, overages off (`turso plan show` prints "Overages disabled") | Queries over a quota fail with a `BLOCKED` error ([usage and billing](https://docs.turso.tech/help/usage-and-billing)). | `turso plan show` lists use against every quota. |
+| GitHub Actions | GitHub Free; the **Actions** budget is $0 and blocks paid usage | Jobs in private repositories stop starting once the month's included $12 of runner time and 500 MB of artifacts are used ([Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). Standard runners are free in public repositories. | "Included usage alerts" is on: GitHub emails at 90% and 100% of the included amount (**Settings → Billing and licensing → Budgets and alerts**). |
+| Cloudflare Workers AI | Free | 10,000 Neurons a day; further requests fail with an error until 00:00 UTC ([pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)). The daily run stores those as API errors, never as failed tests. | None. |
+| Google Gemini API | Free tier | Requests over a rate limit get an error ([rate limits](https://aistudio.google.com/docs/rate-limits)). A project reaches a paid tier only when billing is set up on it ([billing](https://aistudio.google.com/docs/billing)). **Check once** in AI Studio that the key's project shows the free tier. | None. |
+| OVHcloud, Z.ai, Kilo | Free endpoints | See "Running for free" in step 1. | None. |
+
+**The limit that bites first is GitHub Actions, while the repository is private.** The $12 is shared by all your private repositories, and at $0.006 a minute for a Linux runner it buys about 2,000 minutes. A full daily run took 76 minutes on 26 December 2026. That alone is about 2,300 minutes over 30 days, before the hourly job, CI and any retry. So some time in the second half of each month the daily run, the monitors, the backups and the smoke test all stop until the 1st, and the site shows old readings. Two ways out, both free:
+
+- **Make the repository public.** Standard runners then cost nothing. Read "What they hold" under [Backups and restoring](#backups-and-restoring) first: backups are encrypted because a public repository's artifacts can be downloaded by others.
+- **Run the jobs on a machine of your own** as a [self-hosted runner](https://docs.github.com/en/actions/concepts/runners/self-hosted-runners). The job's secrets are then present on that machine while it runs.
+
+**If you add a payment method anywhere,** set that service's own cap the same day: a GitHub budget that stops usage, Turso overages left off, Vercel Spend Management with the pause switch on (a budget alone does not stop usage there), and a budget alert on any model provider you pay.
+
+## When the custom domain arrives
+
+The site runs on a `vercel.app` address today. These steps move it to a domain you own and switch on what needs one. Do them in order; steps 10 to 12 above have the detail.
+
+1. **Domain and HTTPS.** Add the domain in Vercel (step 11). Vercel issues the certificate itself. The site already sends `Strict-Transport-Security`.
+2. **Tell the site its address.** Set `NEXT_PUBLIC_SITE_URL` to the new address in Vercel (production), in the GitHub variable and in `.env.deploy`, then redeploy. Canonical links, the sitemap, `robots.txt`, `llms.txt`, share images and structured data all follow that one value.
+3. **Send the old address to the new one.** In Vercel → **Settings → Domains**, set the `vercel.app` address to redirect to the new domain, so links and anything a search engine has already seen keep working.
+4. **Check:** `pnpm preflight --env-file .env.deploy --site https://your-domain.com`, then `node scripts/smoke.ts --site https://your-domain.com`.
+5. **Email (step 10).** Add the domain in Resend and copy its DNS records: they are the SPF and DKIM records. Add a DMARC record as well (a `TXT` record at `_dmarc.your-domain.com`; start with `v=DMARC1; p=none; rua=mailto:<an inbox you read>` and tighten it once the reports look right). Then set `RESEND_API_KEY` and `EMAIL_FROM` in Vercel and GitHub.
+6. **Test what email switches on,** with a real inbox: create an account and confirm the address from the email, then use "Forgot password" and sign in with the new password. Both flows are covered by tests (`src/server/auth/flows.test.ts`), but until this step they have never sent a real email.
+7. **Search engines (step 12),** under the Google account that should own them. With a domain you can use a **Domain** property, verified by a DNS record. Replace `GOOGLE_SITE_VERIFICATION` if you use the HTML tag method again, and submit `sitemap.xml`.
+8. **Who runs the site.** Set `NEXT_PUBLIC_OPERATOR_NAME` and `NEXT_PUBLIC_CONTACT_EMAIL` in Vercel and redeploy: the privacy policy and the terms then name who runs the site, and show their contact section once the email is set.
+9. **Outside checks.** Point any uptime monitor at `https://your-domain.com/api/health`.
+
 ## Known limits of this setup
 
 - **GitHub scheduled runs can start late**, especially around the start of each hour ([GitHub: schedule event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)). The daily run is set to 03:41 UTC so that even a late start counts for the same UTC day.
-- **The 60-day rule.** In a public repository, GitHub disables scheduled workflows after 60 days with no repository activity (same page). The site keeps showing old data and no alerts go out. To prevent it, push a commit now and then. To notice it, run `pnpm preflight --site …` (it warns when the last completed run is older than yesterday) or point an uptime checker at `/api/health`, which returns `lastRunDay`. To undo it: **Actions** → the workflow → **Enable workflow**. A keep-alive workflow that commits automatically was not added because it would need write access to the repository.
+- **The 60-day rule.** In a public repository, GitHub disables scheduled workflows after 60 days with no repository activity (same page). The site keeps showing old data and no alerts go out. To prevent it, push a commit now and then. The check in the Monitors job stops with it, so it cannot tell you. To notice it, run `pnpm preflight --site …` (it warns when the last completed run is older than yesterday) or point an outside uptime checker at `/api/health`, which returns `lastRunDay`. To undo it: **Actions** → the workflow → **Enable workflow**. A keep-alive workflow that commits automatically was not added because it would need write access to the repository.
 - **One run a day, at one time.** Speed and errors depend on provider load at 03:41 UTC; a problem that only appears at other hours is not seen. Quality is measured once a day, so a change shows up the day after it happens at the earliest.
 - **Job length.** GitHub-hosted jobs stop after 6 hours ([Actions limits](https://docs.github.com/en/actions/reference/limits)); the daily job is capped at 300 minutes. If a provider is extremely slow and the job is cut off, the samples already stored are kept and the next run tops up.
 - **Monitors run hourly, not on the minute.** A monitor that falls due between two runs waits for the next one, so an hourly monitor runs once in each hour, up to about an hour after its due time.
@@ -515,4 +706,7 @@ Restore into a new database with `turso db shell <new-db> < noisefloor-2026-12-2
 | Daily run fails with `No model could be run` | No provider key secret is set, or every key is wrong | Step 8; check each model's line in the log. |
 | Daily run fails with `Not a tracked model` | Typo in the **model** input | Use the ids from `src/config/models.ts`, such as `anthropic/claude-haiku-5-5`. |
 | Monitors fail with a decryption error | `ENCRYPTION_KEY` differs between Vercel and GitHub | Make them identical. Keys stored under a different value must be re-entered. |
+| No "Smoke test" run after a deployment | It was a rollback or a promotion, or it was uploaded from a folder with `vercel deploy` instead of built from a commit on `main` | Start it by hand: **Actions → Smoke test → Run workflow**. |
+| CI fails at `check-secrets.sh` | A tracked file holds something shaped like a real key | The log names the file and line. If the key is real, replace it at the provider first, then remove it. An invented key in a test must be shorter than a real one. A placeholder after a name such as `..._KEY=` must not look random: write it in lower case, like `paste-the-key`. |
+| CI fails at `pnpm audit` | A shipped dependency has a published hole rated high or critical | `pnpm audit --prod` names the package and the fixed version. Update it, or merge Dependabot's pull request. |
 | Scheduled runs stopped | 60-day rule, or the workflow was disabled | **Actions** → workflow → **Enable workflow**; push a commit. |

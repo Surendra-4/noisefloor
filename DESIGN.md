@@ -483,12 +483,13 @@ Spacing is a 4px-based scale of nine steps (4, 8, 12, 16, 24, 32, 48, 64, 96px).
 - Between sections: 64px on data and app pages, 96px at display scale (home, reading), one step less below 56rem.
 - Section title to intro 8px; title or intro to content 24px.
 - The footer's own top margin (64px, 96px from 56rem) is the only space before the footer; pages add no bottom padding.
+- The footer has four link groups: Data, Method, Monitors and Site (About, Privacy, Terms). On phones they sit two by two; from 56rem they share one row with the identity block.
 
 Sizes for things you touch come from their own scale: 32px compact controls (segmented items from 40rem), 40px default controls and the smallest tap target, 52px for a section's one main action (the hero search, large buttons); table rows 56px, table heads and dense rows 40px; the top bar 64px.
 
 Breakpoints are 40rem (tables unstack, the question scale appears, help text drops to 13px), 56rem (desktop navigation, the page header's side column, the wider section rhythm) and 64rem (the record key moves beside its heading, the widest table columns, the side rail). One table adds a step: the monitors list shows its Schedule column only from 77rem, the full page width, because six columns do not fit below it.
 
-On phones, entity tables (home results, the models list, monitors) stack each row into a full-bleed block padded by the gutter, separated by hairlines only: name and state, maker and pass rate, then the record line. Tables of figures keep their frame and scroll sideways. Tap targets stay at least 40px high; help, callout and empty-state text stays at least 14px.
+On phones, entity tables (home results, the models list, monitors) stack each row into a full-bleed block padded by the gutter, separated by hairlines only: name and state, maker and pass rate, then the record line. Tables of figures keep their frame and scroll sideways. Tap targets stay at least 40px high; help, callout and empty-state text stays at least 14px. On touch screens the whole row opens the model; the dips in its record line are not separate links there.
 
 **The Single Edge Rule.** Nothing extends past the page column except a phone entity table running edge to edge.
 
@@ -563,11 +564,12 @@ Plain web buttons: confident, short, never decorated.
 
 ### Navigation
 - **Top bar:** sticky, Paper White, 64px tall, one Hairline below. Brand mark and an 18px semibold wordmark at the left; section links 14px medium Muted Slate, turning Ink Slate on hover; the current section takes a 2px Ink Slate underline at the bar's bottom edge. The account action sits at the far right as a secondary button.
-- **Phones (below 56rem):** a secondary "Menu" button opens a full-width panel under the bar with the float shadow: 48px rows in 16px Ink Slate separated by Slate Mist hairlines, the current page underlined 2px, the account button full width below.
+- **Phones (below 56rem):** a secondary "Menu" button opens a full-width panel under the bar with the float shadow: 48px rows in 16px Ink Slate separated by Slate Mist hairlines, the current page underlined 2px, the account button full width below. It closes on Escape, on a press outside it, when focus leaves it and when a link in it is followed.
 - **Breadcrumbs:** 14px Muted Slate links with chevron separators, the current page in Ink Slate. They never start with "Home"; top-level pages have none.
 - **Segmented control:** a Slate Mist track with 4px padding and 8px corners; items 14px medium Muted Slate; the current item is a Paper White segment with the rest lift. 40px tall on phones, 32px from 40rem.
 - **Links:** links in sentences are underlined at 1px and thicken to 2px on hover. Standalone links ("See all changes") are 14px medium blue with no underline until hover and sit at the right end of a section's heading line. Linked headings and row titles stay Ink Slate and underline on hover.
 - **Inline disclosure:** a link-blue 14px medium label followed by a 16px chevron that turns 180° when open, at least 40px tall. Inline disclosures, reading-page folds and form disclosures open and close over 200ms where the browser can animate to an automatic height, and simply open elsewhere.
+- **Pending link:** when a navigation has taken 300ms, a 12px ring in the link's own colour appears 3px after its words (top bar, phone menu, account link, model and monitor rows). It takes no room, so nothing moves; under reduced motion it is shown still. A fast navigation never shows it.
 
 ### Tables
 - **Frame:** 1px Hairline, 12px corners, Paper White; a wide table scrolls sideways inside its frame.
@@ -581,7 +583,7 @@ Plain web buttons: confident, short, never decorated.
 - **Calibration progress:** a Meter worded "Day 3 of 7" (public models) or "Run 3 of 7" (monitors).
 - **Simulated tag:** 20px tall, dashed Control Border, Slate Mist fill, 6px corners, 12px medium Muted Slate. It sits on every piece of mock data.
 - **Tooltip:** Ink Slate ground, white 13px text, 8px corners, 8px by 12px padding, float shadow. Near either edge it slides inward and stays inside the line or plot.
-- **Code:** blocks on Slate Wash with a Hairline, 10px corners, 16px by 24px padding, 14px mono at 1.6. Inline code on Slate Mist with 6px corners.
+- **Code:** blocks on Slate Wash with a Hairline, 10px corners, 16px by 24px padding, 14px mono at 1.6. Inline code on Slate Mist with 6px corners. Long lines wrap, so a block never scrolls sideways.
 
 ### The Record Line
 The signature: one line per model across the day's questions, read left to right like a strip-chart record.

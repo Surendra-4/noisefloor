@@ -11,6 +11,7 @@ How the method works, including the false-alarm budget and what the detector can
 3. The change detector (`src/core/stats`) compares each day with the model's own baseline and records events only past a threshold set from a false-alarm budget.
 4. The daily run asks the site to refresh (`POST /api/revalidate`), and the cached public pages re-read the database.
 5. A second workflow runs `pnpm run:monitors` every hour for users' private monitors and sends alerts by email, Slack or webhook.
+6. The site keeps an eye on itself: each daily run ends with an encrypted, restore-tested database backup, the hourly job checks that the site is up and its readings are current, and a smoke test reads the live site after every deployment.
 
 ## Run it locally
 
@@ -37,6 +38,10 @@ The simulated models are labelled as simulated everywhere on the site. To try pr
 | `pnpm run:daily` | The public daily run. `--model <id>` (repeatable) and `--reps <n>` narrow it. |
 | `pnpm run:monitors` | Run every private monitor that is due, then exit. |
 | `pnpm audit:detector` | Simulation audit of the detector; writes the report the methodology page shows. |
+| `pnpm smoke --site <url>` | Smoke test of a deployed site: pages, sitemap, structured data, API, redirects, security headers. Read-only. |
+| `pnpm ops:check --site <url>` | Is the site healthy, and are its readings current? |
+| `pnpm ops:errors` | List the errors the site and its jobs have recorded (`--days <n>`, default 7). |
+| `pnpm backup` | `create --out <file>`, `verify <file>` or `decrypt <file> --out <database>`. Encrypted copies of the database; needs `BACKUP_PASSPHRASE`. |
 | `pnpm preflight` | Check configuration before and after deploying. `--site <url>` checks the deployed site; `--live` sends one tiny request per model (costs a few tokens). |
 
 ## Layout
@@ -51,9 +56,9 @@ The simulated models are labelled as simulated everywhere on the site. To try pr
 | `src/db` | Drizzle schema (SQLite/libSQL), client, read queries, test helper. |
 | `src/server` | Server-side services: pipeline (runner, detector job), auth, monitors, alerts, email. |
 | `src/app`, `src/components` | Next.js App Router pages and UI. |
-| `scripts` | CLI entry points run by `tsx` (daily run, monitors worker, migrations, demo seed, preflight). |
+| `scripts` | Command-line entry points: daily run, monitors worker, migrations, demo seed, preflight, backup, smoke test, uptime check. |
 | `drizzle` | Generated SQL migrations. |
-| `.github/workflows` | CI, the daily run and the hourly monitors worker. |
+| `.github/workflows` | CI, the daily run with its backup, the hourly monitors worker with the uptime check, and the smoke test. |
 
 ## Testing
 
@@ -62,8 +67,19 @@ pnpm exec next typegen   # once on a fresh clone: generates the route types type
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
-Tests sit next to the code as `*.test.ts`. Database tests get a fresh, migrated database in a temp file from `createTestDb()` in `src/db/testing.ts`. CI (`.github/workflows/ci.yml`) also migrates an empty database and runs a production build.
+Tests sit next to the code as `*.test.ts`, in `src` and in `scripts`. Database tests get a fresh, migrated database in a temp file from `createTestDb()` in `src/db/testing.ts`. No test calls a model API.
 
-## Deploying
+On every push to `main` and every pull request, CI (`.github/workflows/ci.yml`) looks for committed secrets (`scripts/check-secrets.sh`), audits the shipped dependencies, runs the checks above, migrates an empty database and makes a production build. After the deployment, `.github/workflows/smoke.yml` runs `scripts/smoke.ts` against the live site. Dependabot proposes dependency updates once a month.
 
-The site runs on Vercel, the database on Turso, and the scheduled work on GitHub Actions, all on free tiers; the model API calls are paid to each provider. [DEPLOY.md](DEPLOY.md) is the step-by-step runbook.
+## Deploying and operating
+
+The site runs on Vercel, the database on Turso, and the scheduled work on GitHub Actions, all on free tiers. The tracked models are free to call; a model that needs a paid key is billed by its provider. A push to `main` deploys, and the build applies the database migrations.
+
+[DEPLOY.md](DEPLOY.md) is the runbook:
+
+- [first deployment, step by step](DEPLOY.md#contents)
+- [day-two operations](DEPLOY.md#day-two-operations): adding a model, rotating secrets, reading logs
+- [backups and restoring](DEPLOY.md#backups-and-restoring)
+- [rolling back a bad deploy](DEPLOY.md#rolling-back-a-bad-deploy)
+- [smoke test and uptime check](DEPLOY.md#smoke-test-and-uptime-check)
+- [known limits](DEPLOY.md#known-limits-of-this-setup) and [troubleshooting](DEPLOY.md#troubleshooting)
