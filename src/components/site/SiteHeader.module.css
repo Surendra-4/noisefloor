@@ -8,11 +8,16 @@
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
+/* Below 56rem the bar may wrap: with the browser's text size doubled, the brand and Menu cannot share a
+   phone's width, and Menu then takes a second line instead of leaving the screen. At the usual text size
+   they fit on one line and the bar keeps its height. */
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-7);
-  height: var(--header-height);
+  gap: var(--space-2) var(--space-7);
+  min-height: var(--header-height);
+  padding-block: var(--space-2);
 }
 
 .brand {
@@ -188,6 +193,12 @@
 }
 
 @media (min-width: 56rem) {
+  .bar {
+    flex-wrap: nowrap;
+    height: var(--header-height);
+    padding-block: 0;
+  }
+
   .desktopNav {
     display: flex;
   }
