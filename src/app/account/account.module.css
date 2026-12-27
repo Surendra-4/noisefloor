@@ -98,6 +98,18 @@
   list-style: none;
 }
 
+/* ---- Sign out, in the page header's actions ---- */
+
+/* The button sits in the header's row of actions; a failed sign-out's message takes the line under it. */
+.signOut {
+  display: contents;
+}
+
+.signOutStatus {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
 @media (min-width: 40rem) {
   .panels {
     gap: var(--space-6);

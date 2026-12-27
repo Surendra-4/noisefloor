@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
 import { Badge } from '@/components/Badge';
-import { Button } from '@/components/Button';
 import { Callout } from '@/components/Callout';
 import { EmptyState } from '@/components/EmptyState';
 import { formatDay, formatPlural } from '@/components/format';
@@ -22,7 +21,6 @@ import { deleteProviderKey } from '@/server/accounts/actions';
 import { listChannels } from '@/server/accounts/channels';
 import { keyProviders, listProviderKeys } from '@/server/accounts/keys';
 import { getAccountCreatedAt } from '@/server/accounts/profile';
-import { logOut } from '@/server/auth/actions';
 import { requireUser } from '@/server/auth/current-user';
 import { PASSWORD_MIN } from '@/server/auth/password';
 import { isEmailConfigured } from '@/server/email';
@@ -31,6 +29,7 @@ import { ChannelForm } from './ChannelForm';
 import { KeyForm } from './KeyForm';
 import { ChangePasswordForm, DeleteAccountForm } from './PasswordForms';
 import { ChannelItem, EmailItem } from './rows';
+import { SignOut } from './SignOut';
 import styles from './account.module.css';
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false } };
@@ -57,13 +56,7 @@ export default function AccountPage() {
       <PageHeader
         title="Account"
         description="Your email address, provider keys, alert channels and password."
-        actions={
-          <form action={logOut}>
-            <Button type="submit" variant="secondary">
-              Sign out
-            </Button>
-          </form>
-        }
+        actions={<SignOut />}
       />
       <AccountSettings />
       {/* /account#password opens the change-password form it points at. */}

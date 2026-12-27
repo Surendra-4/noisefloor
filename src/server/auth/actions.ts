@@ -58,8 +58,8 @@ export async function logIn(_prev: Prev, form: FormData): Promise<ActionResult> 
   redirect(safeNext(form.get('next')) ?? AFTER_LOGIN);
 }
 
-/** Redirects to the home page. */
-export async function logOut(): Promise<void> {
+/** No fields, so it names no parameters; forms still send it (previousState, formData). Redirects to the home page. */
+export async function logOut(): Promise<ActionResult> {
   const value = (await cookies()).get(SESSION_COOKIE)?.value;
   if (value) await deleteSession(getDb(), value);
   await clearSessionCookie();
