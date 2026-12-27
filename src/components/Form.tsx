@@ -11,10 +11,10 @@ import {
   cloneElement,
   isValidElement,
   useId,
+  type ComponentProps,
   type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
 import { AlertIcon, ChevronDownIcon } from './icons';
@@ -89,7 +89,7 @@ export function Textarea({ className, data, ...props }: TextareaHTMLAttributes<H
 }
 
 /** Native select with the site's chevron. */
-export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+export function Select({ className, children, ...props }: ComponentProps<'select'>) {
   return (
     <span className={styles.selectWrap}>
       <select className={cx(styles.control, styles.select, className)} {...props}>

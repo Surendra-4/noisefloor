@@ -31,7 +31,7 @@
 /* Room for the icon; doubled class to outrank the control's own padding. */
 .searchInput.searchInput {
   padding-inline-start: 2.25rem;
-  /* The hint is long; where it does not fit (Safari at 320px) it ends in an ellipsis, not mid-word. */
+  /* Should a hint ever not fit, it ends in an ellipsis, not mid-word. */
   text-overflow: ellipsis;
 }
 

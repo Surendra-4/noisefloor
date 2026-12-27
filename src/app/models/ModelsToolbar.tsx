@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/Button';
 import { Input, Select } from '@/components/Form';
 import { SearchIcon } from '@/components/icons';
+import { useEarlyEdits } from '@/components/app/useEarlyEdits';
 import { useCommittedSelect } from '@/components/useCommittedSelect';
 import styles from './page.module.css';
 
@@ -24,7 +25,8 @@ export interface ModelsToolbarProps {
  * JavaScript, a sort picked from the list applies at once; the arrow keys only move through the
  * options, and Enter or leaving the menu applies the one shown. An empty search is not sent, so the
  * address carries no empty `q=` (without JavaScript the page drops it). The controls follow the URL
- * without remounting, so focus stays where it was when the list updates.
+ * without remounting, so focus stays where it was when the list updates. What a visitor typed or picked
+ * before the script was ready is kept: the search text here, the sort by `useCommittedSelect`.
  */
 export function ModelsToolbar({ query, sort, dir, options }: ModelsToolbarProps) {
   const [search, setSearch] = useState(query);
@@ -33,6 +35,10 @@ export function ModelsToolbar({ query, sort, dir, options }: ModelsToolbarProps)
     setSeenQuery(query);
     setSearch(query);
   }
+  const early = useEarlyEdits((edits) => {
+    const typed = edits.get('q');
+    if (typed !== undefined) setSearch(typed);
+  });
 
   const sortSelect = useCommittedSelect(sort, (select) => {
     const form = select.form;
@@ -47,7 +53,7 @@ export function ModelsToolbar({ query, sort, dir, options }: ModelsToolbarProps)
   });
 
   return (
-    <Form action="/models" scroll={false} onSubmit={(event) => leaveOutEmptySearch(event.currentTarget)} className={styles.toolbar} role="search" aria-label="Models">
+    <Form id={early.id} action="/models" scroll={false} onSubmit={(event) => leaveOutEmptySearch(event.currentTarget)} className={styles.toolbar} role="search" aria-label="Models">
       <div className={styles.search}>
         <label htmlFor="models-q" className="visually-hidden">
           Find a model
@@ -59,7 +65,7 @@ export function ModelsToolbar({ query, sort, dir, options }: ModelsToolbarProps)
           type="search"
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
-          placeholder="Name, maker, provider or API id"
+          placeholder="Name, maker, provider or id"
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="search"

@@ -71,6 +71,14 @@ export class SelectCommitter {
  * `applied` is the value in force (from the URL); the select follows it when it changes, without
  * remounting, so focus stays on the select after the page updates. `commit` sends the form.
  * Spread the result onto the <select>.
+ *
+ * A choice made before this script ran is applied when it starts: on a slow connection that is seconds
+ * after the page appears, the browser shows the choice, and its `change` reached nobody. (A keyboard
+ * step in progress at that moment is applied too: nothing tells it from a pick.) That holds for a page
+ * the visitor opened, not one they came back to or reloaded: there a browser may put the choice from
+ * the earlier visit back into the select, and applying that would undo their Back, so the select is put
+ * back to the value in force. The select asks browsers not to restore it (`autocomplete="off"`), since
+ * it shows what the URL says.
  */
 export function useCommittedSelect(applied: string, commit: (select: HTMLSelectElement) => void) {
   const committerRef = useRef<SelectCommitter | null>(null);
@@ -89,7 +97,24 @@ export function useCommittedSelect(applied: string, commit: (select: HTMLSelectE
     return true;
   };
 
+  const ref = useRef<HTMLSelectElement>(null);
+  const takenOver = useRef(false);
+  useEffect(() => {
+    // Once per select, not once per showing: Next.js keeps a page while the visitor is on another and runs
+    // its effects again on return, when a choice whose page never arrived may still be in the select.
+    if (takenOver.current) return;
+    takenOver.current = true;
+    // React leaves a select's choice alone when it takes over the server's HTML, so the DOM still has it.
+    const select = ref.current;
+    if (!select || select.value === applied) return;
+    if (!openedAfresh()) select.value = applied;
+    else if (send(select)) setValue(select.value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the script takes the select over
+  }, []);
+
   return {
+    ref,
+    autoComplete: 'off' as const,
     value,
     onKeyDown: (event: KeyboardEvent<HTMLSelectElement>) => {
       // Enter that applies a stepped-to option does only that: on Linux, Enter would also open the list.
@@ -101,4 +126,10 @@ export function useCommittedSelect(applied: string, commit: (select: HTMLSelectE
     },
     onBlur: (event: FocusEvent<HTMLSelectElement>) => send(event.currentTarget),
   };
+}
+
+/** True when the document was opened by a link or an address, not by Back, Forward or a reload. */
+function openedAfresh(): boolean {
+  const [load] = performance.getEntriesByType('navigation');
+  return load instanceof PerformanceNavigationTiming && load.type === 'navigate';
 }
