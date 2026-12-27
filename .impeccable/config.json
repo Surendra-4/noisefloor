@@ -7,6 +7,18 @@
         "rule": "overused-font",
         "value": "inter",
         "createdAt": "2026-12-24T17:21:39.476Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "inter fallback roboto",
+        "createdAt": "2026-12-27T08:09:51.428Z",
+        "reason": "agent decided: not a brand font; a local Roboto face scaled to Inter's metrics, used only while Inter loads on devices without Arial (Android). DESIGN.md typography names it as the Roboto-adjusted fallback"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "inter italic fallback roboto",
+        "createdAt": "2026-12-27T08:09:51.452Z",
+        "reason": "agent decided: not a brand font; the italic counterpart of the Roboto-adjusted fallback for Inter on devices without Arial (Android), named in DESIGN.md typography"
       }
     ]
   }

@@ -1,4 +1,31 @@
 /*
+ * Android has no Arial, so the size-matched fallback that next/font builds on local("Arial")
+ * (src/app/layout.tsx) never loads there. Text then waits in plain Roboto, which is 7% narrower than
+ * Inter, and the page reflows when Inter arrives. These two faces are Roboto scaled to Inter's width and
+ * line box, by the rule next/font applies to Arial (get-fallback-metrics-from-font-file.js), worked out
+ * from the two Inter files in public/fonts and Roboto Regular's own widths. Like next/font's, each is the
+ * upright face, slanted by the browser where italics are asked for. They come after next/font's families
+ * in the stacks (--font-sans in tokens.css, and below), so a device that has Arial never reaches them.
+ */
+@font-face {
+  font-family: 'Inter Fallback Roboto';
+  src: local('Roboto'), local('Roboto Regular'), local('Roboto-Regular');
+  ascent-override: 90.13%;
+  descent-override: 22.44%;
+  line-gap-override: 0%;
+  size-adjust: 107.49%;
+}
+
+@font-face {
+  font-family: 'Inter Italic Fallback Roboto';
+  src: local('Roboto'), local('Roboto Regular'), local('Roboto-Regular');
+  ascent-override: 89.54%;
+  descent-override: 22.3%;
+  line-gap-override: 0%;
+  size-adjust: 108.19%;
+}
+
+/*
  * The italic Inter face is loaded by its own next/font call with preload off (src/app/layout.tsx), so it
  * has its own family. The elements that browsers set in italic use it; the upright stack follows as the
  * fallback while it loads.
@@ -8,7 +35,7 @@ i,
 cite,
 dfn,
 var {
-  font-family: var(--font-inter-italic), var(--font-sans);
+  font-family: var(--font-inter-italic), 'Inter Italic Fallback Roboto', var(--font-sans);
 }
 
 /*

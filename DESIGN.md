@@ -444,7 +444,7 @@ Each state has four tokens: a mark for shapes and chart marks (at least 3:1 on w
 
 ## Typography
 
-**Display Font:** Inter, self-hosted variable (weights 400 to 600, optical size 14 to 32, Latin and Latin italic), with an Arial-adjusted fallback, then ui-sans-serif and system-ui
+**Display Font:** Inter, self-hosted variable (weights 400 to 600, optical size 14 to 32, Latin and Latin italic), with an Arial-adjusted fallback (a Roboto-adjusted one where Arial is missing, as on Android), then ui-sans-serif and system-ui
 **Body Font:** Inter
 **Label/Mono Font:** the system monospace stack (ui-monospace, SF Mono, Menlo, Consolas) for code, ids, prompts and JSON; no web font
 **Maths Font:** STIX Two Math, self-hosted, used only inside MathML equations and fetched only on pages that draw one
