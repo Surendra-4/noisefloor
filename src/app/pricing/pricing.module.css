@@ -15,6 +15,7 @@
   align-content: start;
   gap: var(--space-5);
   min-width: 0;
+  container-type: inline-size;
 }
 
 .planHead {
@@ -56,6 +57,20 @@
   .limits td[data-num] {
     white-space: normal;
     text-wrap: balance;
+  }
+}
+
+/* Doubled text on a phone: the plan's column is then under 16rem (at the usual size it is never under
+   18rem). The cells give up side padding and the name column its floor, so the values stay in view
+   instead of behind the frame's sideways scroll. */
+@container (width < 16rem) {
+  .limits tbody tr > th[scope='row'] {
+    min-width: 0;
+    padding-inline: var(--space-2) var(--space-1);
+  }
+
+  .limits tbody tr > td[data-num] {
+    padding-inline: var(--space-1) var(--space-2);
   }
 }
 

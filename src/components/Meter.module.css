@@ -1,9 +1,11 @@
 /* Meter: N small segments (used ones in the chart line colour), then the count in words. */
 
+/* Where segments and words do not fit on one line (doubled text on a phone), the words go underneath. */
 .meter {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-ui);

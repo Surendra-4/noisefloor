@@ -53,6 +53,7 @@
 .headAside {
   display: flex;
   flex: none;
+  max-width: 100%;
   align-items: center;
   min-height: calc(var(--text-xl) * var(--leading-snug));
 }

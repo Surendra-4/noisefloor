@@ -62,6 +62,8 @@ section.entry > h3 {
 .entry .example {
   font-size: var(--text-sm);
   line-height: var(--leading-body);
+  /* "Passes when:" can quote JSON or a pattern with no space in it, which breaks rather than widen the page. */
+  overflow-wrap: break-word;
 }
 
 .example > * + * {

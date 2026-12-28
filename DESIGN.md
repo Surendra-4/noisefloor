@@ -524,7 +524,7 @@ One literal sits outside the radius scale by choice: the 2px corner on the time-
 
 ### Buttons
 Plain web buttons: confident, short, never decorated.
-- **Shape:** gently rounded (8px), 40px tall, 16px side padding, a 16px icon 8px from the label.
+- **Shape:** gently rounded (8px), at least 40px tall, 16px side padding, a 16px icon 8px from the label. A label too long for one line (doubled text on a phone) wraps, centred, and the button grows, with 8px above and below; the icon keeps its size.
 - **Primary:** Action Blue fill, white 14px semibold label. Hover Pressed Blue, active Deep Pressed Blue; background and border ease over 120ms.
 - **Large:** 52px tall, 10px corners, 24px side padding, 15px label, 18px icon. Reserved for a section's one main action.
 - **Secondary:** Paper White with a Strong Hairline border, Ink Slate 14px medium label, rest lift. Hover Slate Wash with the Hover Hairline border.
@@ -579,7 +579,7 @@ Plain web buttons: confident, short, never decorated.
 
 ### Readouts and Small Marks
 - **Stat:** label 13px medium Muted Slate, value 24px semibold tabular Ink Slate, interval 14px Subtle Slate. No boxes; the grid groups them.
-- **Meter:** a count against a small limit: a row of 14px by 6px round segments, the used ones in Record Ink and the rest in Hairline, then the count in words in 14px tabular Muted Slate ("1 of 5", "3 of 3 monitors"). The words carry the number; the segments are hidden from screen readers.
+- **Meter:** a count against a small limit: a row of 14px by 6px round segments, the used ones in Record Ink and the rest in Hairline, then the count in words in 14px tabular Muted Slate ("1 of 5", "3 of 3 monitors"). The words carry the number; the segments are hidden from screen readers. Where the two do not fit on one line, the words go under the segments.
 - **Calibration progress:** a Meter worded "Day 3 of 7" (public models) or "Run 3 of 7" (monitors).
 - **Simulated tag:** 20px tall, dashed Control Border, Slate Mist fill, 6px corners, 12px medium Muted Slate. It sits on every piece of mock data.
 - **Tooltip:** Ink Slate ground, white 13px text, 8px corners, 8px by 12px padding, float shadow. Near either edge it slides inward and stays inside the line or plot.

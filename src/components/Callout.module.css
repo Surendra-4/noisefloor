@@ -79,6 +79,15 @@
   line-height: var(--leading-body);
 }
 
+/* A path or an id in the text breaks where it does not fit, also in a list's column. From 360px: at 320px
+   and the usual text size the model page's data link runs a few pixels into the padding, and breaking it
+   there would move it. In px, so that a larger default text size does not switch the rule off. */
+@media (min-width: 360px) {
+  .panel {
+    overflow-wrap: anywhere;
+  }
+}
+
 .lead {
   color: var(--color-text);
   font-weight: var(--weight-medium);

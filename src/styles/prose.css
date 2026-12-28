@@ -9,6 +9,8 @@
   font-size: var(--text-md);
   line-height: var(--leading-body);
   color: var(--color-text-secondary);
+  /* A word too long for the column (doubled text on a phone) breaks instead of widening the page. */
+  overflow-wrap: break-word;
 }
 
 .prose > * + * {

@@ -71,6 +71,11 @@
   }
 }
 
+/* A part that wraps inside itself (the day meter, with doubled text) stays centred like the line. */
+.calibration > * {
+  justify-content: center;
+}
+
 .calibrationState {
   display: inline-flex;
   align-items: center;
@@ -212,9 +217,12 @@
   }
 
   /* 44px: still a comfortable touch target, and the first record line clears the fold. */
-  .searchInput,
-  .actions .watch[data-size] {
+  .searchInput {
     height: 2.75rem;
+  }
+
+  .actions .watch[data-size] {
+    min-height: 2.75rem;
   }
 
   .searchButton {

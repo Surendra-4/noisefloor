@@ -200,9 +200,11 @@
   }
 }
 
-/* The head: one row tall, the title at the left and the move and remove controls at the right. */
+/* The head: one row tall, the title at the left and the move and remove controls at the right. Where they
+   do not fit on one line (doubled text on a phone), the controls go under the title. */
 .promptHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -223,14 +225,18 @@
 /* Remove's words end on the fields' right edge. */
 .promptTools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-1);
-  margin-inline-end: calc(var(--space-2) * -1);
+  margin-inline: auto calc(var(--space-2) * -1);
 }
 
 .prompt .iconButton[data-variant],
 .prompt .remove[data-variant] {
   height: var(--tool-size);
+  min-height: var(--tool-size);
+  padding-block: 0;
 }
 
 .prompt .iconButton[data-variant] {
