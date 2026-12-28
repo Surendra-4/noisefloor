@@ -26,6 +26,11 @@ export async function GET() {
   const simulated = summary.hasSimulated
     ? ' Models marked "simulated" in the data are demonstration data from a test provider, not measurements.'
     : '';
+  // The public repository and the licence, when the owner has set them.
+  const project = [
+    site.repoUrl ? `- [Source code](${site.repoUrl}): the test questions, the grading rules, the change detector and this site` : null,
+    site.dataLicenceUrl ? `- [Licence](${site.dataLicenceUrl}): ${site.dataLicenceName ?? 'the terms'} for reusing the code and the published readings` : null,
+  ].filter((line): line is string => line !== null);
   const body = `# ${site.name}
 
 > ${site.description}
@@ -88,6 +93,6 @@ ${models.map((m) => `- [${m.name}](${u(`/models/${m.id}`)}): ${m.vendor}; JSON a
 
 - [Privacy policy](${u('/privacy')}): what the site records about visitors and account holders, who else handles it, how long it is kept and how to delete an account
 - [Terms of use](${u('/terms')}): what the readings are and are not, private monitors on your own key, acceptable use
-`;
+${project.length > 0 ? `\n## Project\n\n${project.join('\n')}\n` : ''}`;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }

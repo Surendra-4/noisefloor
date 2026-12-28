@@ -8,5 +8,5 @@ export const TERMS_OF_USE = {
   h1: 'Terms of use',
   lede: `What you can expect from ${site.name}, and what it asks of you. By using the site you accept these terms.`,
   /** YYYY-MM-DD. Change it whenever the terms' substance changes. */
-  updated: '2026-12-26',
+  updated: '2026-12-29',
 } as const;

@@ -13,7 +13,9 @@ const matches = (html: string, pattern: RegExp) => [...html.matchAll(pattern)].m
 
 beforeEach(() => {
   vi.resetModules();
-  for (const name of ['NEXT_PUBLIC_OPERATOR_NAME', 'NEXT_PUBLIC_CONTACT_EMAIL', 'NEXT_PUBLIC_DATA_LICENCE_URL']) vi.stubEnv(name, '');
+  for (const name of ['NEXT_PUBLIC_OPERATOR_NAME', 'NEXT_PUBLIC_CONTACT_EMAIL', 'NEXT_PUBLIC_ISSUES_URL', 'NEXT_PUBLIC_DATA_LICENCE_URL', 'NEXT_PUBLIC_DATA_LICENCE_NAME']) {
+    vi.stubEnv(name, '');
+  }
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -44,6 +46,23 @@ describe.each(['privacy', 'terms'] as const)('the %s page', (page) => {
     expect(named).toContain('is run by A. Person.');
   });
 
+  it('offers the public issue tracker, and says that it is public, when there is no contact address', async () => {
+    const html = await render(page, { NEXT_PUBLIC_ISSUES_URL: 'https://example.com/project/issues' });
+    expect(html).toContain('id="contact"');
+    expect(html).toContain('<a href="https://example.com/project/issues">public issue tracker</a>');
+    expect(html).toContain('Anyone can read what is posted there');
+    expect(html).not.toContain('mailto:');
+    // Every link in the contents still has its section.
+    expect(new Set(matches(html, /href="#([^"]+)"/g))).toEqual(new Set(matches(html, /<h2 id="([^"]+)"/g)));
+  });
+
+  it('prefers the contact address to the issue tracker when both are set', async () => {
+    const html = await render(page, { NEXT_PUBLIC_ISSUES_URL: 'https://example.com/project/issues', NEXT_PUBLIC_CONTACT_EMAIL: 'hello@example.com' });
+    expect(html).toContain('mailto:hello@example.com');
+    expect(html).not.toContain('example.com/project/issues');
+    expect(matches(html, /<h2 id="(contact)"/g)).toHaveLength(1);
+  });
+
   it('has a section for every entry in its contents', async () => {
     const html = await render(page, { NEXT_PUBLIC_CONTACT_EMAIL: 'hello@example.com' });
     const targets = matches(html, /href="#([^"]+)"/g);
@@ -63,5 +82,8 @@ it('the terms link to sections the privacy policy has', async () => {
 it('the terms name a data licence only when one is configured', async () => {
   expect(await render('terms')).not.toContain('licence');
   vi.resetModules();
-  expect(await render('terms', { NEXT_PUBLIC_DATA_LICENCE_URL: 'https://example.com/licence' })).toContain('href="https://example.com/licence"');
+  expect(await render('terms', { NEXT_PUBLIC_DATA_LICENCE_URL: 'https://example.com/licence' })).toContain('<a href="https://example.com/licence">this licence</a>');
+  vi.resetModules();
+  const named = await render('terms', { NEXT_PUBLIC_DATA_LICENCE_URL: 'https://example.com/licence', NEXT_PUBLIC_DATA_LICENCE_NAME: 'Example Licence 1.0' });
+  expect(named).toContain('<a href="https://example.com/licence">Example Licence 1.0</a>');
 });

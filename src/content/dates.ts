@@ -9,7 +9,7 @@ export const PAGE_DATES = {
   faq: { published: '2026-12-25', updated: '2026-12-25' },
   docs: { published: '2026-12-25', updated: '2026-12-28' },
   pricing: { published: '2026-12-25', updated: '2026-12-25' },
-  about: { published: '2026-12-25', updated: '2026-12-25' },
+  about: { published: '2026-12-25', updated: '2026-12-29' },
   privateMonitors: { published: '2026-12-25', updated: '2026-12-25' },
   glossary: { published: '2026-12-25', updated: '2026-12-25' },
   guideDetect: { published: '2026-12-25', updated: '2026-12-25' },

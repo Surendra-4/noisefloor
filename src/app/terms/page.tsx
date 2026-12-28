@@ -21,7 +21,7 @@ const TOC: TocEntry[] = [
   { id: 'no-guarantee', label: 'No guarantee' },
   { id: 'closing', label: 'Closing an account' },
   { id: 'changes', label: 'Changes to these terms' },
-  ...(site.contactEmail ? [{ id: 'contact', label: 'Contact' }] : []),
+  ...(site.contactEmail || site.issuesUrl ? [{ id: 'contact', label: 'Contact' }] : []),
 ];
 
 const termsLd = {
@@ -64,7 +64,8 @@ export default function TermsPage() {
         </p>
         {site.dataLicenceUrl ? (
           <p>
-            You may reuse the published data under <a href={site.dataLicenceUrl}>this licence</a>.
+            You may reuse the published data under <a href={site.dataLicenceUrl}>{site.dataLicenceName ?? 'this licence'}</a>.
+            Its text says what is and is not allowed.
           </p>
         ) : null}
 
@@ -136,6 +137,14 @@ export default function TermsPage() {
             <h2 id="contact">Contact</h2>
             <p>
               Write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with a question about these terms.
+            </p>
+          </>
+        ) : site.issuesUrl ? (
+          <>
+            <h2 id="contact">Contact</h2>
+            <p>
+              Questions about these terms can be asked in the project&rsquo;s <a href={site.issuesUrl}>public issue tracker</a>.
+              Anyone can read what is posted there.
             </p>
           </>
         ) : null}

@@ -85,6 +85,15 @@ export function SiteFooter() {
                 <li>
                   <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
                 </li>
+              ) : site.issuesUrl ? (
+                <li>
+                  <Link href="/about#contact">Contact</Link>
+                </li>
+              ) : null}
+              {site.repoUrl ? (
+                <li>
+                  <a href={site.repoUrl}>Source code</a>
+                </li>
               ) : null}
             </ul>
           </div>

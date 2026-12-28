@@ -84,3 +84,7 @@ The site runs on Vercel, the database on Turso, and the scheduled work on GitHub
 - [rolling back a bad deploy](DEPLOY.md#rolling-back-a-bad-deploy)
 - [smoke test and uptime check](DEPLOY.md#smoke-test-and-uptime-check)
 - [known limits](DEPLOY.md#known-limits-of-this-setup) and [troubleshooting](DEPLOY.md#troubleshooting)
+
+## Licence
+
+[MIT + No Capture License (MITNC-1.1)](LICENSE), a source-available licence that is not an OSI open-source licence. It covers the code and the published readings. Read it before you reuse either.

@@ -8,5 +8,5 @@ export const PRIVACY = {
   h1: 'Privacy policy',
   lede: `What ${site.name} records about you, why, who else handles it, and how long it is kept.`,
   /** YYYY-MM-DD. Change it whenever the policy's substance changes. */
-  updated: '2026-12-26',
+  updated: '2026-12-29',
 } as const;

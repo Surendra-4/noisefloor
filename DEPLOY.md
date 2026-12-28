@@ -248,10 +248,13 @@ It prints the worst-case cost first (one request of up to 32 output tokens per m
 | `ENCRYPTION_KEY` | from step 5 | Yes |
 | `CRON_SECRET` | from step 5 | Yes |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | an address you read | Optional: shown in the footer, reply-to on emails |
-| `NEXT_PUBLIC_REPO_URL` | `https://github.com/YOUR-USER/noisefloor` | Optional: shown on the methodology page |
+| `NEXT_PUBLIC_REPO_URL` | `https://github.com/YOUR-USER/noisefloor` | Optional, for a public repository: linked from the footer, the about page and the methodology page |
+| `NEXT_PUBLIC_ISSUES_URL` | `https://github.com/YOUR-USER/noisefloor/issues` | Optional: the way to get in touch that the about page, the privacy policy and the terms offer while there is no contact address. The pages say that it is public |
 | `RESEND_API_KEY`, `EMAIL_FROM` | see step 10 | Optional: add later |
 | `OPS_WEBHOOK_URL` | the address of a Slack-compatible incoming webhook | Optional: a message to you when the site records a new error (see [Errors, analytics and page speed](#errors-analytics-and-page-speed)) |
-| `NEXT_PUBLIC_OPERATOR_NAME` | your name or your organisation's | Optional: named in the privacy policy and the terms |
+| `NEXT_PUBLIC_OPERATOR_NAME` | your name, your organisation's, or the handle you publish under | Optional: named on the about page, in the privacy policy and in the terms |
+| `NEXT_PUBLIC_OPERATOR_URL` | a public page about you, such as your profile | Optional: the about page links the name to it |
+| `NEXT_PUBLIC_DATA_LICENCE_URL`, `NEXT_PUBLIC_DATA_LICENCE_NAME` | the address of the licence text, and its name | Optional: the about page and the terms name the licence of the code and the published readings, and model pages carry it in their Dataset markup |
 
 Do **not** add the model provider keys to Vercel (the site never calls the models), and never add `ALLOW_MOCK_PROVIDER`.
 
@@ -697,7 +700,7 @@ The site runs on a `vercel.app` address today. These steps move it to a domain y
 5. **Email (step 10).** Add the domain in Resend and copy its DNS records: they are the SPF and DKIM records. Add a DMARC record as well (a `TXT` record at `_dmarc.your-domain.com`; start with `v=DMARC1; p=none; rua=mailto:<an inbox you read>` and tighten it once the reports look right). Then set `RESEND_API_KEY` and `EMAIL_FROM` in Vercel and GitHub.
 6. **Test what email switches on,** with a real inbox: create an account and confirm the address from the email, then use "Forgot password" and sign in with the new password. Both flows are covered by tests (`src/server/auth/flows.test.ts`), but until this step they have never sent a real email.
 7. **Search engines (step 12),** under the Google account that should own them. With a domain you can use a **Domain** property, verified by a DNS record. Replace `GOOGLE_SITE_VERIFICATION` if you use the HTML tag method again, and submit `sitemap.xml`.
-8. **Who runs the site.** Set `NEXT_PUBLIC_OPERATOR_NAME` and `NEXT_PUBLIC_CONTACT_EMAIL` in Vercel and redeploy: the privacy policy and the terms then name who runs the site, and show their contact section once the email is set.
+8. **Who runs the site.** The about page, the privacy policy and the terms name whoever is set in `NEXT_PUBLIC_OPERATOR_NAME`. Since 29 December 2026 that is the maintainer's GitHub handle, and the pages offer the repository's public issue tracker (`NEXT_PUBLIC_ISSUES_URL`) as the way to get in touch. Once there is an address you read, set `NEXT_PUBLIC_CONTACT_EMAIL` in Vercel and redeploy: the pages then show the address in place of the issue tracker, which matters most for the privacy policy, because a request about someone's data should not have to be made in public.
 9. **Outside checks.** Point any uptime monitor at `https://your-domain.com/api/health`.
 
 ## Known limits of this setup

@@ -33,7 +33,7 @@ const TOC: TocEntry[] = [
   { id: 'delete', label: 'Deleting your account' },
   { id: 'cookies', label: 'Cookies' },
   { id: 'changes', label: 'Changes to this policy' },
-  ...(site.contactEmail ? [{ id: 'contact', label: 'Contact' }] : []),
+  ...(site.contactEmail || site.issuesUrl ? [{ id: 'contact', label: 'Contact' }] : []),
 ];
 
 const policyLd = {
@@ -313,6 +313,16 @@ export default function PrivacyPage() {
             <p>
               Write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with a question about this policy, or
               to ask for a copy of your data, a correction or its deletion.
+            </p>
+          </>
+        ) : site.issuesUrl ? (
+          <>
+            <h2 id="contact">Contact</h2>
+            <p>
+              {site.name} has no contact address yet. Questions about this policy can be asked in the project&rsquo;s{' '}
+              <a href={site.issuesUrl}>public issue tracker</a>. Anyone can read what is posted there, so leave personal
+              details out of it. You do not need to write to anyone to have your data removed: deleting your account does
+              that, as <a href="#delete">Deleting your account</a> describes.
             </p>
           </>
         ) : null}
