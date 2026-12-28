@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent } from 'react';
 
 /** The parts of a key press that decide whether it steps a closed select. */
 export interface KeyPress {
@@ -84,12 +84,17 @@ export function useCommittedSelect(applied: string, commit: (select: HTMLSelectE
   const committerRef = useRef<SelectCommitter | null>(null);
   const committer = () => (committerRef.current ??= new SelectCommitter());
   const [value, setValue] = useState(applied);
-  const [seen, setSeen] = useState(applied);
+  const [seen, setSeen] = useState<string | null>(applied);
   if (seen !== applied) {
     setSeen(applied);
     setValue(applied);
   }
   useEffect(() => committerRef.current?.settled(), [applied]);
+  // Next.js keeps a page the visitor leaves, hidden, and shows it again on return with its state. A choice
+  // whose page never arrived (they clicked through to another page first) would then still show in the
+  // select, over a list in the old order. Forgetting what was seen makes the next render put the select
+  // back to the value in force (the reset-on-hide pattern of Next.js's guide to preserving UI state).
+  useLayoutEffect(() => () => setSeen(null), []);
 
   const send = (select: HTMLSelectElement) => {
     if (!committer().shouldSend(select.value, applied)) return false;
