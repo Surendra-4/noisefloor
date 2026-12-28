@@ -123,6 +123,12 @@ export default function DocsPage() {
           notices a change in hours rather than days, and also makes 24 times as many calls.
         </p>
         <p>
+          During the beta, hourly is an upper limit and not a promise. The job that runs monitors is started by
+          GitHub&rsquo;s free scheduler. It is asked to start every hour; it started 5 times on 26 December 2026 and 4
+          times on 27 December. An hourly monitor runs each time that job starts, so for now expect a few runs a day
+          from it. A daily monitor still runs once a day, up to a few hours after it falls due.
+        </p>
+        <p>
           Sensitivity sets the false-alarm budget, counted per 1,000 runs of a monitor whose model never changes.
           Sustained-change alerts and single-run alerts each have this budget. Because the budget is per run, an hourly
           monitor reaches 1,000 runs far sooner than a daily one:

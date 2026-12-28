@@ -666,7 +666,10 @@ function Editor({
                   help={
                     s === 'manual'
                       ? 'No schedule and no alerts from scheduled runs; useful for trying prompts out.'
-                      : `The first ${minBaseline} runs learn what normal looks like: about ${minBaseline} ${s === 'hourly' ? 'hours' : 'days'}.`
+                      : s === 'hourly'
+                        ? // GitHub's scheduler starts the worker a few times a day, not every hour (the docs page gives the counts).
+                          `The first ${minBaseline} runs learn what normal looks like. During the beta an hourly monitor runs a few times a day, not every hour.`
+                        : `The first ${minBaseline} runs learn what normal looks like: about ${minBaseline} days.`
                   }
                 />
               ))}
