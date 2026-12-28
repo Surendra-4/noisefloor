@@ -46,6 +46,3 @@ next-env.d.ts
 /*.sql
 # encrypted database backups made by `pnpm backup`
 *.nfbak
-
-# design tooling cache (the rest of .impeccable/ is meant to be committed; its runtime folders ignore themselves)
-/.impeccable/hook.cache.json
