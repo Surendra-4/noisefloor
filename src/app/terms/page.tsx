@@ -64,8 +64,8 @@ export default function TermsPage() {
         </p>
         {site.dataLicenceUrl ? (
           <p>
-            You may reuse the published data under <a href={site.dataLicenceUrl}>{site.dataLicenceName ?? 'this licence'}</a>.
-            Its text says what is and is not allowed.
+            The published readings are released under <a href={site.dataLicenceUrl}>{site.dataLicenceName ?? 'this licence'}</a>.
+            Its text says who may reuse them and how.
           </p>
         ) : null}
 
@@ -97,7 +97,17 @@ export default function TermsPage() {
         </ul>
 
         <h2 id="acceptable-use">Acceptable use</h2>
-        <p>Programs are welcome to read the public pages, the JSON API and the change feed. Please do not:</p>
+        <p>
+          Programs are welcome to read the public pages, the JSON API and the change feed.
+          {site.dataLicenceUrl ? (
+            <>
+              {' '}
+              Reading them is not permission to reuse them: the <a href={site.dataLicenceUrl}>licence</a> says who may reuse
+              the readings and how.
+            </>
+          ) : null}{' '}
+          Please do not:
+        </p>
         <ul>
           <li>break the law with the site, or use it to harm someone else;</li>
           <li>try to get into accounts, data or systems that are not yours, or around the site&rsquo;s limits;</li>

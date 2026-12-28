@@ -13,6 +13,7 @@ import { suiteNumbers } from '@/content/numbers';
 import { loadSiteSummary } from '../_lib/data';
 import { pageMetadata } from '../_lib/seo';
 import { aboutLede } from './lede';
+import { AboutOwner } from './owner';
 
 // Who runs the site, the licence and the way to get in touch appear when the owner has set them (src/config/site.ts);
 // funding and conflicts of interest are left out until the owner states them: no placeholders.
@@ -75,52 +76,15 @@ export default async function AboutPage() {
         <p>
           Readings for each model are on the <Link href="/models">models page</Link>, and the{' '}
           <Link href="/methodology">methodology</Link> explains how answers are graded and how a change is flagged.
+          {/* With an operator named, the "Who runs it" section below says this. */}
+          {site.repoUrl && !site.operatorName ? (
+            <>
+              {' '}
+              The <a href={site.repoUrl}>source code</a> is public.
+            </>
+          ) : null}
         </p>
-        {site.operatorName || site.repoUrl ? (
-          <>
-            <h2 id="who-runs-it">Who runs it</h2>
-            <p>
-              {site.operatorName ? (
-                <>
-                  {site.name} is run by{' '}
-                  {site.operatorUrl ? <a href={site.operatorUrl}>{site.operatorName}</a> : site.operatorName}.{' '}
-                </>
-              ) : null}
-              {site.repoUrl ? (
-                <>
-                  The <a href={site.repoUrl}>source code</a> is public, with the test questions, the grading rules and the
-                  change detector.
-                </>
-              ) : null}
-            </p>
-          </>
-        ) : null}
-        {site.dataLicenceUrl ? (
-          <>
-            <h2 id="licence">Licence</h2>
-            <p>
-              {site.repoUrl ? 'The source code and the published readings are' : 'The published readings are'} released
-              under <a href={site.dataLicenceUrl}>{site.dataLicenceName ?? 'this licence'}</a>. Its text says what is and
-              is not allowed; read it before you reuse either.
-            </p>
-          </>
-        ) : null}
-        {site.contactEmail ? (
-          <>
-            <h2 id="contact">Contact</h2>
-            <p>
-              Write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
-            </p>
-          </>
-        ) : site.issuesUrl ? (
-          <>
-            <h2 id="contact">Contact</h2>
-            <p>
-              Questions, corrections and reports of a reading that looks wrong go to the project&rsquo;s{' '}
-              <a href={site.issuesUrl}>public issue tracker</a>. Anyone can read what is posted there.
-            </p>
-          </>
-        ) : null}
+        <AboutOwner />
       </ReadPage>
     </>
   );

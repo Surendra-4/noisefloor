@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AuthShell } from '@/components/app/AuthShell';
 import { CredentialsForm } from '@/components/app/CredentialsForm';
+import { Callout } from '@/components/Callout';
 import { getCurrentUser, safeNext } from '@/server/auth/current-user';
 import { PASSWORD_MIN } from '@/server/auth/password';
+import { isEmailConfigured } from '@/server/email';
 
 export const metadata: Metadata = { title: 'Create account', robots: { index: false } };
 
@@ -43,6 +45,12 @@ async function SignupGate({ next }: { next: string | null }) {
   return (
     <>
       <CredentialsForm mode="signup" next={next} passwordMin={PASSWORD_MIN} />
+      {/* Said before the account exists: /forgot-password can only say it afterwards. */}
+      {isEmailConfigured() ? null : (
+        <Callout variant="notice" size="sm" as="div">
+          <p>This site cannot send email, so a forgotten password cannot be reset. Keep yours in a password manager.</p>
+        </Callout>
+      )}
       <p>
         By creating an account you agree to the <Link href="/terms">terms of use</Link> and the{' '}
         <Link href="/privacy">privacy policy</Link>.

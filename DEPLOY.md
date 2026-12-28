@@ -254,7 +254,7 @@ It prints the worst-case cost first (one request of up to 32 output tokens per m
 | `OPS_WEBHOOK_URL` | the address of a Slack-compatible incoming webhook | Optional: a message to you when the site records a new error (see [Errors, analytics and page speed](#errors-analytics-and-page-speed)) |
 | `NEXT_PUBLIC_OPERATOR_NAME` | your name, your organisation's, or the handle you publish under | Optional: named on the about page, in the privacy policy and in the terms |
 | `NEXT_PUBLIC_OPERATOR_URL` | a public page about you, such as your profile | Optional: the about page links the name to it |
-| `NEXT_PUBLIC_DATA_LICENCE_URL`, `NEXT_PUBLIC_DATA_LICENCE_NAME` | the address of the licence text, and its name | Optional: the about page and the terms name the licence of the code and the published readings, and model pages carry it in their Dataset markup |
+| `NEXT_PUBLIC_DATA_LICENCE_URL`, `NEXT_PUBLIC_DATA_LICENCE_NAME` | the address of the licence text, and its name | Optional: the about page names the licence of the code and the published readings, the terms name it for the readings, and model pages carry it in their Dataset markup |
 
 Do **not** add the model provider keys to Vercel (the site never calls the models), and never add `ALLOW_MOCK_PROVIDER`.
 

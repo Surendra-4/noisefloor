@@ -78,7 +78,8 @@
 }
 
 /* The link itself fills its line, so the whole height takes the tap (.feed is an inline-flex box already). */
-.links a {
+.links a,
+.identityLinks a:not(.feed) {
   display: inline-block;
 }
 

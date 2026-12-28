@@ -39,8 +39,10 @@ async function ResetRequest() {
   return (
     <Callout variant="notice" size="sm" as="div">
       <p>
-        Password reset is unavailable on this installation because it has no email service set up. Ask whoever runs it to
-        reset your password, or <Link href="/signup">create a new account</Link>.
+        Password reset is unavailable on this installation because it has no email service set up. If you are still signed
+        in somewhere, you can change your password on your <Link href="/account#password">account page</Link>. Until the
+        site can send email there is no other way back into an account; you can{' '}
+        <Link href="/signup">create a new account</Link> with another address.
       </p>
     </Callout>
   );

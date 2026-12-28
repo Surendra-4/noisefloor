@@ -61,6 +61,35 @@ async function SessionFooterAccountLink() {
   return (await getCurrentUser()) ? <Link href="/account">Account</Link> : signInLink;
 }
 
+/** Under the name: the change feed and, when the owner has set them, how to get in touch and the source code. */
+export function IdentityLinks() {
+  return (
+    <ul className={styles.identityLinks}>
+      <li>
+        <a className={styles.feed} href="/changes.xml">
+          <FeedIcon size={16} />
+          <span>Change feed</span>
+        </a>
+      </li>
+      {site.contactEmail ? (
+        <li>
+          <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+        </li>
+      ) : site.issuesUrl ? (
+        <li>
+          {/* The about page's contact section: src/app/about/owner.tsx renders it under the same condition. */}
+          <Link href="/about#contact">Contact</Link>
+        </li>
+      ) : null}
+      {site.repoUrl ? (
+        <li>
+          <a href={site.repoUrl}>Source code</a>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
 /**
  * The footer: the site's identity, four link groups, and its one stated limit. Only the account link
  * depends on the session; it streams in behind its own Suspense boundary (signed-out fallback, as in
@@ -74,28 +103,7 @@ export function SiteFooter() {
           <div className={styles.identity}>
             <p className={styles.name}>{site.name}</p>
             <p className={styles.tagline}>{site.tagline}</p>
-            <ul className={styles.identityLinks}>
-              <li>
-                <a className={styles.feed} href="/changes.xml">
-                  <FeedIcon size={16} />
-                  <span>Change feed</span>
-                </a>
-              </li>
-              {site.contactEmail ? (
-                <li>
-                  <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
-                </li>
-              ) : site.issuesUrl ? (
-                <li>
-                  <Link href="/about#contact">Contact</Link>
-                </li>
-              ) : null}
-              {site.repoUrl ? (
-                <li>
-                  <a href={site.repoUrl}>Source code</a>
-                </li>
-              ) : null}
-            </ul>
+            <IdentityLinks />
           </div>
 
           <nav aria-label="Footer" className={styles.groups}>

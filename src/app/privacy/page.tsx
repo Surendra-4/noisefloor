@@ -319,10 +319,11 @@ export default function PrivacyPage() {
           <>
             <h2 id="contact">Contact</h2>
             <p>
-              {site.name} has no contact address yet. Questions about this policy can be asked in the project&rsquo;s{' '}
+              {site.name} has no contact address. Questions about this policy can be asked in the project&rsquo;s{' '}
               <a href={site.issuesUrl}>public issue tracker</a>. Anyone can read what is posted there, so leave personal
-              details out of it. You do not need to write to anyone to have your data removed: deleting your account does
-              that, as <a href="#delete">Deleting your account</a> describes.
+              details out of it. If you can sign in, deleting your account removes what it holds, as{' '}
+              <a href="#delete">Deleting your account</a> describes. There is no private way to ask for a copy of your data,
+              a correction, or deletion without signing in.
             </p>
           </>
         ) : null}

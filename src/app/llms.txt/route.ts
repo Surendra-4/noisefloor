@@ -6,6 +6,7 @@ import { site } from '@/config/site';
 import { publicCoverage } from '@/content/coverage';
 import { publicDetection, suiteNumbers, times } from '@/content/numbers';
 import { loadChanges, loadSiteSummary } from '../_lib/data';
+import { projectLinks } from '../_lib/project-links';
 
 /**
  * GET /llms.txt, in the llmstxt.org format (v2.1): an H1, a blockquote summary, a Base URL line,
@@ -27,10 +28,7 @@ export async function GET() {
     ? ' Models marked "simulated" in the data are demonstration data from a test provider, not measurements.'
     : '';
   // The public repository and the licence, when the owner has set them.
-  const project = [
-    site.repoUrl ? `- [Source code](${site.repoUrl}): the test questions, the grading rules, the change detector and this site` : null,
-    site.dataLicenceUrl ? `- [Licence](${site.dataLicenceUrl}): ${site.dataLicenceName ?? 'the terms'} for reusing the code and the published readings` : null,
-  ].filter((line): line is string => line !== null);
+  const project = projectLinks(site);
   const body = `# ${site.name}
 
 > ${site.description}

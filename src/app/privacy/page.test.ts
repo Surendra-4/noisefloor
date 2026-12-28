@@ -85,5 +85,13 @@ it('the terms name a data licence only when one is configured', async () => {
   expect(await render('terms', { NEXT_PUBLIC_DATA_LICENCE_URL: 'https://example.com/licence' })).toContain('<a href="https://example.com/licence">this licence</a>');
   vi.resetModules();
   const named = await render('terms', { NEXT_PUBLIC_DATA_LICENCE_URL: 'https://example.com/licence', NEXT_PUBLIC_DATA_LICENCE_NAME: 'Example Licence 1.0' });
-  expect(named).toContain('<a href="https://example.com/licence">Example Licence 1.0</a>');
+  expect(named).toContain('The published readings are released under <a href="https://example.com/licence">Example Licence 1.0</a>.');
+  // Welcoming programs must not read as permission to reuse.
+  expect(named).toContain('Reading them is not permission to reuse them');
+});
+
+it('the privacy policy does not promise a private route that does not exist', async () => {
+  const html = await render('privacy', { NEXT_PUBLIC_ISSUES_URL: 'https://example.com/project/issues' });
+  expect(html).toContain('There is no private way to ask for a copy of your data');
+  expect(html).not.toContain('You do not need to write to anyone');
 });
