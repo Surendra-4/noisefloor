@@ -18,6 +18,7 @@
     "audit:detector": "tsx scripts/audit-detector.ts",
     "run:daily": "tsx --conditions=react-server scripts/run-daily.ts",
     "run:monitors": "tsx --conditions=react-server scripts/run-monitors.ts",
+    "start:daily-run": "tsx scripts/start-daily-run.ts",
     "demo:seed": "tsx scripts/demo-seed.ts",
     "preflight": "tsx --conditions=react-server scripts/preflight.ts",
     "smoke": "node scripts/smoke.ts",

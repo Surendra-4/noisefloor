@@ -11,6 +11,11 @@ export interface DispatchConfig {
   token: string;
   /** The branch whose workflow file runs. */
   ref: string;
+  /**
+   * Start nothing once this many runs have begun since the cut-off, whatever became of them and whoever
+   * started them. Absent: no limit. At most 30, the number of runs one list request reads (`per_page`).
+   */
+  maxRuns?: number;
   fetch?: typeof fetch;
 }
 
@@ -40,7 +45,7 @@ const counts = (run: WorkflowRun) => run.status !== 'completed' || run.conclusio
 
 /**
  * Starts `workflow` (a file name under .github/workflows) unless a run of it that began at or after
- * `since` is still going or has succeeded. Never throws: a refusal, a reply that is not a list of runs, a
+ * `since` is still going or has succeeded, or `config.maxRuns` runs have begun by then. Never throws: a refusal, a reply that is not a list of runs, a
  * network error and the time limit all come back as a `failed` outcome, which the caller logs. A reply that
  * cannot be read is a failure and not "nothing has started", so it never starts a second run.
  */
@@ -55,10 +60,15 @@ export async function dispatchUnlessStarted(workflow: string, since: Date, confi
     if (!list.ok) return { workflow, action: 'failed', step, status: list.status };
     const body = (await list.json().catch(() => null)) as { workflow_runs?: WorkflowRun[] } | null;
     if (!Array.isArray(body?.workflow_runs)) return { workflow, action: 'failed', step, status: list.status, reason: 'the reply did not list runs' };
-    const started = body.workflow_runs.filter((run) => new Date(run.created_at) >= since && counts(run));
+    const recent = body.workflow_runs.filter((run) => new Date(run.created_at) >= since);
+    const started = recent.filter(counts);
     if (started.length > 0) {
       const first = started[started.length - 1];
       return { workflow, action: 'skipped', reason: `a run started at ${first.created_at} (${first.status === 'completed' ? 'finished' : 'still going'})` };
+    }
+    // The list holds the newest 30 runs at most, which is enough to reach any limit up to 30.
+    if (config.maxRuns !== undefined && recent.length >= config.maxRuns) {
+      return { workflow, action: 'skipped', reason: `${recent.length} runs were already started since ${since.toISOString().slice(0, 19)}Z` };
     }
 
     step = 'dispatch';

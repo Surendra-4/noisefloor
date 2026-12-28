@@ -10,8 +10,8 @@ How the method works, including the false-alarm budget and what the detector can
 2. Each response is graded by fixed checks (`src/core/suite`); provider errors are stored but never count as failed tests.
 3. The change detector (`src/core/stats`) compares each day with the model's own baseline and records events only past a threshold set from a false-alarm budget.
 4. The daily run asks the site to refresh (`POST /api/revalidate`), and the cached public pages re-read the database.
-5. A second workflow runs `pnpm run:monitors` every hour for users' private monitors and sends alerts by email, Slack or webhook.
-6. The site keeps an eye on itself: each daily run ends with an encrypted, restore-tested database backup, the hourly job checks that the site is up and its readings are current, and a smoke test reads the live site after every deployment.
+5. A second workflow runs `pnpm run:monitors` for users' private monitors and sends alerts by email, Slack or webhook. It is scheduled hourly; GitHub started it about five times a day on 26 and 27 December 2026. GitHub also starts the daily schedule late, so this workflow starts the daily run (`pnpm start:daily-run`) when it runs at or after 03:41 UTC and no daily run from that day is going or has succeeded, up to two runs a day.
+6. The site keeps an eye on itself: each daily run ends with an encrypted, restore-tested database backup, the monitors job checks that the site is up and its readings are current and, while no chat webhook is set, opens a GitHub issue about new errors, and a smoke test reads the live site after every deployment.
 
 ## Run it locally
 
@@ -37,10 +37,11 @@ The simulated models are labelled as simulated everywhere on the site. To try pr
 | `pnpm demo:seed` | Fill the local database with simulated history. Refuses to write to a remote database. |
 | `pnpm run:daily` | The public daily run. `--model <id>` (repeatable) and `--reps <n>` narrow it. |
 | `pnpm run:monitors` | Run every private monitor that is due, then exit. |
+| `pnpm start:daily-run` | Start the "Daily run" workflow on GitHub if it is due and has not started (needs `GITHUB_TOKEN` and `GITHUB_REPOSITORY`). |
 | `pnpm audit:detector` | Simulation audit of the detector; writes the report the methodology page shows. |
 | `pnpm smoke --site <url>` | Smoke test of a deployed site: pages, sitemap, structured data, API, redirects, security headers. Read-only. |
 | `pnpm ops:check --site <url>` | Is the site healthy, and are its readings current? |
-| `pnpm ops:errors` | List the errors the site and its jobs have recorded (`--days <n>`, default 7). |
+| `pnpm ops:errors` | List the errors the site and its jobs have recorded (`--days <n>`, default 7). `--due-since <ISO time>` prints counts for a GitHub issue instead. |
 | `pnpm backup` | `create --out <file>`, `verify <file>` or `decrypt <file> --out <database>`. Encrypted copies of the database; needs `BACKUP_PASSPHRASE`. |
 | `pnpm preflight` | Check configuration before and after deploying. `--site <url>` checks the deployed site; `--live` sends one tiny request per model (costs a few tokens). |
 
@@ -56,9 +57,9 @@ The simulated models are labelled as simulated everywhere on the site. To try pr
 | `src/db` | Drizzle schema (SQLite/libSQL), client, read queries, test helper. |
 | `src/server` | Server-side services: pipeline (runner, detector job), auth, monitors, alerts, email. |
 | `src/app`, `src/components` | Next.js App Router pages and UI. |
-| `scripts` | Command-line entry points: daily run, monitors worker, migrations, demo seed, preflight, backup, smoke test, uptime check. |
+| `scripts` | Command-line entry points: daily run, monitors worker, migrations, demo seed, preflight, backup, smoke test, uptime check, starting a late daily run, error listing. |
 | `drizzle` | Generated SQL migrations. |
-| `.github/workflows` | CI, the daily run with its backup, the hourly monitors worker with the uptime check, and the smoke test. |
+| `.github/workflows` | CI, the daily run with its backup, the monitors worker (which also starts a late daily run, checks uptime and reports new errors), and the smoke test. |
 
 ## Testing
 

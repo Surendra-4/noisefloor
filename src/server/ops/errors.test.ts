@@ -4,7 +4,7 @@ import { site } from '@/config/site';
 import { errorEvents } from '@/db/schema';
 import { createTestDb } from '@/db/testing';
 import { pruneAuthRows } from '@/server/auth/prune';
-import { emailFailure, MAX_CLIENT_ERRORS, recordError, reportError, type ErrorReport } from './errors';
+import { countDueSince, emailFailure, MAX_CLIENT_ERRORS, recordError, reportError, type ErrorReport } from './errors';
 
 const T0 = Date.UTC(2026, 11, 26);
 const HOUR = 60 * 60 * 1000;
@@ -87,6 +87,40 @@ describe('recordError', () => {
     await recordError(db, { ...error, source: '/faq' }, T0 - 89 * day);
     await pruneAuthRows(db, T0);
     expect((await db.select().from(errorEvents)).map((r) => r.source)).toEqual(['/faq']);
+  });
+});
+
+describe('countDueSince', () => {
+  const since = new Date(T0);
+
+  test('counts nothing when nothing fell due', async () => {
+    const db = await createTestDb();
+    expect(await countDueSince(db, since)).toEqual({ server: 0, job: 0 });
+  });
+
+  test('counts site and job errors apart, and leaves out browser reports', async () => {
+    const db = await createTestDb();
+    await recordError(db, error, T0 + 1);
+    await recordError(db, { ...error, source: '/faq' }, T0 + 2);
+    await recordError(db, { ...error, kind: 'job' }, T0 + 3);
+    await recordError(db, { ...error, kind: 'client' }, T0 + 4);
+    expect(await countDueSince(db, since)).toEqual({ server: 2, job: 1 });
+  });
+
+  test('takes a notice that fell due at that moment, not one from before it', async () => {
+    const db = await createTestDb();
+    await recordError(db, error, T0 - 1);
+    await recordError(db, { ...error, kind: 'job' }, T0);
+    expect(await countDueSince(db, since)).toEqual({ server: 0, job: 1 });
+  });
+
+  test('goes by the notice, not by the latest occurrence', async () => {
+    const db = await createTestDb();
+    await recordError(db, error, T0 - HOUR);
+    await recordError(db, error, T0 + HOUR); // seen again, but the next notice is only due after six hours
+    expect(await countDueSince(db, since)).toEqual({ server: 0, job: 0 });
+    await recordError(db, error, T0 + 5 * HOUR);
+    expect(await countDueSince(db, since)).toEqual({ server: 1, job: 0 });
   });
 });
 

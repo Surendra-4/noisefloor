@@ -51,6 +51,48 @@ describe('dispatchUnlessStarted', () => {
     expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toMatchObject({ action: 'dispatched' });
   });
 
+  describe('with a limit on the runs since the cut-off', () => {
+    const run = (conclusion: string | null, hour: string, status = 'completed') => ({ status, conclusion, created_at: `2026-12-26T${hour}:00:00Z` });
+    const capped = (fake: typeof fetch) => ({ ...config(fake), maxRuns: 2 });
+
+    it('still starts after one failed run', async () => {
+      const { fake, calls } = github([run('failure', '04')]);
+      expect(await dispatchUnlessStarted('daily-run.yml', since, capped(fake))).toMatchObject({ action: 'dispatched' });
+      expect(calls).toHaveLength(2);
+    });
+
+    it.each([
+      ['two failed', 'failure'],
+      ['one failed and one cancelled', 'cancelled'],
+    ])('starts nothing after %s', async (_label, second) => {
+      const { fake, calls } = github([run(second, '06'), run('failure', '04')]);
+      expect(await dispatchUnlessStarted('daily-run.yml', since, capped(fake))).toEqual({
+        workflow: 'daily-run.yml',
+        action: 'skipped',
+        reason: '2 runs were already started since 2026-12-26T00:00:00Z',
+      });
+      expect(calls).toHaveLength(1);
+    });
+
+    it.each([
+      ['succeeded', run('success', '06'), 'finished'],
+      ['is still going', run(null, '06', 'in_progress'), 'still going'],
+    ])('names the run that %s, not the limit', async (_label, latest, state) => {
+      const { fake } = github([latest, run('failure', '04')]);
+      expect(await dispatchUnlessStarted('daily-run.yml', since, capped(fake))).toMatchObject({ action: 'skipped', reason: `a run started at 2026-12-26T06:00:00Z (${state})` });
+    });
+
+    it('does not count runs from before the cut-off', async () => {
+      const { fake } = github([run('failure', '04'), { status: 'completed', conclusion: 'failure', created_at: '2026-12-25T22:00:00Z' }]);
+      expect(await dispatchUnlessStarted('daily-run.yml', since, capped(fake))).toMatchObject({ action: 'dispatched' });
+    });
+
+    it('has no limit when none is given', async () => {
+      const { fake } = github([run('failure', '08'), run('failure', '06'), run('failure', '04')]);
+      expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toMatchObject({ action: 'dispatched' });
+    });
+  });
+
   it('reports a refused token without starting anything', async () => {
     const { fake, calls } = github([], { listStatus: 401 });
     expect(await dispatchUnlessStarted('daily-run.yml', since, config(fake))).toEqual({ workflow: 'daily-run.yml', action: 'failed', step: 'list', status: 401 });

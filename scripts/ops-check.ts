@@ -3,9 +3,10 @@
  *
  *   node scripts/ops-check.ts --site https://your-site.example [--cutoff-hour 14]
  *
- * Prints one line and exits 1 when something is wrong. It is the last step of the hourly
- * .github/workflows/monitors.yml, so a failure makes GitHub email the owner. Node built-ins only, so
- * it still runs when the step that installs the packages has failed.
+ * Prints one line and exits 1 when something is wrong. It is a step of .github/workflows/monitors.yml, so
+ * a failure makes GitHub email the owner. That job is scheduled hourly; GitHub started it about five times a
+ * day on 26 and 27 December 2026. Node built-ins only, so it still runs when the step that installs the
+ * packages has failed.
  */
 import { realpathSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';

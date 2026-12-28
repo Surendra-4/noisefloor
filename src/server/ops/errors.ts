@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, desc, eq, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { errorEvents } from '@/db/schema';
 import { sha256Hex } from '@/server/crypto';
@@ -61,6 +61,17 @@ export async function recordError(db: Db, { kind, source, summary: full, digest 
     await db.delete(errorEvents).where(and(isClient, notInArray(errorEvents.fingerprint, newest)));
   }
   return claimed.length > 0;
+}
+
+/**
+ * How many errors in the site (`server`) and in the jobs (`job`) had a notice to the owner fall due at or
+ * after `since`, whether or not a webhook took it (see `recordError`). Browser reports are left out: anyone
+ * can post those, so they must not be able to open an issue (.github/workflows/monitors.yml).
+ */
+export async function countDueSince(db: Db, since: Date): Promise<{ server: number; job: number }> {
+  const count = (kind: 'server' | 'job') => db.$count(errorEvents, and(eq(errorEvents.kind, kind), gte(errorEvents.lastNotifiedAt, since)));
+  const [server, job] = await Promise.all([count('server'), count('job')]);
+  return { server, job };
 }
 
 /** An email that could not be sent, by the error's name only: the provider's reply can quote the address (see `sendEmail`). */

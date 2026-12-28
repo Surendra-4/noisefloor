@@ -4,8 +4,13 @@ name: Monitors
 # avoids the top of the hour, when GitHub delays scheduled runs most. A monitor that falls due
 # between two runs is picked up by the next one.
 #
-# The last step checks that the site is up and its readings are current (scripts/ops-check.ts). It sits
-# here because every extra job costs Actions minutes, and a failed run makes GitHub email the owner.
+# Three more steps sit here, because every extra job costs Actions minutes:
+# - start the "Daily run" workflow when GitHub's schedule has not (scripts/start-daily-run.ts). GitHub
+#   starts schedules late: on 26 and 27 December 2026 the daily run began about seven hours late, at
+#   10:33 and 10:41 UTC, and this workflow ran about five times a day instead of every hour;
+# - check that the site is up and its readings are current (scripts/ops-check.ts). A failed run makes
+#   GitHub email the owner;
+# - while no chat webhook is set, open a GitHub issue about new errors (scripts/ops-errors.ts).
 on:
   schedule:
     - cron: "23 * * * *"
@@ -19,6 +24,8 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write # to list the workflows' runs and to start the daily run
+  issues: write # to tell the owner about new errors
 
 jobs:
   run:
@@ -76,6 +83,16 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # It does nothing before the daily slot, when today's run is still going or has succeeded, or when today
+      # has had two runs. A run asked for with the job's own token does start. A refusal is a warning on this
+      # run, not a failure.
+      - name: Start the daily run if GitHub has not
+        if: always()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm start:daily-run
+
       - name: Check that the site is up and its readings are current
         if: always()
         shell: bash
@@ -87,3 +104,50 @@ jobs:
             exit 0
           fi
           node scripts/ops-check.ts --site "$SITE_URL"
+
+      # Errors are stored in the database. With a chat webhook each new one is sent there as it happens.
+      # Without one, this step opens an issue assigned to the owner, which GitHub emails, or comments on the
+      # open one. The text holds counts only: the repository may become public, and an error's summary can
+      # hold details that must not be published.
+      #
+      # The step fails only when the errors cannot be read. An issue that cannot be written is a warning on
+      # this run, so that it does not turn the job red by itself.
+      - name: Tell the owner about new errors
+        if: always()
+        shell: bash
+        env:
+          OPS_WEBHOOK_URL: ${{ secrets.OPS_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: New errors were recorded on the site
+        run: |
+          if [ -n "$OPS_WEBHOOK_URL" ]; then
+            echo "OPS_WEBHOOK_URL is set, so errors go to the chat channel and no issue is opened."
+            exit 0
+          fi
+          # Since the last Monitors run that succeeded began (this one is still going, so it is not in the
+          # list), or since a day ago when there is none or GitHub does not say. A run that failed or was
+          # cancelled may not have reported, so the count starts before it: a notice is repeated rather than lost.
+          since=$(gh run list --workflow monitors.yml --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty') || since=""
+          if [ -z "$since" ]; then since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ); fi
+          # --silent keeps pnpm's own lines out of the text.
+          body=$(pnpm --silent ops:errors --due-since "$since")
+          if [ -z "$body" ]; then
+            echo "No error notice fell due since $since."
+            exit 0
+          fi
+          printf '%s\n\n[Run](%s)\n' "$body" "$RUN_URL" > issue.md
+          # Only an issue a workflow opened, as in smoke.yml: in a public repository anyone can open one with the
+          # same title, and it would take the comments without being assigned to the owner. If the search fails,
+          # a second issue is better than none.
+          if ! open=$(gh api --method GET "repos/$GH_REPO/issues" -f state=open -f creator='github-actions[bot]' -f per_page=100 \
+            --jq 'map(select(.title == env.TITLE and .user.login == "github-actions[bot]" and (has("pull_request") | not)))[0].number // empty'); then
+            open=""
+          fi
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file issue.md || echo "::warning::The issue about new errors could not be commented on."
+          else
+            gh issue create --title "$TITLE" --assignee "$OWNER" --body-file issue.md || echo "::warning::The issue about new errors could not be opened."
+          fi

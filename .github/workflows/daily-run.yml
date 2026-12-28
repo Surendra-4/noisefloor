@@ -5,7 +5,13 @@ name: Daily run
 #
 # 03:41 UTC: well clear of the top of the hour, when GitHub delays scheduled runs most, and late
 # enough after midnight UTC that even a delayed start is recorded under the same UTC day the
-# site uses. The time stays fixed so that speed numbers are always measured at the same hour.
+# site uses. The time stays fixed so that speed numbers are measured at about the same hour.
+#
+# GitHub does not keep to it: on 26 and 27 December 2026 the run began at 10:33 and 10:41 UTC. So the
+# Monitors workflow, when GitHub starts it at or after 03:41 UTC, starts this one if no run from that day
+# is still going or has succeeded, and the day has had fewer than two (scripts/start-daily-run.ts, which
+# holds the same time: a test compares the two). GitHub's own run may still arrive afterwards; it then
+# only sends what is missing.
 on:
   schedule:
     - cron: "41 3 * * *"
@@ -29,6 +35,7 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write # to tell the owner about a failed run
 
 jobs:
   run:
@@ -118,7 +125,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The run is the day's only large write, so the copy is taken after it, whatever its result.
-      # A backup that fails turns the job red, and GitHub emails the owner. DEPLOY.md, "Backups and restoring".
+      # A backup that fails turns the job red, and the last step tells the owner. DEPLOY.md, "Backups and restoring".
       - name: Back up the database
         id: backup
         if: always()
@@ -147,3 +154,32 @@ jobs:
           retention-days: 14
           compression-level: 0 # encrypted data does not compress
           if-no-files-found: error
+
+      # GitHub emails a run's result to whoever started it. A run the Monitors workflow started was started by
+      # GitHub's bot, so a red run alone would reach nobody. An issue assigned to the owner does send an email.
+      # It holds no log lines: the log can quote a provider's error, and the repository may become public.
+      # It is the last step, so that it also covers a backup that failed. An issue that cannot be written is a
+      # warning on this run.
+      - name: Tell the owner
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: The daily run failed
+        run: |
+          echo "This [run]($RUN_URL) failed: start with its summary, then DEPLOY.md, \"Troubleshooting\"." > issue.md
+          # Only an issue a workflow opened, as in smoke.yml: in a public repository anyone can open one with the
+          # same title, and it would take the comments without being assigned to the owner. If the search fails,
+          # a second issue is better than none.
+          if ! open=$(gh api --method GET "repos/$GH_REPO/issues" -f state=open -f creator='github-actions[bot]' -f per_page=100 \
+            --jq 'map(select(.title == env.TITLE and .user.login == "github-actions[bot]" and (has("pull_request") | not)))[0].number // empty'); then
+            open=""
+          fi
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file issue.md || echo "::warning::The issue about the failed run could not be commented on."
+          else
+            gh issue create --title "$TITLE" --assignee "$OWNER" --body-file issue.md || echo "::warning::The issue about the failed run could not be opened."
+          fi
