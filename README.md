@@ -38,7 +38,7 @@ The simulated models are labelled as simulated everywhere on the site. To try pr
 | `pnpm run:daily` | The public daily run. `--model <id>` (repeatable) and `--reps <n>` narrow it. |
 | `pnpm run:monitors` | Run every private monitor that is due, then exit. |
 | `pnpm start:daily-run` | Start the "Daily run" workflow on GitHub if it is due and has not started (needs `GITHUB_TOKEN` and `GITHUB_REPOSITORY`). |
-| `pnpm audit:detector` | Simulation audit of the detector; writes the report the methodology page shows. |
+| `pnpm audit:detector` | Simulation audit of the detector; writes the report the methodology page shows. The "Detector audit" workflow runs it on every pull request that changes the statistics. |
 | `pnpm smoke --site <url>` | Smoke test of a deployed site: pages, sitemap, structured data, API, redirects, security headers. Read-only. |
 | `pnpm ops:check --site <url>` | Is the site healthy, and are its readings current? |
 | `pnpm ops:errors` | List the errors the site and its jobs have recorded (`--days <n>`, default 7). `--due-since <ISO time>` prints counts for a GitHub issue instead. |

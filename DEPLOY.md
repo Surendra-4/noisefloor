@@ -440,6 +440,8 @@ Limits to know: on Vercel's free plan a cron job runs once a day, so this covers
 
 **The seven Anthropic models are paid for,** since 29 December 2026, on a key with a monthly spend limit set in the Anthropic Console. Their rows are in the table below. To stop paying for one, move its entry from `TRACKED_MODELS` to `UNTRACKED_MODELS` in `src/config/models.ts` and deploy: the daily run then stops calling it. The detector's threshold is set for 20 tracked models (`detectConfig.streamBudget`), which is how many there are now, so an eighth paid model means taking another off the list.
 
+Measured on the first day, 29 December 2026: the seven used 67,478 input and 167,323 output tokens between them, which is **$2.48 at list price, or about $74 for 30 days**. Reasoning is switched off or at its lowest effort for these models, so the day came in near the table's "300 out" column and far below its ceiling. The site's cost charts show each model's own figure.
+
 **If you track more models, you pay each provider.** The table is an **estimate** for every model in `src/config/models.ts`, tracked or not, from the prices there (each entry cites its source page, checked 2026-12-20). Google lists the two Gemma 4 models as free of charge with no paid tier.
 
 Per tracked model per day: 144 items × 1 repeat = **144 requests**.
@@ -498,6 +500,8 @@ These are list prices. The four larger Google models are free on Google's free t
 **Adding a tracked model.** Add an entry to `TRACKED_MODELS` in `src/config/models.ts`: id, provider, the provider's exact API model id, and `pricing` with the price **and the URL of the provider page it came from** plus the date checked. The site shows cost charts and the price source; a price without a source would break the project's rule that no number appears without one (if you cannot find a list price, use `pricing: null`). If the provider is new to the daily workflow, add its key as a secret and add one line to the `env:` block of the "Run suite and detector" step in `.github/workflows/daily-run.yml` (the key names are in `src/core/providers/registry.ts`). Push. Check it with `pnpm preflight --env-file .env.deploy --live`. The new model starts calibrating on its first day.
 
 **Removing a tracked model.** Delete its entry and push. The next daily run marks it inactive; its history stays in the database.
+
+**Changing the statistics.** A pull request that touches `src/core/stats`, `src/config/monitoring.ts` or `scripts/audit-detector.ts` starts the "Detector audit" workflow (about ten minutes). It runs the simulation behind the methodology page's tables again and fails when `src/core/stats/audit-report.json` no longer matches what the code computes. To bring the report up to date, download that run's `audit-report` artifact and commit it in place of the old file; the same code always gives the same report, apart from its date and running time.
 
 **Changing the test suite or graders.** Anything that changes what a model is asked or how it is graded changes the suite version (a hash in `src/core/suite`). Results are only compared within one version, so every model starts a new series and calibrates again (7–10 days without flags). Batch such changes.
 
