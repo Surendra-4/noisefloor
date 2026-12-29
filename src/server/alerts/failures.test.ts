@@ -46,7 +46,8 @@ describe('alerts that did not arrive', async () => {
       createElement(ChannelItem, { id: 'u1-ch1', kind: 'webhook', label: 'hook 1', destination: 'example.com', lastFailure: failures.get('u1-ch1') }),
     );
     expect(row).toContain('Delivery failed');
-    expect(row).toContain('The last alert sent here failed on ');
+    expect(row).toContain('The last alert from a monitor did not arrive here (');
+    expect(row).toContain('a test alert does not clear it.');
     expect(row).toContain(reason);
     const fine = renderToStaticMarkup(createElement(ChannelItem, { id: 'u1-ch0', kind: 'webhook', label: 'hook 0', destination: 'example.com' }));
     expect(fine).not.toContain('failed');
