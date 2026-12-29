@@ -16,6 +16,41 @@ export function edgeSafeStyle(fraction: number): CSSProperties {
 }
 
 /**
+ * The axis widths a date axis is judged at, in rem of the page's text, so that larger text asks for more
+ * room. Each band runs from its width to the next band's; `.xTick` in TimeSeriesChart.module.css holds a
+ * matching container query for each. An axis of 40rem or more shows every label.
+ */
+export const AXIS_BANDS = { xs: 5.75, s: 14, m: 18, l: 23, xl: 30 } as const;
+
+/** A date label's width per character at the axis's type size ("30 Nov" is about 2.6rem), and the least air between two, in rem. */
+const CHARACTER = 0.43;
+const AIR = 0.3;
+
+/**
+ * For each date label on an axis `width` rem wide (`at` is its place, 0 to 1), whether it can be shown
+ * without running into its neighbour: all of them when they fit, otherwise the fullest evenly spaced set
+ * that does. A thinned set only ever keeps every other label or fewer, counted from the first, so it stays
+ * evenly spaced under the phone rule that hides every second label. A label near an end is flush with it,
+ * as the styles draw it.
+ */
+export function labelsThatFit(labels: ReadonlyArray<{ at: number; text: string }>, width: number): boolean[] {
+  const half = labels.map((l) => (l.text.length * CHARACTER) / 2);
+  const centre = (i: number) => Math.min(Math.max(labels[i].at * width, half[i]), width - half[i]);
+  const fits = (shown: number[]) => shown.every((i, n) => n === 0 || centre(i) - centre(shown[n - 1]) >= half[i] + half[shown[n - 1]] + AIR);
+  const all = labels.map((_, i) => i);
+  if (fits(all)) return all.map(() => true);
+  let best: number[] = [];
+  for (let step = 2; step < all.length * 2; step += 2) {
+    // Also without the first labels: a first label pushed in from the edge often collides on its own.
+    for (let from = 0; from <= step && from < all.length; from += 2) {
+      const shown = all.filter((i) => i >= from && (i - from) % step === 0);
+      if (shown.length > best.length && fits(shown)) best = shown;
+    }
+  }
+  return all.map((i) => best.includes(i));
+}
+
+/**
  * Inline position for a shaded zone's label, from fractions (0 to 1) of the plot width. The label reads
  * from the zone's left edge; a zone that starts late in the plot labels itself from its right edge, so
  * the word stays on the plot instead of running past it.

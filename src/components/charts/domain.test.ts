@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dottedIndices, edgeSafeStyle, isolatedIndices, yDomain, zoneLabelStyle } from './domain';
+import { dottedIndices, edgeSafeStyle, isolatedIndices, labelsThatFit, yDomain, zoneLabelStyle } from './domain';
 
 describe('isolatedIndices', () => {
   it('finds points with no defined neighbour', () => {
@@ -55,6 +55,41 @@ describe('edgeSafeStyle', () => {
   it('keeps the position on the axis', () => {
     expect(edgeSafeStyle(-0.2)).toEqual({ left: '0%', '--at': 0 });
     expect(edgeSafeStyle(1.4)).toEqual({ left: '100%', '--at': 100 });
+  });
+});
+
+describe('labelsThatFit', () => {
+  // Where d3 puts weekly ticks on an 80-day axis: the first is 1.5 days in, so it is pushed in from the edge.
+  const weekly = (count: number, days: number, first: number) => Array.from({ length: count }, (_, i) => ({ at: (first + 7 * i) / days, text: '22 Nov' }));
+  const weeks = weekly(12, 80, 1.5);
+  const shown = (labels: Array<{ at: number; text: string }>, width: number) => labelsThatFit(labels, width).flatMap((on, i) => (on ? [i] : []));
+
+  it('keeps every label an axis has room for', () => {
+    // 42rem: about a full-width chart on a 768px tablet.
+    expect(shown(weeks, 42)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(shown([0.1, 0.3, 0.5, 0.7, 0.9].map((at) => ({ at, text: '6 Dec' })), 18)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('keeps every other label on a half-width chart', () => {
+    expect(shown(weeks, 30)).toEqual([0, 2, 4, 6, 8, 10]);
+  });
+
+  it('drops the first label when only it collides, and thins further on narrower axes', () => {
+    expect(shown(weeks, 18)).toEqual([2, 4, 6, 8, 10]);
+    expect(shown(weeks, 14)).toEqual([0, 4, 8]);
+    expect(shown(weeks, 5.75)).toEqual([2, 10]);
+  });
+
+  it('gives a shorter label less room', () => {
+    const eight = weekly(8, 52, 0.5).map((l) => ({ ...l, text: '8 Nov' }));
+    expect(shown(eight, 14)).toEqual([0, 2, 4, 6]);
+    expect(shown(eight.map((l) => ({ ...l, text: '30 September' })), 14)).toHaveLength(2);
+  });
+
+  it('only ever thins to every other label or fewer, so the phone rule keeps the spacing even', () => {
+    for (const width of [5.75, 14, 18, 23, 30]) {
+      expect(shown(weeks, width).every((i) => i % 2 === 0)).toBe(true);
+    }
   });
 });
 

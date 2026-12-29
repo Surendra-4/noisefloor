@@ -11,7 +11,7 @@ import { CHANGE_BADGES } from '../StateBadge';
 import { flagSide } from './flags';
 import { SimulatedTag } from '../SimulatedTag';
 import { ChartHover, type HoverPoint } from './ChartHover';
-import { dottedIndices, edgeSafeStyle, isolatedIndices, yDomain, zoneLabelStyle } from './domain';
+import { AXIS_BANDS, dottedIndices, edgeSafeStyle, isolatedIndices, labelsThatFit, yDomain, zoneLabelStyle } from './domain';
 import styles from './TimeSeriesChart.module.css';
 
 /** A change event to mark on the chart. `ChangeSummary` satisfies this. */
@@ -101,6 +101,9 @@ export function TimeSeriesChart({
   const yTicks = y.ticks(4);
   // With a week or less of data, label each day; otherwise let the scale choose.
   const xTicks = points.length <= 7 ? points.map((p) => new Date(toMs(p.day))) : x.ticks(6);
+  const xLabels = xTicks.map((t) => ({ at: x(t) / W, text: formatDay(t.toISOString().slice(0, 10), { year: false }) }));
+  // A narrow axis has no room for all of them: which labels each of its widths can hold.
+  const atWidths = Object.entries(AXIS_BANDS).map(([band, width]) => ({ band, shown: labelsThatFit(xLabels, width) }));
 
   const usable = (p: MetricPoint) => p.state !== 'insufficient';
   const valuePath = line<MetricPoint>()
@@ -206,16 +209,20 @@ export function TimeSeriesChart({
             {valuePath ? <path className={styles.value} d={valuePath} /> : null}
           </svg>
 
-          {calibrating.map((r) => (
-            <span
-              key={`cal-l-${r[0].day}`}
-              className={styles.zoneLabel}
-              style={zoneLabelStyle((xDay(r[0].day) - halfDay) / W, (xDay(r[r.length - 1].day) + halfDay) / W)}
-              aria-hidden="true"
-            >
-              Calibrating
-            </span>
-          ))}
+          {calibrating.map((r) => {
+            const from = (xDay(r[0].day) - halfDay) / W;
+            return (
+              <span
+                key={`cal-l-${r[0].day}`}
+                className={styles.zoneLabel}
+                data-late={from > 0.15 || undefined}
+                style={zoneLabelStyle(from, (xDay(r[r.length - 1].day) + halfDay) / W)}
+                aria-hidden="true"
+              >
+                Calibrating
+              </span>
+            );
+          })}
 
           {events.map((c) => {
             const xd = xDay(c.detectedDay);
@@ -294,9 +301,14 @@ export function TimeSeriesChart({
         </div>
 
         <div className={styles.xAxis} aria-hidden="true">
-          {xTicks.map((t) => (
-            <span key={t.toISOString()} className={styles.xTick} style={edgeSafeStyle(x(t) / W)}>
-              {formatDay(t.toISOString().slice(0, 10), { year: false })}
+          {xLabels.map((label, i) => (
+            <span
+              key={xTicks[i].toISOString()}
+              className={styles.xTick}
+              data-hide={atWidths.filter((w) => !w.shown[i]).map((w) => w.band).join(' ') || undefined}
+              style={edgeSafeStyle(label.at)}
+            >
+              {label.text}
             </span>
           ))}
         </div>

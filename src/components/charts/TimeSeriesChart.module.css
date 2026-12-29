@@ -49,6 +49,7 @@
   grid-template-columns: 3.5rem 1fr;
   grid-template-rows: auto 1.75rem;
   padding-top: var(--space-2);
+  container-type: inline-size;
 }
 
 .yAxis {
@@ -189,6 +190,14 @@
   white-space: nowrap;
 }
 
+/* On a plot too narrow for it (a phone with large text), a word that would have to start far along the axis
+   runs off the page or over the change marks: it goes, and the shading and the key still name the zone. */
+@container (width < 14rem) {
+  .zoneLabel[data-late] {
+    display: none;
+  }
+}
+
 .flag {
   position: absolute;
   top: var(--space-1);
@@ -261,6 +270,38 @@
   color: var(--chart-axis-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* A narrow axis has room for fewer labels. data-hide names the widths a label is left out at, worked out
+   from where the ticks fall (labelsThatFit and AXIS_BANDS in domain.ts). These rem follow the text size. */
+@container (width < 14rem) {
+  .xTick[data-hide~='xs'] {
+    display: none;
+  }
+}
+
+@container (14rem <= width < 18rem) {
+  .xTick[data-hide~='s'] {
+    display: none;
+  }
+}
+
+@container (18rem <= width < 23rem) {
+  .xTick[data-hide~='m'] {
+    display: none;
+  }
+}
+
+@container (23rem <= width < 30rem) {
+  .xTick[data-hide~='l'] {
+    display: none;
+  }
+}
+
+@container (30rem <= width < 40rem) {
+  .xTick[data-hide~='xl'] {
+    display: none;
+  }
 }
 
 @media (width < 40rem) {
