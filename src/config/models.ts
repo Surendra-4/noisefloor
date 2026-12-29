@@ -209,7 +209,10 @@ export const TRACKED_MODELS: ModelSpec[] = [
   // Anthropic, on a paid key with a fixed budget for one month from 2026-12-29: the four current models and three of
   // the generation before. https://platform.claude.com/docs/en/models/overview: "Every Claude model ID is a pinned
   // snapshot, including the dateless IDs". Prices were read on 2026-12-29. The key's limits, read from the response
-  // headers that day, are 1,000 requests a minute or more for each model, so the run needs no pacing.
+  // headers that day, are 1,000 requests a minute or more for each model, so the run needs no pacing. The key's
+  // organization also limits how many requests may be in flight at once across all its models, and publishes no
+  // figure: on the first run, with four at a time for each of the seven, 9 of 1,008 requests were refused with
+  // HTTP 429 after three attempts. The seven run side by side, so each sends one request at a time.
   //
   // Reasoning follows the rule above. Fable 5.2, Opus 5.6 and Sonnet 5.6 have no off switch and run at their lowest
   // effort. Haiku 5.5 and Sonnet 5 take `thinking: { type: 'disabled' }`; Sonnet 5.5 refuses that and takes
@@ -225,6 +228,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     pinned: true,
     pricing: priceDec29(8, 40, ANTHROPIC_PRICING),
     extraBody: { output_config: { effort: 'low' } },
+    concurrency: 1,
     paidKey: true,
   },
   {
@@ -236,6 +240,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     pinned: true,
     pricing: priceDec29(4, 20, ANTHROPIC_PRICING),
     extraBody: { output_config: { effort: 'low' } },
+    concurrency: 1,
     paidKey: true,
   },
   {
@@ -247,6 +252,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     pinned: true,
     pricing: priceDec29(2, 10, ANTHROPIC_PRICING),
     extraBody: { output_config: { effort: 'low' } },
+    concurrency: 1,
     paidKey: true,
   },
   // Price is the rate for prompts up to 100,000 tokens, which covers every suite item.
@@ -259,6 +265,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     pinned: true,
     pricing: priceDec29(0.1, 0.5, ANTHROPIC_PRICING),
     extraBody: { thinking: { type: 'disabled' } },
+    concurrency: 1,
     paidKey: true,
   },
   {
@@ -270,6 +277,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     pinned: true,
     pricing: priceDec29(2, 10, ANTHROPIC_PRICING),
     extraBody: { thinking: { type: 'between_tools' } },
+    concurrency: 1,
     paidKey: true,
   },
   {
@@ -281,6 +289,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     pinned: true,
     pricing: priceDec29(2, 10, ANTHROPIC_PRICING),
     extraBody: { thinking: { type: 'disabled' } },
+    concurrency: 1,
     paidKey: true,
   },
   // The dated id is the one Anthropic's model list returns; `claude-haiku-4-5` is served as the same snapshot.
@@ -292,6 +301,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     vendor: 'Anthropic',
     pinned: true,
     pricing: priceDec29(1, 5, ANTHROPIC_PRICING),
+    concurrency: 1,
     paidKey: true,
   },
 ];
