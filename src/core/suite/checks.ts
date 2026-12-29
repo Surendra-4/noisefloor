@@ -22,8 +22,12 @@ const MAX_TEXT = 2000;
 const MAX_JSON_CHARS = 4000;
 /** Hard ceiling on one regex evaluation; see `regexTest`. */
 const REGEX_TIMEOUT_MS = 50;
-/** Total regex time for one reply, so 20 hostile patterns cost 100 ms, not 20 × 50 ms. */
+/** Total regex CPU time for one reply, so 20 hostile patterns cost 100 ms, not 20 × 50 ms. */
 const REGEX_BUDGET_MS = 100;
+/** A match stopped at the limit was itself slow if it used at least this share of the limit in CPU time; see `matchWithinLimit`. */
+const SLOW_MATCH_CPU_SHARE = 0.5;
+/** A match is run at most this many times when the machine, not the pattern, keeps using up the limit. */
+const MAX_MATCH_TRIES = 8;
 
 /**
  * Longest reply that is graded. Public runs cap output at 1,024 tokens and monitors at 2,048;
@@ -349,9 +353,9 @@ function failure(check: Check, reply: Reply): string | null {
     case 'not_regex': {
       if (reply.regexMsLeft < 1) return 'regex time budget for this reply used up';
       const timeoutMs = Math.min(REGEX_TIMEOUT_MS, Math.floor(reply.regexMsLeft));
-      const started = performance.now();
-      const matched = regexTest(check.pattern, check.flags ?? '', reply.text, timeoutMs);
-      reply.regexMsLeft -= performance.now() - started;
+      const { matched, cpuMs } = regexTest(check.pattern, check.flags ?? '', reply.text, timeoutMs);
+      // The budget is the CPU time a reply's patterns may use; waiting for a busy machine is not charged to them.
+      reply.regexMsLeft -= cpuMs;
       if (matched === 'timeout') return `pattern took over ${timeoutMs} ms`;
       if (check.type === 'regex') return matched ? null : 'pattern not found';
       return matched ? 'forbidden pattern found' : null;
@@ -432,24 +436,72 @@ function deepEqual(a: unknown, b: unknown): boolean {
 
 let sandbox: { context: Context; script: Script } | undefined;
 
+/** One try at a match: its answer, or that the time limit stopped it, and the CPU time the try used. */
+export interface MatchTry {
+  matched: boolean | 'timeout';
+  cpuMs: number;
+}
+
+/**
+ * Decides whether a match that the time limit stopped was too slow, or only unlucky. The limit is on
+ * wall-clock time, so on a busy machine it also stops a match that was waiting for a CPU, and a long
+ * pause of the process can stop one too. Neither says anything about the pattern or the reply, and
+ * counting it as a failed check would turn the machine's load into a wrong grade. CPU time tells them
+ * apart: a match that ran for the whole limit used about that much CPU, one that waited used almost none.
+ *
+ * So a stopped match is tried again. It counts as too slow once two tries were each stopped after really
+ * using the CPU, or after `MAX_MATCH_TRIES` tries in all. `cpuMs` is the CPU time of all tries together,
+ * and at least the limit when the match is given up, so a reply's budget always shrinks.
+ *
+ * This is not a change of grading rule: a stop caused by the machine was never a verdict on a reply.
+ */
+export function matchWithinLimit(tryOnce: () => MatchTry, timeoutMs: number): MatchTry {
+  let cpuMs = 0;
+  let slowTries = 0;
+  for (let tries = 1; ; tries++) {
+    const result = tryOnce();
+    cpuMs += result.cpuMs;
+    if (result.matched !== 'timeout') return { matched: result.matched, cpuMs };
+    if (result.cpuMs >= timeoutMs * SLOW_MATCH_CPU_SHARE) slowTries += 1;
+    if (slowTries >= 2 || tries >= MAX_MATCH_TRIES) return { matched: 'timeout', cpuMs: Math.max(cpuMs, timeoutMs) };
+  }
+}
+
+/** CPU time this thread has used so far, in ms. Time spent waiting for a busy machine does not count. */
+function threadCpuMs(): number {
+  const { user, system } = process.threadCpuUsage();
+  return (user + system) / 1000;
+}
+
 /**
  * Runs `pattern` against `text` with a hard time limit. `vm`'s timeout interrupts V8 mid-match,
  * which nothing in plain JavaScript can do. `node:vm` is loaded on first use rather than imported
- * so this module stays importable in the browser for the form metadata.
+ * so this module stays importable in the browser for the form metadata. A match the limit stops
+ * is judged by `matchWithinLimit`.
  */
-function regexTest(pattern: string, flags: string, text: string, timeoutMs: number): boolean | 'timeout' {
+function regexTest(pattern: string, flags: string, text: string, timeoutMs: number): MatchTry {
   if (!sandbox) {
     const vm = process.getBuiltinModule('node:vm');
     sandbox = { context: vm.createContext({}), script: new vm.Script('re.test(input)') };
   }
-  sandbox.context.re = new RegExp(pattern, flags);
-  sandbox.context.input = text;
+  const { context, script } = sandbox;
+  const re = new RegExp(pattern, flags);
+  context.re = re;
+  context.input = text;
   try {
-    return sandbox.script.runInContext(sandbox.context, { timeout: timeoutMs }) as boolean;
-  } catch (error) {
-    if ((error as { code?: string }).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') return 'timeout';
-    throw error;
+    return matchWithinLimit(() => {
+      // A stopped match leaves a global or sticky pattern where it was; every try starts from the beginning.
+      re.lastIndex = 0;
+      const before = threadCpuMs();
+      try {
+        const matched = script.runInContext(context, { timeout: timeoutMs }) as boolean;
+        return { matched, cpuMs: threadCpuMs() - before };
+      } catch (error) {
+        if ((error as { code?: string }).code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT') throw error;
+        return { matched: 'timeout', cpuMs: threadCpuMs() - before };
+      }
+    }, timeoutMs);
   } finally {
-    sandbox.context.input = '';
+    context.input = '';
   }
 }

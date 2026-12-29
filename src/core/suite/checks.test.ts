@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { CHECK_KINDS, type Check, checkSchema, checksSchema, evaluateChecks, MAX_GRADED_CHARS, regexProblem } from './checks';
+import { CHECK_KINDS, type Check, checkSchema, checksSchema, evaluateChecks, matchWithinLimit, type MatchTry, MAX_GRADED_CHARS, regexProblem } from './checks';
 
 const passes = (check: Check, output: string) => evaluateChecks([check], output).passed;
 const detail = (check: Check, output: string) => evaluateChecks([check], output).results[0].detail;
@@ -372,5 +372,76 @@ describe('grading cost on hostile replies', () => {
   it('reports a short preview of a huge or deeply nested JSON value', () => {
     const deep = `${'['.repeat(n / 2)}${']'.repeat(n / 2)}`;
     expect(detail({ type: 'json_equals', value: 1 }, deep)).toBe(`JSON is "${'['.repeat(40)}…"`);
+  });
+});
+
+describe('matchWithinLimit', () => {
+  const LIMIT = 50;
+  /** A try that plays back these results in turn, and counts how often it was asked. */
+  const tries = (...results: MatchTry[]) => {
+    const played = { count: 0 };
+    const tryOnce = () => results[Math.min(played.count++, results.length - 1)];
+    return { tryOnce, played };
+  };
+  const stopped = (cpuMs: number): MatchTry => ({ matched: 'timeout', cpuMs });
+
+  it('returns the answer of a match that finishes, with the CPU time it used', () => {
+    const { tryOnce, played } = tries({ matched: true, cpuMs: 0.02 });
+    expect(matchWithinLimit(tryOnce, LIMIT)).toEqual({ matched: true, cpuMs: 0.02 });
+    expect(played.count).toBe(1);
+  });
+
+  it('tries again when the limit stopped a match that had hardly used the CPU: the machine was busy', () => {
+    for (const answer of [true, false]) {
+      const { tryOnce, played } = tries(stopped(0.3), stopped(1), { matched: answer, cpuMs: 0.02 });
+      const result = matchWithinLimit(tryOnce, LIMIT);
+      expect(result.matched).toBe(answer);
+      expect(played.count).toBe(3);
+      // Waiting is not charged: only the CPU time the tries used.
+      expect(result.cpuMs).toBeCloseTo(1.32);
+    }
+  });
+
+  it('forgives one stop that did use the CPU, such as a long pause of the process', () => {
+    const { tryOnce, played } = tries(stopped(60), { matched: true, cpuMs: 0.02 });
+    expect(matchWithinLimit(tryOnce, LIMIT).matched).toBe(true);
+    expect(played.count).toBe(2);
+  });
+
+  it('calls a pattern too slow when two tries were stopped after really using the CPU', () => {
+    const { tryOnce, played } = tries(stopped(49), stopped(50), { matched: true, cpuMs: 0.02 });
+    expect(matchWithinLimit(tryOnce, LIMIT)).toEqual({ matched: 'timeout', cpuMs: 99 });
+    expect(played.count).toBe(2);
+  });
+
+  it('counts a slow pattern as slow even when busy tries come in between', () => {
+    const { tryOnce, played } = tries(stopped(40), stopped(2), stopped(30), { matched: true, cpuMs: 0.02 });
+    expect(matchWithinLimit(tryOnce, LIMIT).matched).toBe('timeout');
+    expect(played.count).toBe(3);
+  });
+
+  it('gives up after eight tries on a machine that never gives it the time, and charges at least the limit', () => {
+    const { tryOnce, played } = tries(stopped(0.1));
+    const result = matchWithinLimit(tryOnce, LIMIT);
+    expect(result.matched).toBe('timeout');
+    expect(played.count).toBe(8);
+    expect(result.cpuMs).toBe(LIMIT);
+  });
+});
+
+describe('a pattern check on a real reply', () => {
+  it('gives the same answer every time, however often it is asked', () => {
+    // The suite's patterns take microseconds. Before matches stopped by a busy machine were tried again,
+    // a few in ten thousand of these failed on a loaded machine.
+    const reply = 'Here is an overview of the main points, with the most important first.';
+    let failed = 0;
+    for (let i = 0; i < 3000; i++) if (!passes({ type: 'regex', pattern: '^Here is' }, reply)) failed += 1;
+    expect(failed).toBe(0);
+  });
+
+  it('charges a hostile pattern to the reply\'s budget, so the checks after it are not run', () => {
+    const { results } = evaluateChecks([{ type: 'regex', pattern: '.*a.*b' }, { type: 'regex', pattern: '^a' }], 'a'.repeat(10_000));
+    expect(results[0].detail).toBe('pattern took over 50 ms');
+    expect(results[1].detail).toBe('regex time budget for this reply used up');
   });
 });
