@@ -29,10 +29,10 @@ describe('coverageSentence', () => {
   it('states the first day and model count after the first real run, singular and plural', () => {
     const twelve = Array.from({ length: 12 }, () => real('2026-12-24', '2026-12-24'));
     expect(coverageSentence(publicCoverage({ models: twelve }))).toBe(
-      'The [public results](/models) are real measurements, posted after each daily run. Tracking began on 24 Dec 2026 and covers 12 model APIs.',
+      "The [public results](/models) are real measurements, posted after each daily run. Tracking began on 24 Dec 2026; 12 model APIs are tracked now, and each model's page gives its own first day.",
     );
     expect(coverageSentence(publicCoverage({ models: [real('2026-12-20', '2026-12-24')] }))).toBe(
-      'The [public results](/models) are real measurements, posted after each daily run. Tracking began on 20 Dec 2026 and covers 1 model API; the latest run was on 24 Dec 2026.',
+      'The [public results](/models) are real measurements, posted after each daily run. Tracking began on 20 Dec 2026; 1 model API is tracked now, and its page gives its first day. The latest run was on 24 Dec 2026.',
     );
   });
 

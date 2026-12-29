@@ -60,7 +60,7 @@ describe('GET /llms.txt', () => {
     data.changes = [{ id: 'x', simulated: false } as ChangeSummary, { id: 'demo', simulated: true } as ChangeSummary];
     const body = await text();
     expect(body).toContain(
-      `As of 25 Dec 2026: 2 model APIs tracked since 23 Dec 2026; 1 change flagged. The detector needs ${detectConfig.minBaselineRate} valid days for a model before it can flag a change.`,
+      `As of 25 Dec 2026: 2 model APIs tracked, 1 change flagged. Tracking began on 23 Dec 2026; each model's page gives its own first day. The detector needs ${detectConfig.minBaselineRate} valid days for a model before it can flag a change.`,
     );
     expect(body.indexOf('As of ')).toBeGreaterThan(body.indexOf('private monitors that use their own provider API key.'));
   });

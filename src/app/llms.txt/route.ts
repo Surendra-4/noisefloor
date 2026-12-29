@@ -21,7 +21,7 @@ export async function GET() {
   const flagged = changes.filter((c) => !c.simulated).length;
   const status =
     coverage.latestDay && coverage.since
-      ? `As of ${formatDay(coverage.latestDay)}: ${formatPlural(coverage.trackedModels, 'model API')} tracked since ${formatDay(coverage.since)}; ${formatPlural(flagged, 'change')} flagged. The detector needs ${detectConfig.minBaselineRate} valid days for a model before it can flag a change.\n\n`
+      ? `As of ${formatDay(coverage.latestDay)}: ${formatPlural(coverage.trackedModels, 'model API')} tracked, ${formatPlural(flagged, 'change')} flagged. Tracking began on ${formatDay(coverage.since)}; each model's page gives its own first day. The detector needs ${detectConfig.minBaselineRate} valid days for a model before it can flag a change.\n\n`
       : '';
   const models = indexedModels(summary.models);
   const simulated = summary.hasSimulated

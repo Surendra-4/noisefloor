@@ -3,7 +3,7 @@
  * summary the home page reads, so a page never says "nothing measured yet" after real runs, or the
  * reverse. Sentences use the tiny markup of components/read/Rich.tsx (links as [label](href)).
  */
-import { formatDay, formatPlural } from '@/components/format';
+import { formatDay, formatPlural, pluralWord } from '@/components/format';
 import type { Day } from '@/core/types';
 import type { ModelSummary } from '@/db/read-models';
 
@@ -35,14 +35,17 @@ export function publicCoverage({ models }: { models: readonly CoverageModel[] })
   };
 }
 
-/** One or two sentences on what the public results are: none yet, or real measurements since a day. */
+/**
+ * A few sentences on what the public results are: none yet, or real measurements since a day. Models join at
+ * different times, so the first day is when tracking began, never how long each model has been tracked.
+ */
 export function coverageSentence(c: PublicCoverage): string {
   if (!c.measured || !c.since) {
     return 'No real model has been measured yet: until the first production run, the [public results](/models) show only empty states or simulated models labelled as simulated.';
   }
-  const apis = formatPlural(c.trackedModels, 'model API');
-  const scope = c.trackedModels > 0 ? ` and covers ${apis}` : '';
-  const latest = c.latestDay && c.latestDay !== c.since ? `; the latest run was on ${formatDay(c.latestDay)}` : '';
+  const own = pluralWord(c.trackedModels, 'its page gives its first day', "each model's page gives its own first day");
+  const now = c.trackedModels > 0 ? `; ${formatPlural(c.trackedModels, 'model API')} ${pluralWord(c.trackedModels, 'is', 'are')} tracked now, and ${own}` : '';
+  const latest = c.latestDay && c.latestDay !== c.since ? ` The latest run was on ${formatDay(c.latestDay)}.` : '';
   const demo = c.hasSimulated ? ' Models labelled simulated are demo data, not measurements.' : '';
-  return `The [public results](/models) are real measurements, posted after each daily run. Tracking began on ${formatDay(c.since)}${scope}${latest}.${demo}`;
+  return `The [public results](/models) are real measurements, posted after each daily run. Tracking began on ${formatDay(c.since)}${now}.${latest}${demo}`;
 }
