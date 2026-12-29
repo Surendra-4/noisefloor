@@ -8,7 +8,7 @@ import { ChangeLog } from '@/components/changes/ChangeLog';
 import { RecordKey, RecordLine, RecordLineExplorer, RecordScale } from '@/components/charts/RecordLine';
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
 import { EmptyState } from '@/components/EmptyState';
-import { formatCount, formatDay, formatDays, formatPlural, formatTimes } from '@/components/format';
+import { formatCount, formatDay, formatDays, formatPlural, formatTimes, lastDays } from '@/components/format';
 import { HeaderCounter } from '@/components/HeaderCounter';
 import { dayCounter, modelAnswer, retiredAnswer } from '@/components/models/answer';
 import { CategoryMultiples } from '@/components/models/CategoryMultiples';
@@ -353,7 +353,7 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
             Questions
           </h2>
           <p className="section-intro">
-            Each question&rsquo;s valid answers over the last {formatDays(itemWindow)}. Open a question to read its exact text.
+            Each question&rsquo;s valid answers over {lastDays(itemWindow)}. Open a question to read its exact text.
             {s.simulated ? ' Simulated data.' : ''}
           </p>
           <ItemsTable items={detail.items.map((i) => ({ ...i, prompt: PROMPTS.get(i.itemId) ?? null }))} windowDays={itemWindow} />

@@ -12,6 +12,7 @@ import {
   formatPoints,
   formatTime,
   formatUsd,
+  lastDays,
   pluralWord,
   shownDifference,
   trackedDays,
@@ -81,6 +82,11 @@ describe('formatPlural: the one plural helper', () => {
     expect(formatPlural(1200, 'request')).toBe('1,200 requests');
     expect(formatPlural(null, 'run')).toBe('–');
   });
+  it('lastDays reads as running text, with no number for one day', () => {
+    expect(lastDays(1)).toBe('the last day');
+    expect(lastDays(30)).toBe('the last 30 days');
+  });
+
   it('formatDays is the plural helper for days', () => {
     expect(formatDays(1)).toBe('1 day');
     expect(formatDays(12)).toBe('12 days');

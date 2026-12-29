@@ -1,7 +1,7 @@
 import type { ItemStat } from '@/db/read-models';
 import { CATEGORIES, type Category } from '@/core/suite/categories';
 import { DataTable } from '../DataTable';
-import { formatCount, formatDays, formatPercent, formatPlural } from '../format';
+import { formatCount, formatPercent, formatPlural, lastDays } from '../format';
 import { InlineDisclosure } from '../InlineDisclosure';
 import styles from './ItemsTable.module.css';
 
@@ -24,7 +24,7 @@ export function ItemsTable({ items, windowDays }: { items: ItemRow[]; windowDays
   const rest = rows.slice(FIRST);
   return (
     <div className={styles.wrap}>
-      <Table rows={first} caption={`The ${formatPlural(first.length, 'question')} with the lowest pass rate over the last ${formatDays(windowDays)}`} />
+      <Table rows={first} caption={`The ${formatPlural(first.length, 'question')} with the lowest pass rate over ${lastDays(windowDays)}`} />
       {rest.length > 0 ? (
         <InlineDisclosure label={`Show the other ${formatPlural(rest.length, 'question')}`}>
           <Table rows={rest} caption={`The other ${formatPlural(rest.length, 'question')}, lowest pass rate first`} />

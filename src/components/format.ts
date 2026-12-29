@@ -67,6 +67,11 @@ export function formatDays(days: number | null | undefined): string {
   return formatPlural(days, 'day');
 }
 
+/** A window of days in running text: 1 → "the last day"; 30 → "the last 30 days". */
+export function lastDays(days: number): string {
+  return days === 1 ? 'the last day' : `the last ${formatDays(days)}`;
+}
+
 /** 18 403 → "18,403". */
 export function formatCount(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return DASH;

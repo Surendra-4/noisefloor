@@ -44,8 +44,9 @@ export function HomeView({ summary, outcomes, runTime, today, changes, example, 
               Private monitors run your own prompts instead.
             </li>
             <li>
-              <strong>Small changes, quickly.</strong> A small drop takes days of data to tell apart from noise. Each
-              model page states the smallest change it can detect and how long that takes.
+              <strong>Small changes, quickly.</strong> A small drop takes days of data to tell apart from noise. Once
+              a model has finished calibrating, its page states the smallest change it can detect and how long that
+              takes.
             </li>
           </ul>
         </Callout>
