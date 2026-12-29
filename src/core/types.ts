@@ -40,6 +40,8 @@ export interface ModelSpec {
   concurrency?: number;
   /** True for simulated models served by the mock provider. Always labelled as simulated in the UI. */
   simulated?: boolean;
+  /** True when the daily run pays the provider for this model's requests; the other tracked models run on a free tier. */
+  paidKey?: boolean;
 }
 
 export interface CompletionRequest {

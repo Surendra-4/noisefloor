@@ -4,7 +4,7 @@ import { TRACKED_MODELS } from '@/config/models';
 import { detectConfig, planLimits } from '@/config/monitoring';
 import { site } from '@/config/site';
 import { publicCoverage } from '@/content/coverage';
-import { publicDetection, suiteNumbers, times } from '@/content/numbers';
+import { funding, publicDetection, suiteNumbers, times } from '@/content/numbers';
 import { loadChanges, loadSiteSummary } from '../_lib/data';
 import { projectLinks } from '../_lib/project-links';
 
@@ -42,7 +42,7 @@ ${status}Configured models: ${TRACKED_MODELS.map((m) => `${m.name} (${m.vendor})
 ### Limits
 
 - It measures model APIs, not chat apps such as ChatGPT: system prompts, memory, tools and routing inside apps are outside what it sees.
-- The tracked list is limited to model APIs that can carry the daily run free of charge, so the largest paid models are not on it.
+- ${funding.paid.length === 0 ? 'The tracked list is limited to model APIs that can carry the daily run free of charge, so the largest paid models are not on it.' : `Most of the tracked list is model APIs that can carry the daily run free of charge. ${formatPlural(funding.paid.length, 'model')} (${funding.paid.map((m) => m.name).join(', ')}) ${funding.paid.length === 1 ? 'is' : 'are'} paid for from a fixed budget and may leave the list when it runs out.`}
 - The public questions are fixed and published, so models may be trained on them.
 - English only. One run a day at one time of day.
 - Deterministic grading does not measure tone, style or other subjective quality.

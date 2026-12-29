@@ -105,6 +105,7 @@ describe('GET /llms.txt', () => {
     ]) {
       expect(body).toContain(`](${site.url}${path})`);
     }
-    expect(body).toContain('- The tracked list is limited to model APIs that can carry the daily run free of charge, so the largest paid models are not on it.');
+    expect(body).toContain('- Most of the tracked list is model APIs that can carry the daily run free of charge. 7 models (Claude Fable 5.2, ');
+    expect(body).toContain('Claude Haiku 4.5) are paid for from a fixed budget and may leave the list when it runs out.');
   });
 });

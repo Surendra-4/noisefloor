@@ -47,7 +47,7 @@ Then: [What it costs](#what-it-costs), [Day-two operations](#day-two-operations)
 | [GitHub](https://github.com/signup) | Yes | A personal account. Vercel's Hobby plan cannot connect to repositories owned by a GitHub organization ([Vercel limits](https://vercel.com/docs/limits)), so create the repository under your own user. |
 | [Vercel](https://vercel.com/signup) | Yes | Sign up with "Continue with GitHub". Hobby is for personal or non-commercial use only ([Vercel Terms, section 4](https://vercel.com/legal/terms)); move to Pro before you charge for anything. |
 | [Turso](https://app.turso.tech) | Yes | Free plan. |
-| Model provider consoles | Three free accounts | Google AI Studio, Cloudflare and Z.ai cover the tracked models at no charge (see "Running for free" below). The other consoles matter only if you track a model that needs a paid key: set up billing there, since the daily run sends 144 requests a day to each model. Key pages: [OpenAI](https://platform.openai.com/api-keys), [Anthropic](https://platform.claude.com/keys/api-keys), [Google AI Studio](https://aistudio.google.com/apikey), [xAI](https://console.x.ai/team/default/api-keys), [Mistral](https://console.mistral.ai), [DeepSeek](https://platform.deepseek.com), [Groq](https://console.groq.com/keys), [Together AI](https://api.together.ai/settings/projects/~current/api-keys). Models whose key you do not add are skipped. Read "Open models on Groq and Together AI" below before adding those two. |
+| Model provider consoles | Three free accounts, and Anthropic if you keep its models | Google AI Studio, Cloudflare and Z.ai cover thirteen of the twenty tracked models at no charge (see "Running for free" below). The seven Anthropic models need a paid Anthropic key; without one, move them to `UNTRACKED_MODELS` (see [What it costs](#what-it-costs)). The other consoles matter only if you track a model that needs a paid key: set up billing there, since the daily run sends 144 requests a day to each model. Key pages: [OpenAI](https://platform.openai.com/api-keys), [Anthropic](https://platform.claude.com/keys/api-keys), [Google AI Studio](https://aistudio.google.com/apikey), [xAI](https://console.x.ai/team/default/api-keys), [Mistral](https://console.mistral.ai), [DeepSeek](https://platform.deepseek.com), [Groq](https://console.groq.com/keys), [Together AI](https://api.together.ai/settings/projects/~current/api-keys). Models whose key you do not add are skipped. Read "Open models on Groq and Together AI" below before adding those two. |
 | [Resend](https://resend.com) | Optional | Only for email. Needs a domain you control. |
 | A domain | Optional | For email and a custom address. The site works on `your-project.vercel.app` without one. |
 
@@ -64,7 +64,7 @@ Then: [What it costs](#what-it-costs), [Day-two operations](#day-two-operations)
 
 **Running for free**
 
-Checked on 2026-12-24 with real requests: the thirteen tracked models cost nothing to run every day. The daily run asks each of the 144 items once (144 requests per model), because that is what these free limits can carry.
+Checked on 2026-12-24 with real requests: thirteen of the twenty tracked models cost nothing to run every day. (The other seven are Anthropic's, added on 2026-12-29 on a paid key: see [What it costs](#what-it-costs).) The daily run asks each of the 144 items once (144 requests per model), because that is what these free limits can carry.
 
 - **Google Gemini API, one free key.** Four of the tracked models run on its free tier: Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite (15 requests a minute and 500 a day each), and Gemma 4 26B and Gemma 4 31B (30 a minute and 14,400 a day each). The free tier applies to a project with no billing account linked, needs no card, and lets Google use the prompts and replies to improve its products ([pricing](https://aistudio.google.com/docs/pricing)). Google shows these limits only on the project's [rate-limit page](https://aistudio.google.com/rate-limit) and can change them, so check that page for your own project. On the first two real days (24 and 25 December 2026) both Flash-Lite models answered 143 or 144 of 144 requests. Google answers some Gemma requests with "high demand" (HTTP 503): the two Gemma models ended those days with 122 to 143 valid answers of 144 after one extra run. A day that ends below 80% valid answers is marked insufficient and skipped, and running the workflow again later the same day sends only the missing requests.
 - **OVHcloud AI Endpoints, no account.** Qwen3.8 27B answers without a key at 2 requests a minute per IP address and per model, so its run takes about 76 minutes. Every other chat model there allowed one anonymous request a year when tested, whatever the documentation says. The limit is per IP address, and GitHub's runners share addresses with other users, so some days may come back short. OVHcloud's terms contain no clause against benchmarking or publishing results.
@@ -293,7 +293,7 @@ On the **Secrets** tab, click **New repository secret** for each row (name exact
 | `ENCRYPTION_KEY` | same as in Vercel | Monitors |
 | `BACKUP_PASSPHRASE` | from step 5 | Daily: encrypts the backup. Without it the run prints a warning and makes none |
 | `OPS_WEBHOOK_URL` | the address of a Slack-compatible incoming webhook | Daily, Monitors (optional): a message to you when a job crashes. Without it, Monitors opens a GitHub issue about new errors |
-| `ANTHROPIC_API_KEY` | your key | Daily: `anthropic/claude-fable-5-2`, `anthropic/claude-haiku-5-5` |
+| `ANTHROPIC_API_KEY` | your key (paid) | Daily: the seven tracked `anthropic/*` models |
 | `OPENAI_API_KEY` | your key | Daily: `openai/gpt-6.3-astra`, `openai/gpt-6-luna` |
 | `GEMINI_API_KEY` | your key (the name is `GEMINI_`, not `GOOGLE_`) | Daily: four of the tracked models, `google/gemini-3.5-flash-lite`, `google/gemini-3.1-flash-lite`, `google/gemma-4-26b-a4b-it`, `google/gemma-4-31b-it`. Untracked: `google/gemini-4-carbon` and four more (paid key) |
 | `XAI_API_KEY` | your key | Daily: `xai/grok-4.7` |
@@ -436,7 +436,9 @@ Limits to know: on Vercel's free plan a cron job runs once a day, so this covers
 
 **Hosting: $0** at launch on the free plans above. GitHub Actions minutes are free if the repository is public.
 
-**Model API calls: $0 for the thirteen tracked models** (see "Running for free" in step 1). The site's cost charts still show what the answers would cost at list price.
+**Model API calls: $0 for thirteen of the twenty tracked models** (see "Running for free" in step 1). The site's cost charts still show what the answers would cost at list price.
+
+**The seven Anthropic models are paid for,** since 29 December 2026, on a key with a monthly spend limit set in the Anthropic Console. Their rows are in the table below. To stop paying for one, move its entry from `TRACKED_MODELS` to `UNTRACKED_MODELS` in `src/config/models.ts` and deploy: the daily run then stops calling it. The detector's threshold is set for 20 tracked models (`detectConfig.streamBudget`), which is how many there are now, so an eighth paid model means taking another off the list.
 
 **If you track more models, you pay each provider.** The table is an **estimate** for every model in `src/config/models.ts`, tracked or not, from the prices there (each entry cites its source page, checked 2026-12-20). Google lists the two Gemma 4 models as free of charge with no paid tier.
 
@@ -459,10 +461,14 @@ Per tracked model per day: 144 items × 1 repeat = **144 requests**.
 | Mistral Small 3.1 on Cloudflare (tracked, free allowance) | $0.35 / $0.56 | $0.003 | $0.03 | $0.08 |
 | GLM-4.7-Flash on Cloudflare (tracked, free allowance) | $0.06 / $0.40 | $0.001 | $0.02 | $0.06 |
 | Llama 4 Scout on Cloudflare (tracked, free allowance) | $0.27 / $0.85 | $0.002 | $0.04 | $0.13 |
+| Claude Fable 5.2 (tracked, paid) | $8.00 / $40.00 | $0.069 | $1.80 | $5.97 |
+| Claude Opus 5.6 (tracked, paid) | $4.00 / $20.00 | $0.035 | $0.90 | $2.98 |
+| Claude Sonnet 5.6, Sonnet 5.5 and Sonnet 5 (tracked, paid), each | $2.00 / $10.00 | $0.017 | $0.45 | $1.49 |
+| Claude Haiku 5.5 (tracked, paid) | $0.10 / $0.50 | $0.001 | $0.02 | $0.07 |
+| Claude Haiku 4.5 (tracked, paid) | $1.00 / $5.00 | $0.009 | $0.22 | $0.75 |
+| **The 7 paid models that are tracked** | | | **≈ $4.30 / day (≈ $129 / 30 days)** | **≈ $14 / day (≈ $427 / 30 days)** |
 | GPT-6.3 Astra | $8.00 / $40.00 | $0.069 | $1.80 | $5.97 |
 | GPT-6 Luna | $0.10 / $0.50 | $0.001 | $0.02 | $0.07 |
-| Claude Fable 5.2 | $8.00 / $40.00 | $0.069 | $1.80 | $5.97 |
-| Claude Haiku 5.5 | $0.10 / $0.50 | $0.001 | $0.02 | $0.07 |
 | Gemini 4 Carbon | $4.00 / $20.00 | $0.035 | $0.90 | $2.98 |
 | Gemini Helium | $1.50 / $7.50 | $0.013 | $0.34 | $1.12 |
 | Gemini Hydrogen | $1.50 / $7.50 | $0.013 | $0.34 | $1.12 |
@@ -479,11 +485,11 @@ Per tracked model per day: 144 items × 1 repeat = **144 requests**.
 | GLM-4.7-Flash on Cloudflare | $0.06 / $0.40 | $0.001 | $0.02 | $0.06 |
 | GPT OSS 120B on Cloudflare | $0.35 / $0.75 | $0.003 | $0.04 | $0.11 |
 | Llama 4 Scout on Cloudflare | $0.27 / $0.85 | $0.002 | $0.04 | $0.13 |
-| **The 19 priced models that are not tracked** | | | **≈ $6.20 / day (≈ $186 / 30 days)** | **≈ $21 / day (≈ $616 / 30 days)** |
+| **The 17 priced models that are not tracked** | | | **≈ $4.40 / day (≈ $132 / 30 days)** | **≈ $15 / day (≈ $435 / 30 days)** |
 
 Worked example, GPT-6.3 Astra at 300 output tokens: 8,640 × $8 / 1,000,000 = $0.069 input; 43,200 × $40 / 1,000,000 = $1.73 output; $1.80 a day.
 
-These are list prices. The four larger Google models are free on Google's free tier too, but capped at 20 requests a day. Two flagship models (GPT-6.3 Astra and Claude Fable 5.2) are about 58% of the total. To start cheaply, add keys only for the small models first (Luna, Haiku, Mistral Large, Grok): about $0.42 a day at 300 output tokens, $1.36 at the ceiling. The five open models on Groq and Together add about $0.18 a day ($0.60 at the ceiling). Set a monthly spend limit in each provider's console as a safety net.
+These are list prices. The four larger Google models are free on Google's free tier too, but capped at 20 requests a day. Among the untracked models, GPT-6.3 Astra alone is about 41% of the total. To start cheaply, add keys only for the small models first (Luna, Mistral Large, Grok): about $0.40 a day at 300 output tokens, $1.29 at the ceiling. The five open models on Groq and Together add about $0.18 a day ($0.60 at the ceiling). Set a monthly spend limit in each provider's console as a safety net.
 
 **`RUN_REPS_PER_ITEM` trades cost against sensitivity.** The default is 1, the most the free limits of the tracked models carry (at 3, Qwen on OVHcloud alone would take almost four hours a day). Requests, cost and run time scale in direct proportion: 3 repeats are three times 1. More repeats shrink the day-to-day noise in each model's daily score, so the detector can flag smaller changes. Roughly, the noise from sampling falls with the square root of the number of samples, so halving the smallest detectable change takes about four times the repeats; differences between days that are not sampling noise do not shrink at all. The methodology page shows the detection power at the current setting. To change it, edit the default in `src/config/monitoring.ts`, run `pnpm audit:detector` (about 12 minutes; it simulates the suite at that number and rewrites the report the methodology page prints), and push both.
 
@@ -671,7 +677,7 @@ turso db tokens create noisefloor-staging     # then: vercel env update DATABASE
 
 ## Spend caps and billing alerts
 
-Nothing in this setup can charge you as it stands: every service is on a free plan with no payment method, and each one stops when its allowance runs out. What "stops" means differs, so it is worth knowing which limit bites first. Checked on 26 December 2026.
+One thing in this setup charges you: the Anthropic key behind the seven Claude models (see [What it costs](#what-it-costs)). Every other service is on a free plan with no payment method, and each one stops when its allowance runs out. What "stops" means differs, so it is worth knowing which limit bites first. Checked on 26 December 2026.
 
 | Service | Plan | At the limit | Alerts |
 |---|---|---|---|
@@ -681,6 +687,7 @@ Nothing in this setup can charge you as it stands: every service is on a free pl
 | Cloudflare Workers AI | Free | 10,000 Neurons a day; further requests fail with an error until 00:00 UTC ([pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)). The daily run stores those as API errors, never as failed tests. | None. |
 | Google Gemini API | Free tier | Requests over a rate limit get an error ([rate limits](https://aistudio.google.com/docs/rate-limits)). A project reaches a paid tier only when billing is set up on it ([billing](https://aistudio.google.com/docs/billing)). **Check once** in AI Studio that the key's project shows the free tier. | None. |
 | OVHcloud, Z.ai, Kilo | Free endpoints | See "Running for free" in step 1. | None. |
+| Anthropic API | Paid, with a monthly spend limit set on the key's workspace in the Console | Not tested here. Each request is capped at 1,024 output tokens, so the table in [What it costs](#what-it-costs) gives the most a day can cost. A request that fails is stored as an API error, never as a failed test. | The Console's usage and cost pages. |
 
 **The limit that bites first is GitHub Actions, while the repository is private.** (This project's repository has been public since 28 December 2026, after the limit was reached that day, so it does not apply now. It would again if the repository were made private.) The $12 is shared by all your private repositories, and at $0.006 a minute for a Linux runner it buys about 2,000 minutes. A full daily run took 76 minutes on 26 December 2026. That alone is about 2,300 minutes over 30 days, before the Monitors job, CI, any second run of a day ([step 13](#13-optional-a-fallback-trigger-for-the-daily-run)) and any retry. So some time in the second half of each month the daily run, the monitors, the backups and the smoke test all stop until the 1st, and the site shows old readings. Two ways out, both free:
 

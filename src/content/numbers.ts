@@ -51,6 +51,13 @@ export const hosted = {
   hosts: new Intl.ListFormat('en-GB', { type: 'conjunction' }).format([...new Set(hostedModels.map((m) => PROVIDERS[m.provider].label))]),
 };
 
+/** Tracked models whose daily run is paid for; the rest run on a free tier. */
+const paidModels = TRACKED_MODELS.filter((m) => m.paidKey);
+export const funding = {
+  paid: paidModels,
+  free: TRACKED_MODELS.length - paidModels.length,
+};
+
 const pub = publicThresholds();
 
 export const publicDetection = {
@@ -84,7 +91,7 @@ export const monitorLevels = (Object.keys(monitorSensitivity) as Sensitivity[]).
  * stated on the page; the price is the model's list price with its source.
  */
 export function monitorCostExample() {
-  const model = UNTRACKED_MODELS.find((m) => m.id === 'anthropic/claude-haiku-5-5') ?? TRACKED_MODELS.find((m) => m.pricing)!;
+  const model = [...TRACKED_MODELS, ...UNTRACKED_MODELS].find((m) => m.id === 'anthropic/claude-haiku-5-5') ?? TRACKED_MODELS.find((m) => m.pricing)!;
   const inputTokens = 300;
   const outputTokens = 400;
   const prompts = planLimits.promptsPerMonitor;

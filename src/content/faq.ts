@@ -9,7 +9,7 @@ import { RECENT_CHANGE_DAYS } from '@/db/read-models';
 import { site } from '@/config/site';
 import { matureRows, powerProfile, AUDIT } from './audit';
 import { coverageSentence, type PublicCoverage } from './coverage';
-import { fmt, hosted, monitorCostExample, publicDetection as d, share, suiteNumbers as s, times, usd } from './numbers';
+import { fmt, funding, hosted, monitorCostExample, publicDetection as d, share, suiteNumbers as s, times, usd } from './numbers';
 
 export interface FaqItem {
   id: string;
@@ -37,6 +37,8 @@ export function buildFaq(coverage: PublicCoverage, testedApis: number): FaqGroup
   const cost = monitorCostExample();
   const vendors = [...new Set(TRACKED_MODELS.map((m) => m.vendor))];
   const pinned = TRACKED_MODELS.filter((m) => m.pinned).length;
+  const claude = TRACKED_MODELS.filter((m) => m.vendor === 'Anthropic');
+  const paid = funding.paid.length;
 
   return [
     {
@@ -54,10 +56,16 @@ export function buildFaq(coverage: PublicCoverage, testedApis: number): FaqGroup
         {
           id: 'tracks-chatgpt',
           question: `Does ${site.name} track ChatGPT or Claude?`,
-          answer: [
-            `No. ${site.name} tests ${formatPlural(testedApis, 'model API')} that can carry the daily run on a free tier, listed on the [models page](/models).`,
-            'It does not test any chat app, and the largest paid models are not on the list. A [private monitor](/private-monitors) can run your own prompts against other models on your own API key.',
-          ],
+          answer:
+            claude.length > 0
+              ? [
+                  `Claude models, yes: ${formatPlural(claude.length, 'Claude model')} ${claude.length === 1 ? 'is' : 'are'} tracked through Anthropic's API (${list(claude.map((m) => `[${m.name}](/models/${m.id})`))}). The apps, no: ${site.name} tests model APIs, so it does not test ChatGPT, the Claude app or any other chat app.`,
+                  'The full list is on the [models page](/models). Most of it is models whose API can carry the daily run free of charge, so many of the largest paid models are not on it. A [private monitor](/private-monitors) can run your own prompts against other models on your own API key.',
+                ]
+              : [
+                  `No. ${site.name} tests ${formatPlural(testedApis, 'model API')} that can carry the daily run on a free tier, listed on the [models page](/models).`,
+                  'It does not test any chat app, and the largest paid models are not on the list. A [private monitor](/private-monitors) can run your own prompts against other models on your own API key.',
+                ],
         },
         {
           id: 'did-model-get-worse',
@@ -113,7 +121,7 @@ export function buildFaq(coverage: PublicCoverage, testedApis: number): FaqGroup
           question: 'Which models are tracked, and how are they chosen?',
           answer: [
             `${TRACKED_MODELS.length} model APIs are configured, serving models from ${list(vendors)}: ${list(TRACKED_MODELS.map((m) => `[${m.name}](/models/${m.id})`))}.`,
-            `The list is limited to models whose API can carry the full daily test free of charge, and is set in one configuration file, so it may change.${hosted.count > 0 ? ` ${hosted.count === 1 ? '1 is an open-weight model' : `${hosted.count} are open-weight models`} served by a provider that did not make ${hosted.count === 1 ? 'it' : 'them'}: ${hosted.hosts}. The provider decides how it serves a model, so such a result describes that provider's serving and can differ from another provider's.` : ''} Prices come from the pricing page of whoever serves the model. ${pinned === 0 ? `None of the ${TRACKED_MODELS.length} is a pinned snapshot according to whoever serves it: each is a name` : `${pinned} of the ${TRACKED_MODELS.length} are pinned snapshots according to whoever serves them; the rest are names`} that [can be pointed at a newer model](/guides/model-aliases-and-pinned-versions), which ${site.name} watches for and reports as a re-point.`,
+            `${paid === 0 ? 'The list is limited to models whose API can carry the full daily test free of charge, and is set in one configuration file, so it may change.' : `${funding.free} of them are models whose API can carry the full daily test free of charge. ${paid === 1 ? 'The other one' : `The other ${paid}`} (${list(funding.paid.map((m) => m.name))}) ${paid === 1 ? 'is' : 'are'} paid for from a fixed budget and may leave the list when it runs out. The list is set in one configuration file, so it may change.`}${hosted.count > 0 ? ` ${hosted.count === 1 ? '1 is an open-weight model' : `${hosted.count} are open-weight models`} served by a provider that did not make ${hosted.count === 1 ? 'it' : 'them'}: ${hosted.hosts}. The provider decides how it serves a model, so such a result describes that provider's serving and can differ from another provider's.` : ''} Prices come from the pricing page of whoever serves the model. ${pinned === 0 ? `None of the ${TRACKED_MODELS.length} is a pinned snapshot according to whoever serves it: each is a name` : `${pinned} of the ${TRACKED_MODELS.length} are pinned snapshots according to whoever serves them; the rest are names`} that [can be pointed at a newer model](/guides/model-aliases-and-pinned-versions), which ${site.name} watches for and reports as a re-point.`,
           ],
         },
         {

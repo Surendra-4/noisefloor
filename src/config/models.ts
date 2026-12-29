@@ -20,13 +20,16 @@ const CLOUDFLARE_PRICING = 'https://developers.cloudflare.com/workers-ai/platfor
 const ZAI_PRICING = 'https://docs.z.ai/guides/overview/pricing';
 /** A price read on 2026-12-24, when the free hosts were added. */
 const priceDec24 = (inputPerMTok: number, outputPerMTok: number, source: string): Pricing => ({ inputPerMTok, outputPerMTok, asOf: '2026-12-24', source });
+/** A price read on 2026-12-29, when the Anthropic models were added. */
+const priceDec29 = (inputPerMTok: number, outputPerMTok: number, source: string): Pricing => ({ inputPerMTok, outputPerMTok, asOf: '2026-12-29', source });
 
 /**
- * The models the daily run measures: the ones that cost nothing to call every day, on one free Google AI Studio
- * key or with no key at all. One daily run is 144 requests per model. Free-tier limits were read from the project's rate-limit page
+ * The models the daily run measures. Most cost nothing to call every day, on a free tier or with no key at all;
+ * the ones marked `paidKey` are paid for, and leave this list when their budget ends (see the Anthropic entries at
+ * the end). One daily run is 144 requests per model. Free-tier limits were read from the project's rate-limit page
  * (https://aistudio.google.com/rate-limit) on 2026-12-24; Google publishes them nowhere else and may change them.
  * To track a model from UNTRACKED_MODELS, move its entry here and set its provider key;
- * `detectConfig.streamBudget` covers 20 tracked models.
+ * `detectConfig.streamBudget` covers 20 tracked models, and the list now holds 20.
  *
  * `extraBody` switches a model's reasoning step off, or to its lowest level where there is no off switch (GPT OSS).
  * Qwen on OVHcloud keeps its default reasoning, because both lower settings cost it 15 to 25 points.
@@ -203,6 +206,94 @@ export const TRACKED_MODELS: ModelSpec[] = [
     pinned: false,
     pricing: priceDec24(0.27, 0.85, CLOUDFLARE_PRICING),
   },
+  // Anthropic, on a paid key with a fixed budget for one month from 2026-12-29: the four current models and three of
+  // the generation before. https://platform.claude.com/docs/en/models/overview: "Every Claude model ID is a pinned
+  // snapshot, including the dateless IDs". Prices were read on 2026-12-29. The key's limits, read from the response
+  // headers that day, are 1,000 requests a minute or more for each model, so the run needs no pacing.
+  //
+  // Reasoning follows the rule above. Fable 5.2, Opus 5.6 and Sonnet 5.6 have no off switch and run at their lowest
+  // effort. Haiku 5.5 and Sonnet 5 take `thinking: { type: 'disabled' }`; Sonnet 5.5 refuses that and takes
+  // `between_tools`, which leaves a reply without tools unreasoned. Haiku 4.5 does not reason unless asked. Each
+  // field was confirmed with two real requests on 2026-12-29: all were accepted, and no reply held a thinking block.
+  // No fallback model is set, on purpose: a reading must be of the model named, so a refusal is recorded as one.
+  {
+    id: 'anthropic/claude-fable-5-2',
+    provider: 'anthropic',
+    apiModel: 'claude-fable-5-2',
+    name: 'Claude Fable 5.2',
+    vendor: 'Anthropic',
+    pinned: true,
+    pricing: priceDec29(8, 40, ANTHROPIC_PRICING),
+    extraBody: { output_config: { effort: 'low' } },
+    paidKey: true,
+  },
+  {
+    id: 'anthropic/claude-opus-5-6',
+    provider: 'anthropic',
+    apiModel: 'claude-opus-5-6',
+    name: 'Claude Opus 5.6',
+    vendor: 'Anthropic',
+    pinned: true,
+    pricing: priceDec29(4, 20, ANTHROPIC_PRICING),
+    extraBody: { output_config: { effort: 'low' } },
+    paidKey: true,
+  },
+  {
+    id: 'anthropic/claude-sonnet-5-6',
+    provider: 'anthropic',
+    apiModel: 'claude-sonnet-5-6',
+    name: 'Claude Sonnet 5.6',
+    vendor: 'Anthropic',
+    pinned: true,
+    pricing: priceDec29(2, 10, ANTHROPIC_PRICING),
+    extraBody: { output_config: { effort: 'low' } },
+    paidKey: true,
+  },
+  // Price is the rate for prompts up to 100,000 tokens, which covers every suite item.
+  {
+    id: 'anthropic/claude-haiku-5-5',
+    provider: 'anthropic',
+    apiModel: 'claude-haiku-5-5',
+    name: 'Claude Haiku 5.5',
+    vendor: 'Anthropic',
+    pinned: true,
+    pricing: priceDec29(0.1, 0.5, ANTHROPIC_PRICING),
+    extraBody: { thinking: { type: 'disabled' } },
+    paidKey: true,
+  },
+  {
+    id: 'anthropic/claude-sonnet-5-5',
+    provider: 'anthropic',
+    apiModel: 'claude-sonnet-5-5',
+    name: 'Claude Sonnet 5.5',
+    vendor: 'Anthropic',
+    pinned: true,
+    pricing: priceDec29(2, 10, ANTHROPIC_PRICING),
+    extraBody: { thinking: { type: 'between_tools' } },
+    paidKey: true,
+  },
+  {
+    id: 'anthropic/claude-sonnet-5',
+    provider: 'anthropic',
+    apiModel: 'claude-sonnet-5',
+    name: 'Claude Sonnet 5',
+    vendor: 'Anthropic',
+    pinned: true,
+    pricing: priceDec29(2, 10, ANTHROPIC_PRICING),
+    extraBody: { thinking: { type: 'disabled' } },
+    paidKey: true,
+  },
+  // The dated id is the one Anthropic's model list returns; `claude-haiku-4-5` is served as the same snapshot.
+  {
+    id: 'anthropic/claude-haiku-4-5',
+    provider: 'anthropic',
+    apiModel: 'claude-haiku-4-5-20251001',
+    name: 'Claude Haiku 4.5',
+    vendor: 'Anthropic',
+    pinned: true,
+    pricing: priceDec29(1, 5, ANTHROPIC_PRICING),
+    paidKey: true,
+  },
 ];
 
 /**
@@ -230,26 +321,6 @@ export const UNTRACKED_MODELS: ModelSpec[] = [
     vendor: 'OpenAI',
     pinned: false,
     pricing: price(0.1, 0.5, OPENAI_PRICING),
-  },
-  // https://platform.claude.com/docs/en/models/overview: "Every Claude model ID is a pinned snapshot, including the dateless IDs".
-  {
-    id: 'anthropic/claude-fable-5-2',
-    provider: 'anthropic',
-    apiModel: 'claude-fable-5-2',
-    name: 'Claude Fable 5.2',
-    vendor: 'Anthropic',
-    pinned: true,
-    pricing: price(8, 40, ANTHROPIC_PRICING),
-  },
-  // Price is the rate for prompts up to 100,000 tokens, which covers every suite item.
-  {
-    id: 'anthropic/claude-haiku-5-5',
-    provider: 'anthropic',
-    apiModel: 'claude-haiku-5-5',
-    name: 'Claude Haiku 5.5',
-    vendor: 'Anthropic',
-    pinned: true,
-    pricing: price(0.1, 0.5, ANTHROPIC_PRICING),
   },
   // https://aistudio.google.com/docs/models/gemini-4-carbon: listed as "Stable". Google says stable models
   // "usually don't change" and silently reroutes retired ids, which is not a pinning promise. Not on the free tier.
