@@ -4,6 +4,7 @@ import { EmptyState } from '../EmptyState';
 import { formatDay } from '../format';
 import { SegmentedNav } from '../SegmentedNav';
 import { ChangeLog } from './ChangeLog';
+import { labelledName } from './describe';
 import { ModelFilter } from './ModelFilter';
 import styles from './ChangesRecord.module.css';
 
@@ -61,7 +62,7 @@ export function ChangesRecord({ changes, models, filter, falseAlarmsPerYear }: C
           <ModelFilter
             kind={filter.kind}
             modelId={filter.modelId ?? ''}
-            options={models.map((m) => ({ value: m.id, label: m.simulated ? `${m.name} (simulated)` : m.name }))}
+            options={models.map((m) => ({ value: m.id, label: labelledName(m.name, m.simulated) }))}
           />
         </div>
       ) : null}

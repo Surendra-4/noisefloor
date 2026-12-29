@@ -10,6 +10,7 @@ import {
   indexedModels,
   isPublishable,
   modelDescription,
+  modelPageTitle,
   readingSentence,
   relatedModels,
   testedModels,
@@ -262,6 +263,12 @@ describe('change page text', () => {
 
   it('titles a change with its model, what moved and the day it was detected', () => {
     expect(changePageTitle(change)).toBe('Gemini 3.5 Flash-Lite: quality dropped, 22 Dec 2026');
+  });
+
+  it('says in a page title that a model is simulated', () => {
+    expect(changePageTitle({ ...change, modelName: 'Meridian Pro', simulated: true })).toBe('Meridian Pro (simulated): quality dropped, 22 Dec 2026');
+    expect(modelPageTitle({ name: 'Meridian Pro', simulated: true })).toBe('Meridian Pro (simulated): daily API quality and speed');
+    expect(modelPageTitle({ name: 'Gemma 4 26B', simulated: false })).toBe('Gemma 4 26B: daily API quality and speed');
   });
 
   it('starts the description with the model name, after "Simulated model." where it applies', () => {

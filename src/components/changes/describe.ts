@@ -33,6 +33,15 @@ export function changeTitle(c: ChangeSummary): string {
   return `${c.modelName}: ${label} ${rose(c) ? 'rose' : 'dropped'}`;
 }
 
+/**
+ * A model's name where no "Simulated" tag sits beside it (a menu, a feed entry's title, a browser tab):
+ * a simulated model says so itself.
+ */
+export const labelledName = (name: string, simulated: boolean) => (simulated ? `${name} (simulated)` : name);
+
+/** `changeTitle` for those places: "Meridian Pro (simulated): quality dropped". */
+export const labelledChangeTitle = (c: ChangeSummary) => changeTitle({ ...c, modelName: labelledName(c.modelName, c.simulated) });
+
 /** One sentence stating what was found. Says nothing the stored numbers do not support. */
 export function describeChange(c: ChangeSummary, evidence?: ChangeEvidence): string {
   const detected = formatDay(c.detectedDay);

@@ -1,4 +1,4 @@
-import { changeTitle, describeChange } from '@/components/changes/describe';
+import { describeChange, labelledChangeTitle } from '@/components/changes/describe';
 import { site } from '@/config/site';
 import { loadChanges, loadSiteSummary } from '../_lib/data';
 
@@ -22,7 +22,7 @@ export async function GET() {
     const summary = `${c.simulated ? 'Simulated model. ' : ''}${describeChange(c)}`;
     return `  <entry>
     <id>${escape(url)}</id>
-    <title>${escape(changeTitle(c))}</title>
+    <title>${escape(labelledChangeTitle(c))}</title>
     <link rel="alternate" type="text/html" href="${escape(url)}"/>
     <published>${stamp(c.detectedDay)}</published>
     <updated>${stamp(c.detectedDay)}</updated>

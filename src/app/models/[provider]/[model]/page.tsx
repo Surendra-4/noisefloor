@@ -14,7 +14,7 @@ import { dayCounter, modelAnswer, retiredAnswer } from '@/components/models/answ
 import { CategoryMultiples } from '@/components/models/CategoryMultiples';
 import { itemRowId, ItemsTable } from '@/components/models/ItemsTable';
 import { presentMarks, servedBy } from '@/components/models/ModelsTable';
-import { isPublishable, modelDescription, readingSentence, relatedModels } from '@/components/models/reading';
+import { isPublishable, modelDescription, modelPageTitle, readingSentence, relatedModels } from '@/components/models/reading';
 import { changedOn, errorsOnlyLabel, hasReading, RECORD_CATEGORIES, recordLabel } from '@/components/models/record';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel, PanelBody, PanelFoot } from '@/components/Panel';
@@ -72,7 +72,7 @@ export async function generateMetadata({ params }: PageProps<'/models/[provider]
   const s = detail.summary;
   const publishable = isPublishable(s);
   return pageMetadata({
-    title: `${s.name}: daily API quality and speed`,
+    title: modelPageTitle(s),
     absolute: true,
     description: modelDescription(detail),
     path: `/models/${s.id}`,

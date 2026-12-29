@@ -6,7 +6,7 @@
  */
 import { detectConfig } from '@/config/monitoring';
 import type { ChangeEvidence, ChangeSummary, MetricPoint, ModelDetail, ModelSummary } from '@/db/read-models';
-import { changeTitle, describeChange } from '../changes/describe';
+import { describeChange, labelledChangeTitle, labelledName } from '../changes/describe';
 import { formatDay, formatInterval, formatMs, formatPercent, formatPlural, formatTokensPerSecond } from '../format';
 import { counterPhrase } from './answer';
 
@@ -144,7 +144,12 @@ export function relatedModels<M extends RelatedFields>(current: RelatedFields, m
 
 /** A change page's title, with no brand: "Gemini 3.5 Flash-Lite: quality dropped, 25 Dec 2026". */
 export function changePageTitle(c: ChangeSummary): string {
-  return `${changeTitle(c)}, ${formatDay(c.detectedDay)}`;
+  return `${labelledChangeTitle(c)}, ${formatDay(c.detectedDay)}`;
+}
+
+/** A model page's title, with no brand: "Gemini 3.5 Flash-Lite: daily API quality and speed". */
+export function modelPageTitle(s: Pick<ModelSummary, 'name' | 'simulated'>): string {
+  return `${labelledName(s.name, s.simulated)}: daily API quality and speed`;
 }
 
 /** A change page's description: the model's name, then the finding, so a result says which model it is. */
