@@ -25,6 +25,15 @@ const KINDS: ChangeKind[] = ['shift', 'anomaly', 'alias'];
 const FILTER_LABELS: Record<ChangeKind, string> = { shift: 'Shifts', anomaly: 'One-day', alias: 'Re-points' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+/** What the empty list says: it names only the filters that are in force. */
+function noMatch({ kind, modelId }: ChangesFilter): { title: string; text: string } {
+  const what = kind ? 'Nothing of this kind has been flagged' : 'Nothing has been flagged';
+  return {
+    title: kind && modelId ? 'No changes match these filters' : 'No changes match this filter',
+    text: modelId ? `${what} for this model.` : `${what}.`,
+  };
+}
+
 const href = (f: ChangesFilter) => {
   const q = new URLSearchParams();
   if (f.kind) q.set('kind', f.kind);
@@ -61,14 +70,14 @@ export function ChangesRecord({ changes, models, filter, falseAlarmsPerYear }: C
         <NothingYet models={models} falseAlarmsPerYear={falseAlarmsPerYear} />
       ) : shown.length === 0 ? (
         <EmptyState
-          title="No changes match these filters"
+          title={noMatch(filter).title}
           action={
             <LinkButton href="/changes" variant="secondary">
               Show every change
             </LinkButton>
           }
         >
-          {filter.modelId ? 'Nothing of this kind has been flagged for this model.' : 'Nothing of this kind has been flagged.'}
+          {noMatch(filter).text}
         </EmptyState>
       ) : (
         byMonth(shown).map(([month, list]) => {

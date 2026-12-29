@@ -81,7 +81,7 @@ export function MethodSection({ suite, falseAlarmsPerYear, example }: MethodSect
             title={`${chart.modelName}: ${METRICS[chart.metric].label.toLowerCase()} by day`}
             description={
               chart.changes.length > 0
-                ? 'Each day’s score wobbles inside its band. The red span runs from when the drop began to the day the detector was sure enough to flag it.'
+                ? 'Each day’s score wobbles inside its band. The red span runs from when the change began to the day the detector was sure enough to flag it.'
                 : 'Each day’s score wobbles inside its band. Nothing on this model has moved far enough, for long enough, to be flagged.'
             }
           />
