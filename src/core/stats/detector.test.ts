@@ -120,6 +120,65 @@ describe('detectStream: events', () => {
   });
 });
 
+describe('detectStream: a suite that passes everything', () => {
+  /** `items` items of `trials` trials each; `failed(item, period)` says how many of an item's trials fail. */
+  const run = (id: string, items: number, trials: number, failed: (item: number) => number): Period => {
+    const counts: ItemCounts = {};
+    for (let i = 0; i < items; i++) counts[`i${i}`] = { n: trials, k: trials - failed(i) };
+    return { id, obs: { kind: 'rate', counts } };
+  };
+  const stream = (clean: number, items: number, trials: number, after: (item: number, step: number) => number): Period[] => [
+    ...Array.from({ length: clean }, (_, d) => run(`d${d}`, items, trials, () => 0)),
+    ...Array.from({ length: 8 }, (_, step) => run(`d${clean + step}`, items, trials, (item) => after(item, step))),
+  ];
+  // A private monitor at medium sensitivity (src/config/monitoring.ts): one false alarm in 500 runs.
+  const monitorOptions: DetectOptions = {
+    k: 0.5,
+    ...thresholdsForBudget({ streams: 1, periodsPerYear: 1000, falseAlarmsPerYear: 2, k: 0.5 }),
+    watchShare: 0.5,
+    minBaseline: 7,
+    maxBaseline: 60,
+  };
+
+  it('notices when a monitor whose prompts all passed starts failing one of two', () => {
+    // Before periods that repeat a spotless baseline counted towards the dispersion estimate, the first bad
+    // run was judged on one degree of freedom, scored −1.5, joined the baseline, and nothing was ever flagged.
+    const { periods, events } = detectStream(stream(10, 2, 5, (item) => (item === 0 ? 5 : 0)), monitorOptions);
+    expect(periods[10]).toMatchObject({ anomaly: true, baseline: 1 });
+    expect(events.map((e) => `${e.kind}@${e.detectedId}`)).toEqual(['anomaly@d10', 'shift@d12']);
+    expect(events[1]).toMatchObject({ direction: 'down', onsetId: 'd10', before: 1, after: 0.5 });
+  });
+
+  it('flags it within four runs even with the shortest baseline a monitor can have', () => {
+    const { events } = detectStream(stream(7, 2, 5, (item) => (item === 0 ? 5 : 0)), monitorOptions);
+    expect(events.map((e) => `${e.kind}@${e.detectedId}`)).toEqual(['shift@d10']);
+  });
+
+  it('notices a model that passed every public question and then fails one in ten', () => {
+    const { events } = detectStream(stream(20, 120, 1, (item) => (item < 12 ? 1 : 0)), publicOptions);
+    expect(events.map((e) => `${e.kind}@${e.detectedId}`)).toEqual(['anomaly@d20', 'shift@d22']);
+  });
+
+  it('stays quiet about one stray failure after a long clean record', () => {
+    for (const [items, trials, options] of [
+      [8, 5, monitorOptions],
+      [120, 1, publicOptions],
+    ] as const) {
+      const { periods, events } = detectStream(stream(30, items, trials, (item, step) => (item === 0 && step === 0 ? 1 : 0)), options);
+      expect(events).toEqual([]);
+      expect(periods.slice(30).every((p) => p.state === 'stable')).toBe(true);
+    }
+  });
+
+  it('scores a clean run against a clean baseline as no deviation, and one with no item in common as nothing', () => {
+    const clean = Array.from({ length: 9 }, (_, d) => run(`d${d}`, 4, 3, () => 0));
+    const other: Period = { id: 'other', obs: { kind: 'rate', counts: { x0: { n: 3, k: 3 } } } };
+    const { periods } = detectStream([...clean, other], monitorOptions);
+    expect(periods[8]).toMatchObject({ state: 'stable', z: 0, baseline: 1 });
+    expect(periods[9]).toMatchObject({ state: 'stable', z: 0, baseline: null });
+  });
+});
+
 describe('detectStream: false alarms under no change', () => {
   it('stays inside a private monitor budget (ARL₀ 100 runs)', () => {
     const options = { ...publicOptions, ...thresholdsForBudget({ streams: 1, periodsPerYear: 1000, falseAlarmsPerYear: 10, k: 0.5 }) };

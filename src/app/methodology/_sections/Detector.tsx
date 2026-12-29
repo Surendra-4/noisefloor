@@ -291,8 +291,10 @@ export function DetectorSection() {
           </mrow>,
         ]}
       >
-        D is the set of m baseline days, each with the z it got against the baseline of its own day. Days being tested
-        are left out of the estimate. The adjusted score is read against a Student t distribution, not a normal one.
+        D is the set of m baseline days, each with the z it got against the baseline of its own day. A day on which
+        every question gave the result it had given on every baseline day, as when a model passes everything day
+        after day, has z = 0. Days being tested are left out of the estimate. The adjusted score is read against a
+        Student t distribution, not a normal one.
       </Equation>
       <p>
         The adjusted score is referred to a Student t with one degree of freedom per baseline day in the estimate, which

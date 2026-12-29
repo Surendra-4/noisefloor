@@ -109,7 +109,8 @@ const CONFIDENCE_TAIL = 0.025;
  * badly understates tail probabilities).
  *
  * Day-to-day variation can exceed binomial. The dispersion φ is estimated from the one-step z of
- * earlier periods (each scored against the baseline of its day), clamped at φ ≥ 1, and z/√φ is
+ * earlier periods (each scored against the baseline of its day; zero for a period that repeated a
+ * baseline without variation exactly), clamped at φ ≥ 1, and z/√φ is
  * referred to Student's t with one degree of freedom per period: as φ grows, z/√max(1, φ̂) tends
  * to a t variate, so the t reference keeps the test valid for every φ ≥ 1 (quasi-likelihood
  * dispersion: McCullagh & Nelder 1989, §4.5).
@@ -183,10 +184,16 @@ function rateBaseline(maxBaseline: number): Baseline {
       const test = cmhTest(pooled, counts);
       const shared: ItemCounts = {};
       for (const id in counts) if (counts[id].n > 0 && pooled[id]?.n > 0) shared[id] = pooled[id];
+      const comparable = Object.keys(shared).length > 0;
       return {
         z: adjust(test.z, NONE),
-        phiZ: test.informativeItems > 0 ? test.z : null,
-        level: Object.keys(shared).length > 0 ? suiteRate(shared).rate : null,
+        // No informative item means every shared item gave the result it has always given (all passes,
+        // or all failures): the period repeated the baseline exactly, which is a deviation of zero and
+        // not a missing score. Left out, a suite that passes everything would have no periods in its
+        // dispersion estimate, its first bad period would be judged on one degree of freedom, scored
+        // as ordinary and taken into the baseline, and the drop would never be flagged.
+        phiZ: test.informativeItems > 0 ? test.z : comparable ? 0 : null,
+        level: comparable ? suiteRate(shared).rate : null,
       };
     },
     test(window) {
