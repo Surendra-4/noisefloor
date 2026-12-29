@@ -81,10 +81,18 @@ export async function shareImage(p: ShareImageProps) {
   });
 }
 
+/** A number and its unit stay on one line ("+12.2 pts" never breaks before "pts"). */
+const keepUnits = (text: string) => text.replace(/(\d) (pts|points?|tokens\/s|tokens|ms|s)\b/g, '$1\u00a0$2');
+
 function ShareCard({ title, sentence, badge, note, outcomes, changed, simulated, meta, foot }: ShareImageProps) {
   const record = outcomes && outcomes.some((o) => o !== null) ? outcomes : null;
   /** Past about two lines at 64px; such titles step down to 52px so more of them shows. */
   const long = title.length > 56;
+  /**
+   * A finding with its interval needs three lines, and above a record line the card then has room for one
+   * line of title: a name long enough to wrap (a model served by a named host) is set smaller instead.
+   */
+  const tight = record !== null && !long && title.length > 32;
   return (
     <div
       style={{
@@ -114,10 +122,10 @@ function ShareCard({ title, sentence, badge, note, outcomes, changed, simulated,
         <div
           style={{
             display: 'block',
-            fontSize: long ? 52 : 64,
+            fontSize: long ? 52 : tight ? 48 : 64,
             fontWeight: 600,
             lineHeight: 1.1,
-            letterSpacing: long ? -1.46 : -1.79,
+            letterSpacing: long ? -1.46 : tight ? -1.34 : -1.79,
             // Balancing a title that will be clipped would push its end out of view, and clamping a balanced
             // title adds a false "…" when it fills exactly two lines. So: a short title is balanced and never
             // clamped; a long one wraps normally and is clamped to two lines.
@@ -134,10 +142,10 @@ function ShareCard({ title, sentence, badge, note, outcomes, changed, simulated,
             fontSize: 30,
             lineHeight: 1.4,
             color: C.muted,
-            lineClamp: record ? 2 : 3,
+            lineClamp: record && long ? 2 : 3,
           }}
         >
-          {sentence}
+          {keepUnits(sentence)}
         </div>
         {badge || note ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 32 }}>
