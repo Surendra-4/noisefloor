@@ -7,7 +7,7 @@ export const PAGE_DATES = {
   methodology: { published: '2026-12-25', updated: '2026-12-26' },
   guideChatgpt: { published: '2026-12-25', updated: '2026-12-25' },
   faq: { published: '2026-12-25', updated: '2026-12-25' },
-  docs: { published: '2026-12-25', updated: '2026-12-28' },
+  docs: { published: '2026-12-25', updated: '2026-12-29' },
   pricing: { published: '2026-12-25', updated: '2026-12-25' },
   about: { published: '2026-12-25', updated: '2026-12-29' },
   privateMonitors: { published: '2026-12-25', updated: '2026-12-25' },

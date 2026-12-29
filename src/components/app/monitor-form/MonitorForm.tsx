@@ -83,8 +83,8 @@ const draftPrompts = (saved: SavedMonitor['prompts']): DraftPrompt[] =>
 /** "every 21 days", "every 7 months", "every 5.5 years": how often a false alarm is expected. */
 function falseAlarmSpan(perThousand: number, runsPerDay: number): string {
   const days = 1000 / (perThousand * runsPerDay);
-  if (days < 60) return `${Math.round(days)} days`;
-  if (days < 365) return `${Math.round(days / 30)} months`;
+  if (days < 60) return formatPlural(Math.round(days), 'day');
+  if (days < 365) return formatPlural(Math.round(days / 30), 'month');
   return `${(days / 365).toFixed(1)} years`;
 }
 

@@ -1,13 +1,16 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
-import { CodeIcon, HashIcon, MailIcon } from '@/components/icons';
+import { formatDay } from '@/components/format';
+import { AlertIcon, CodeIcon, HashIcon, MailIcon } from '@/components/icons';
 import { Item, ItemMeta } from '@/components/ItemList';
 import { Confirm } from '@/components/app/Confirm';
 import { FormFailure, FormStatus } from '@/components/app/FormStatus';
 import { useActionForm } from '@/components/app/useActionForm';
 import { deleteChannel, sendTestAlert } from '@/server/accounts/actions';
+import type { DeliveryFailure } from '@/server/alerts/failures';
 import { resendVerification } from '@/server/auth/actions';
 
 const CHANNEL_KINDS = { email: 'Email', slack: 'Slack', webhook: 'Webhook' } as const;
@@ -18,6 +21,8 @@ export interface ChannelItemProps {
   kind: keyof typeof CHANNEL_KINDS;
   label: string;
   destination: string;
+  /** Set when the newest alert sent to this channel did not arrive. Test alerts are not recorded. */
+  lastFailure?: DeliveryFailure;
 }
 
 /**
@@ -25,7 +30,7 @@ export interface ChannelItemProps {
  * form that sits in the row's result line (the button names it with `form`), so what the endpoint answered
  * appears under the row and the buttons never move. An open Delete confirmation floats over the rows below.
  */
-export function ChannelItem({ id, kind, label, destination }: ChannelItemProps) {
+export function ChannelItem({ id, kind, label, destination, lastFailure }: ChannelItemProps) {
   const { state, pending, form } = useActionForm(sendTestAlert, { focusOnFailure: true });
   const KindIcon = CHANNEL_ICONS[kind];
   const formId = `test-alert-${id}`;
@@ -33,6 +38,13 @@ export function ChannelItem({ id, kind, label, destination }: ChannelItemProps) 
     <Item
       icon={<KindIcon />}
       title={label}
+      tag={
+        lastFailure ? (
+          <Badge tone="changed" icon={<AlertIcon size={12} />}>
+            Delivery failed
+          </Badge>
+        ) : undefined
+      }
       actions={
         <>
           <Button type="submit" form={formId} variant="secondary" loading={pending}>
@@ -61,6 +73,11 @@ export function ChannelItem({ id, kind, label, destination }: ChannelItemProps) 
       <ItemMeta>
         {CHANNEL_KINDS[kind]} · {destination}
       </ItemMeta>
+      {lastFailure ? (
+        <ItemMeta help>
+          The last alert sent here failed on {formatDay(lastFailure.at, { time: true })}. {lastFailure.reason}
+        </ItemMeta>
+      ) : null}
     </Item>
   );
 }

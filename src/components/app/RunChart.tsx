@@ -57,12 +57,16 @@ export function RunChart({ runs, events, height = 260 }: { runs: RunPoint[]; eve
     .x((_, i) => x(i))
     .y0((r) => y(r.ciLow!))
     .y1((r) => y(r.ciHigh!))(runs);
+  const compared = (r: RunPoint) => usable(r) && r.baseline !== null;
   const baselinePath = line<RunPoint>()
-    .defined((r) => usable(r) && r.baseline !== null)
+    .defined(compared)
     .curve(curveStepAfter)
     .x((_, i) => x(i))
     .y((r) => y(r.baseline!))(runs);
   const hasBaseline = good.some((r) => r.baseline !== null);
+  // A baseline with no neighbour (the first run after calibration, say) makes a line of no length, so
+  // it is drawn across its run's own step.
+  const loneBaselines = isolatedIndices(runs.map(compared));
 
   const calibrating = stretches(runs.map((r) => r.state === 'calibrating'));
   const failed = runs.flatMap((r, i) => (r.status === 'failed' ? [i] : []));
@@ -132,6 +136,16 @@ export function RunChart({ runs, events, height = 260 }: { runs: RunPoint[]; eve
             ))}
             {bandPath ? <path className={chart.band} d={bandPath} /> : null}
             {hasBaseline && baselinePath ? <path className={chart.baseline} d={baselinePath} /> : null}
+            {loneBaselines.map((i) => (
+              <line
+                key={`l${i}`}
+                className={chart.baseline}
+                x1={x(i) - half}
+                x2={x(i) + half}
+                y1={y(runs[i].baseline!)}
+                y2={y(runs[i].baseline!)}
+              />
+            ))}
             {valuePath ? <path className={chart.value} d={valuePath} /> : null}
           </svg>
 

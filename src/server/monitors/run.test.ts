@@ -109,7 +109,7 @@ describe('runMonitor', async () => {
     ]);
 
     const alert = sent.find((s) => s.body.eventId === shift.id)!.body;
-    expect(alert.title).toMatch(/^Pass rate fell from \d+% to \d+% on "Support bot prompts"$/);
+    expect(alert.title).toMatch(/^Pass rate fell from \d+\.\d% to \d+\.\d% on "Support bot prompts"$/);
     expect(alert.summary).toMatch(/Prompts that moved most: "Prompt \d"/);
     expect(alert.url).toMatch(new RegExp(`/monitors/${id}$`));
     expect(alert.facts.map((f) => f.label)).toEqual(['Before', 'After', 'Change', 'Runs compared', 'Model', 'p-value']);
@@ -119,6 +119,51 @@ describe('runMonitor', async () => {
     const detail = await getMonitor(db, 'u1', id);
     expect(detail?.runs).toHaveLength(50);
     expect(detail?.runs.find((r) => r.state === 'alarm')).toBeDefined();
+    await deleteMonitor(db, 'u1', id);
+  });
+
+  test('the prompts’ baseline is made of the same runs as the page’s baseline figure, before and after a change', async () => {
+    const { id } = await createMonitor(db, 'u1', monitorInput(key1), at(0)());
+    let degraded = false;
+    const complete = fakeComplete((p) => (degraded ? rateOf(p) - 0.45 : rateOf(p)), 11);
+    /** The page's figures after the latest run: its baseline, and the same worked out from the prompt rows. */
+    const figures = async () => {
+      const m = (await getMonitor(db, 'u1', id))!;
+      const counts = m.prompts.map((p) => p.baseline);
+      return {
+        headline: m.runs.at(-1)!.baseline,
+        fromPrompts: counts.every((c) => c !== null) ? counts.reduce((sum, c) => sum + c!.k / c!.n, 0) / counts.length : null,
+        valid: counts.reduce((sum, c) => sum + (c?.n ?? 0), 0),
+        runCount: m.baselineRunCount,
+        state: m.runs.at(-1)!.state,
+        nulls: counts.every((c) => c === null),
+      };
+    };
+
+    const seen: Array<Awaited<ReturnType<typeof figures>>> = [];
+    for (let h = 1; h <= 24; h++) {
+      degraded = h > 12;
+      await runMonitor(db, id, { trigger: 'schedule', complete, now: at(h) });
+      seen.push(await figures());
+    }
+    for (const f of seen) {
+      if (f.headline === null) expect(f.nulls).toBe(true);
+      else expect(f.fromPrompts).toBeCloseTo(f.headline, 10);
+    }
+    // The case that was wrong: once the change is visible, the runs made after it are not the baseline.
+    const alarm = seen.findIndex((f) => f.state === 'alarm');
+    expect(alarm).toBeGreaterThanOrEqual(12);
+    expect(seen[alarm].headline).toBeGreaterThan(0.85);
+    expect(seen[alarm].valid).toBeLessThan(alarm * 8 * 3);
+    // A change starts the baseline again from its own runs: fewer than needed, so nothing is compared yet.
+    expect(seen[alarm].runCount).toBeLessThan(monitorDetectConfig.minBaseline);
+    expect(seen[alarm + 1]).toMatchObject({ state: 'calibrating', headline: null, nulls: true, runCount: seen[alarm].runCount + 1 });
+
+    // After a reset, nothing counts until a run is made, and then only the runs since.
+    await resetBaseline(db, 'u1', id, at(24.5)());
+    expect(await figures()).toMatchObject({ runCount: 0, nulls: true });
+    await runMonitor(db, id, { trigger: 'schedule', complete, now: at(25) });
+    expect(await figures()).toMatchObject({ runCount: 1, nulls: true });
     await deleteMonitor(db, 'u1', id);
   });
 
@@ -173,7 +218,7 @@ describe('runMonitor', async () => {
       createdAt: new Date(T0),
     };
     const monitor = { id: 'm', name: 'X', provider: 'openai', apiModel: 'gpt-test' };
-    expect(alertFor(event, monitor).title).toBe('Pass rate fell from 90% to 60% on "X"');
+    expect(alertFor(event, monitor).title).toBe('Pass rate fell from 90.0% to 60.0% on "X"');
     // Times in alerts read like the site's: "1 Dec 2026, 00:00 UTC".
     expect(alertFor(event, monitor).summary).toContain('started around 1 Dec 2026, 00:00 UTC and');
     expect(() => alertFor({ ...event, before: null }, monitor)).toThrow();

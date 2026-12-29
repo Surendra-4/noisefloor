@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Db } from '@/db/client';
 import { alertChannels, monitorEvents } from '@/db/schema';
 import { site } from '@/config/site';
-import { formatDay } from '@/components/format';
+import { formatDay, formatPercent, formatPlural, formatPoints, shownDifference } from '@/components/format';
 import { PROVIDERS } from '@/core/providers/registry';
 import { deliverAlert, type Alert } from '@/server/alerts/deliver';
 
@@ -67,9 +67,12 @@ export interface AlertMonitor {
   apiModel: string;
 }
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
-const points = (x: number) => `${x < 0 ? '−' : '+'}${Math.abs(Math.round(x * 100))} points`;
-const signed = (x: number) => `${x < 0 ? '−' : ''}${Math.abs(Math.round(x * 100))}`;
+/*
+ * One rule for the numbers in the text of every channel: rates as the site shows them, to one decimal,
+ * and the change as the difference between the two rates as shown.
+ */
+const pct = (x: number) => formatPercent(x);
+const signedPoints = (x: number) => formatPoints(x).replace(' pts', '');
 /** The site's one date form, "14 Dec 2026, 09:00 UTC" (format.ts is pure: no UI code reaches the server). */
 const utc = (ms: number) => formatDay(ms, { time: true });
 const pValue = (p: number) => (p < 0.0001 ? '< 0.0001' : p.toPrecision(2));
@@ -120,9 +123,12 @@ export function alertFor(row: EventRow, monitor: AlertMonitor): Alert {
 
   const { detail: d, direction, before, after } = event;
   const facts = [
-    { label: event.kind === 'shift' ? 'Before' : 'Usual', value: `${pct(before)} (${d.nBefore} samples)` },
-    { label: event.kind === 'shift' ? 'After' : 'This run', value: `${pct(after)} (${d.nAfter} samples)` },
-    { label: 'Change', value: `${points(event.delta)} (95% interval ${signed(event.ciLow)} to ${signed(event.ciHigh)})` },
+    { label: event.kind === 'shift' ? 'Before' : 'Usual', value: `${pct(before)} (${formatPlural(d.nBefore, 'sample')})` },
+    { label: event.kind === 'shift' ? 'After' : 'This run', value: `${pct(after)} (${formatPlural(d.nAfter, 'sample')})` },
+    {
+      label: 'Change',
+      value: `${signedPoints(shownDifference(before, after))} points (95% interval ${signedPoints(event.ciLow)} to ${signedPoints(event.ciHigh)})`,
+    },
     { label: 'Runs compared', value: event.kind === 'shift' ? `${d.runsAfter} since ${utc(d.onsetAt)}, against the baseline` : '1, against the baseline' },
     { label: 'Model', value: model },
     { label: 'p-value', value: pValue(event.pValue) },

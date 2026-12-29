@@ -79,6 +79,23 @@ describe('deliverAlert', async () => {
     expect(await deliverAlert(db, { eventId: 'e2', channel: webhook, alert }, throwing)).toEqual({ status: 'failed', error: 'Could not connect to the endpoint.' });
   });
 
+  test('a fault of ours is recorded as such, never by its message', async () => {
+    await db.insert(monitorEvents).values({ id: 'e3', monitorId: 'm1', runId: 'r1', kind: 'served_model', createdAt: now });
+    const fetchImpl = vi.fn(async () => ({
+      status: 200,
+      body: {
+        cancel: async () => {
+          throw new Error('socket for https://example.com/hook?token=secret closed');
+        },
+      },
+    })) as unknown as typeof fetch;
+    const logged = vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    const result = await deliverAlert(db, { eventId: 'e3', channel: webhook, alert }, fetchImpl);
+    expect(result).toEqual({ status: 'failed', error: 'Sending stopped because of an internal error on our side.' });
+    expect(await delivery('e3', webhook.id)).toMatchObject(result);
+    expect(String(logged.mock.calls[0][0])).not.toContain('secret');
+  });
+
   test('email goes to the account address through Resend, and fails cleanly when email is off', async () => {
     expect(await deliverAlert(db, { eventId: 'e1', channel: email, alert }, vi.fn())).toMatchObject({ status: 'failed', error: expect.stringMatching(/not set up/) });
 

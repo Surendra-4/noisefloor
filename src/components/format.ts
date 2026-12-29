@@ -21,6 +21,15 @@ export function formatPoints(deltaShare: number | null | undefined, digits = 1):
   return `${signed(deltaShare * 100, digits)} pts`;
 }
 
+/**
+ * The difference between two shares that a reader gets by subtracting them as `formatPercent` shows
+ * them: 0.92857 → 0.78571 reads "92.9%" to "78.6%", so −0.143. For text that shows both and the change.
+ */
+export function shownDifference(before: number, after: number): number {
+  const shown = (share: number) => Number(formatPercent(share).replace(/[,%]/g, ''));
+  return (shown(after) - shown(before)) / 100;
+}
+
 /** 812 → "812 ms"; 1840 → "1.84 s". */
 export function formatMs(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms)) return DASH;

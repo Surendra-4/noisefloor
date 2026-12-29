@@ -21,6 +21,7 @@ import { deleteProviderKey } from '@/server/accounts/actions';
 import { listChannels } from '@/server/accounts/channels';
 import { keyProviders, listProviderKeys } from '@/server/accounts/keys';
 import { getAccountCreatedAt } from '@/server/accounts/profile';
+import { lastDeliveryFailures } from '@/server/alerts/failures';
 import { requireUser } from '@/server/auth/current-user';
 import { PASSWORD_MIN } from '@/server/auth/password';
 import { isEmailConfigured } from '@/server/email';
@@ -68,11 +69,12 @@ export default function AccountPage() {
 async function AccountSettings() {
   const user = await requireUser('/account');
   const db = getDb();
-  const [keys, channels, monitors, createdAt] = await Promise.all([
+  const [keys, channels, monitors, createdAt, failures] = await Promise.all([
     listProviderKeys(db, user.id),
     listChannels(db, user.id),
     listMonitors(db, user.id),
     getAccountCreatedAt(db, user.id),
+    lastDeliveryFailures(db, user.id),
   ]);
   // Key summaries carry only a count; the monitors' own records say which key each one uses.
   const details = await Promise.all(monitors.map((m) => getMonitor(db, user.id, m.id)));
@@ -254,7 +256,14 @@ async function AccountSettings() {
           {channels.length > 0 ? (
             <ItemList label="Alert channels">
               {channels.map((c) => (
-                <ChannelItem key={c.id} id={c.id} kind={c.kind} label={c.label} destination={c.destination} />
+                <ChannelItem
+                  key={c.id}
+                  id={c.id}
+                  kind={c.kind}
+                  label={c.label}
+                  destination={c.destination}
+                  lastFailure={failures.get(c.id)}
+                />
               ))}
             </ItemList>
           ) : (

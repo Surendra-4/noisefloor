@@ -7,11 +7,13 @@ import {
   formatInterval,
   formatMs,
   formatNumber,
+  formatPercent,
   formatPlural,
   formatPoints,
   formatTime,
   formatUsd,
   pluralWord,
+  shownDifference,
   trackedDays,
 } from './format';
 import { formatStamp } from './app/time';
@@ -108,6 +110,27 @@ describe('units take a space', () => {
   it('times', () => {
     expect(formatMs(18220)).toBe('18.22 s');
     expect(formatMs(812)).toBe('812 ms');
+  });
+});
+
+describe('shownDifference: a change a reader can check by subtracting', () => {
+  it('is the difference of the two shares as they print', () => {
+    expect(formatPoints(shownDifference(0.975, 0.5))).toBe('−47.5 pts');
+    // 92.857…% and 78.571…% print as 92.9% and 78.6%: 14.3 apart, as is the unrounded difference.
+    expect(formatPoints(shownDifference(13 / 14, 11 / 14))).toBe('−14.3 pts');
+    // 66.66…% and 33.33…% print as 66.7% and 33.3%: 33.4 apart, not the unrounded 33.3.
+    expect(formatPoints(shownDifference(2 / 3, 1 / 3))).toBe('−33.4 pts');
+    expect(formatPoints(shownDifference(0.5, 0.5))).toBe('0.0 pts');
+  });
+
+  it('agrees with the printed shares for every pair of pass counts', () => {
+    const shown = (share: number) => Number(formatPercent(share).replace('%', ''));
+    for (let a = 0; a <= 40; a++) {
+      for (let b = 0; b <= 37; b++) {
+        const points = Number(formatPoints(shownDifference(a / 40, b / 37)).replace(' pts', '').replace('−', '-'));
+        expect(points).toBeCloseTo(shown(b / 37) - shown(a / 40), 8);
+      }
+    }
   });
 });
 

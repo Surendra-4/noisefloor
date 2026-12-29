@@ -6,7 +6,7 @@ import { monitorDetectConfig } from '@/config/monitoring';
 import type { ModelStatus } from '@/db/read-models';
 import type { ServedModelDetail } from '@/server/monitors/alerts';
 import type { MonitorEvent, RunPoint } from '@/server/monitors/queries';
-import { formatPercent, formatPlural } from '../format';
+import { formatDay, formatPercent, formatPlural } from '../format';
 
 /** A change in the model's behaviour (as opposed to a one-run blip or a failed run). */
 const isChange = (kind: MonitorEvent['kind']) => kind === 'shift' || kind === 'served_model';
@@ -45,10 +45,23 @@ export function latestReading(runs: RunPoint[]): RunPoint | null {
   return null;
 }
 
-export function monitorStatus(runs: RunPoint[], events: MonitorEvent[], now: number): ModelStatus {
-  const latest = latestReading(runs);
-  if (!latest) return 'no_data';
-  if (latest.state === 'alarm' || events.some((e) => isChange(e.kind) && now - e.createdAt < CHANGED_FOR_MS)) return 'changed';
+/** The newest usable reading of a run started since the baseline reset (of any run, when there was none). */
+export function readingSince(runs: RunPoint[], baselineResetAt: number | null): RunPoint | null {
+  return latestReading(runs.filter((r) => r.startedAt >= (baselineResetAt ?? 0)));
+}
+
+/** Changes flagged by runs started since the baseline reset, newest first: a reset accepts what came before as normal. */
+function changesSince(runs: RunPoint[], events: MonitorEvent[], baselineResetAt: number | null): MonitorEvent[] {
+  const startedAt = new Map(runs.map((r) => [r.id, r.startedAt]));
+  return events.filter((e) => isChange(e.kind) && (startedAt.get(e.runId) ?? e.createdAt) >= (baselineResetAt ?? 0));
+}
+
+export function monitorStatus(runs: RunPoint[], events: MonitorEvent[], now: number, baselineResetAt: number | null): ModelStatus {
+  if (!latestReading(runs)) return 'no_data';
+  const latest = readingSince(runs, baselineResetAt);
+  // Reset, with no run finished since: the baseline is being learned again.
+  if (!latest) return 'calibrating';
+  if (latest.state === 'alarm' || changesSince(runs, events, baselineResetAt).some((e) => now - e.createdAt < CHANGED_FOR_MS)) return 'changed';
   if (latest.state === 'calibrating') return 'calibrating';
   if (latest.state === 'watching') return 'watching';
   return 'stable';
@@ -68,18 +81,45 @@ export function runsSinceChange(runs: RunPoint[], events: MonitorEvent[]): numbe
   return completedAfter(runs, lastChange(events)?.runId ?? null);
 }
 
-/** Completed runs since the baseline was last reset; calibration needs `monitorDetectConfig.minBaseline` of them. */
-export function calibrationRuns(runs: RunPoint[], baselineResetAt: number | null): number {
-  return runs.filter((r) => r.status === 'complete' && r.startedAt >= (baselineResetAt ?? 0)).length;
+/** The caption beside the header's count of runs; the header prints the number itself. */
+export function counterCaption(count: number, everChanged: boolean): string {
+  const noun = count === 1 ? 'run' : 'runs';
+  return everChanged ? `${noun} since last change` : `${noun}, no change`;
+}
+
+interface Learning {
+  runs: RunPoint[];
+  events: MonitorEvent[];
+  baselineResetAt: number | null;
+  /** Runs in the baseline the next run will be compared with (`MonitorDetail.baselineRunCount`). */
+  baselineRunCount: number;
+}
+
+/** What set the present baseline going: a confirmed change, a reset, or else the monitor's first runs. */
+function baselineStart({ runs, events, baselineResetAt }: Learning): 'change' | 'reset' | 'first' {
+  if (changesSince(runs, events, baselineResetAt).some((e) => e.kind === 'shift')) return 'change';
+  return baselineResetAt === null ? 'first' : 'reset';
+}
+
+/** The "Baseline" figure: the level the latest run was compared with, or else how far the next one has got. */
+export function baselineFigure(learning: Learning): { level: number | null; note: string } {
+  const { runs, baselineResetAt, baselineRunCount } = learning;
+  const level = readingSince(runs, baselineResetAt)?.baseline ?? null;
+  const reset = baselineResetAt === null ? '' : ` since the reset on ${formatDay(baselineResetAt)}`;
+  if (level !== null) return { level, note: reset ? `From runs${reset}` : 'The normal level the latest run was compared with' };
+
+  const total = monitorDetectConfig.minBaseline;
+  if (baselineRunCount >= total) return { level, note: `${formatPlural(baselineRunCount, 'run')} counted: the next run is compared with them` };
+  const start = baselineStart(learning);
+  const since = start === 'reset' ? reset : start === 'change' ? ' since the change' : '';
+  return { level, note: `${baselineRunCount} of ${formatPlural(total, 'run')} counted${since}` };
 }
 
 const ago = (n: number) => (n === 0 ? 'on the latest run' : `${formatPlural(n, 'run')} ago`);
 
 /** The monitor's answer in one sentence. */
-export function headline(
-  status: ModelStatus,
-  { runs, events, baselineResetAt }: { runs: RunPoint[]; events: MonitorEvent[]; baselineResetAt: number | null },
-): string {
+export function headline(status: ModelStatus, learning: Learning): string {
+  const { runs, events, baselineRunCount } = learning;
   const latest = latestReading(runs);
   if (status === 'no_data') {
     return runs.length === 0 ? 'Not run yet.' : `No run has finished yet: ${runs.length === 1 ? 'the only run' : `all ${formatPlural(runs.length, 'run')}`} failed.`;
@@ -97,8 +137,10 @@ export function headline(
     return 'Pass rate moved beyond normal run-to-run variation on the latest run.';
   }
   if (status === 'calibrating') {
-    const done = Math.min(calibrationRuns(runs, baselineResetAt), monitorDetectConfig.minBaseline - 1);
-    return `Still learning what normal looks like: ${done} of ${monitorDetectConfig.minBaseline} runs done.`;
+    const total = monitorDetectConfig.minBaseline;
+    if (baselineRunCount >= total) return 'The baseline is learned: the next run is the first compared with it.';
+    if (baselineStart(learning) === 'reset') return `Learning the baseline again since the reset: ${baselineRunCount} of ${total} runs counted.`;
+    return `Still learning what normal looks like: ${baselineRunCount} of ${total} runs done.`;
   }
   if (status === 'watching' && latest?.baseline != null) {
     return `Pass rate ${formatPercent(latest.passRate, 0)} is drifting from its usual ${formatPercent(latest.baseline, 0)}, not yet past the alert threshold.`;

@@ -1,12 +1,16 @@
 import { Badge } from '@/components/Badge';
-import { formatDay, formatPercent, formatPoints, formatPValue } from '@/components/format';
+import { formatDay, formatPercent, formatPoints, formatPValue, shownDifference } from '@/components/format';
 import { AlertIcon } from '@/components/icons';
 import { MONITOR_EVENT_BADGES } from '@/components/app/monitor-state';
+import type { FailedDelivery } from '@/server/alerts/failures';
 import type { ChangeDetail, RunFailedDetail, ServedModelDetail } from '@/server/monitors/alerts';
 import type { MonitorEvent } from '@/server/monitors/queries';
 import styles from './monitor.module.css';
 
-/** Newest first: flagged changes with their numbers, and failed runs with their reasons. Rows like the public change log. */
+/**
+ * Newest first: flagged changes with their numbers, and failed runs with their reasons, each with the
+ * channels its alert did not reach. Rows like the public change log.
+ */
 export function EventHistory({ events }: { events: MonitorEvent[] }) {
   return (
     <ol className={styles.events} aria-label="Events, newest first">
@@ -29,10 +33,25 @@ export function EventHistory({ events }: { events: MonitorEvent[] }) {
           </span>
           <div className={styles.eventWhat}>
             <EventBody event={e} />
+            {e.failedDeliveries.map((f) => (
+              <Undelivered key={f.channelId} failure={f} />
+            ))}
           </div>
         </li>
       ))}
     </ol>
+  );
+}
+
+function Undelivered({ failure: f }: { failure: FailedDelivery }) {
+  return (
+    <p className={styles.undelivered}>
+      <AlertIcon size={14} />
+      <span>
+        Alert not delivered {f.channelKind === 'email' ? 'by email' : `to “${f.channelLabel}”`} on{' '}
+        {formatDay(f.at, { time: true })}. {f.reason}
+      </span>
+    </p>
   );
 }
 
@@ -64,6 +83,8 @@ function EventBody({ event: e }: { event: MonitorEvent }) {
     );
   }
   const movers = ((e.detail as ChangeDetail | null)?.movers ?? []).filter((m) => (e.direction === 'down' ? m.delta < 0 : m.delta > 0)).slice(0, 3);
+  // The same figure as the alert: the difference between the two rates as shown.
+  const change = e.before !== null && e.after !== null ? shownDifference(e.before, e.after) : e.delta;
   return (
     <>
       <p className={styles.eventTitle}>
@@ -71,7 +92,7 @@ function EventBody({ event: e }: { event: MonitorEvent }) {
         {formatPercent(e.before)} → {formatPercent(e.after)}
       </p>
       <p className={styles.eventText}>
-        {formatPoints(e.delta)}
+        {formatPoints(change)}
         {e.ciLow !== null && e.ciHigh !== null ? `, 95% interval ${formatPoints(e.ciLow)} to ${formatPoints(e.ciHigh)}` : ''}
         {e.pValue !== null ? `, p ${formatPValue(e.pValue).startsWith('<') ? '' : '= '}${formatPValue(e.pValue)}` : ''}.
       </p>

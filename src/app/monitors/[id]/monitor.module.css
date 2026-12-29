@@ -315,6 +315,28 @@
   overflow-wrap: anywhere;
 }
 
+/* An alert that did not arrive: the error mark, on the first line's centre, before the sentence. */
+.undelivered {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: var(--measure);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+}
+
+.undelivered > svg {
+  flex: none;
+  margin-top: calc((1em * var(--leading-ui) - 14px) / 2);
+  color: var(--state-changed-mark);
+}
+
+.undelivered > span {
+  min-width: 0;
+}
+
 @container (min-width: 40rem) {
   .event {
     grid-template-columns: 10.5rem 6.5rem minmax(0, 1fr);

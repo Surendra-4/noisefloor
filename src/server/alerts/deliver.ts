@@ -109,7 +109,9 @@ export async function sendToChannel(
   if (status < 200 || status >= 300) throw new OutboundError(`The endpoint returned HTTP ${status}.`);
 }
 
-const INTERRUPTED = 'Delivery started but did not finish.';
+export const INTERRUPTED = 'Delivery started but did not finish.';
+/** Recorded when a send stops on a fault of ours: its message could name internals, so it goes to the log only. */
+const INTERNAL = 'Sending stopped because of an internal error on our side.';
 
 /**
  * Delivers an event's alert to a channel at most once. The delivery row is claimed before sending
@@ -133,7 +135,12 @@ export async function deliverAlert(
   try {
     await sendToChannel(db, channel, alert, eventId, fetchImpl);
   } catch (err) {
-    error = err instanceof Error ? err.message : String(err);
+    // Only an `OutboundError` is written for the user, who sees what is recorded here.
+    if (err instanceof OutboundError) error = err.message;
+    else {
+      log.error('alert_delivery_failed', { error: safeErrorSummary(err) });
+      error = INTERNAL;
+    }
   }
   await db
     .update(alertDeliveries)

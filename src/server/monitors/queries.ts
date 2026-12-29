@@ -2,10 +2,13 @@ import 'server-only';
 import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { monitorEvents, monitorPrompts, monitorRuns, monitorSamples, monitors, providerKeys } from '@/db/schema';
-import { monitorDetectConfig } from '@/config/monitoring';
+import { monitorRunConfig } from '@/config/monitoring';
+import { readingSince } from '@/components/app/monitor-state';
 import { PROVIDERS } from '@/core/providers/registry';
 import type { PeriodState } from '@/core/stats/detector';
 import type { Check, CheckResult } from '@/core/suite/checks';
+import { failedDeliveries, type FailedDelivery } from '@/server/alerts/failures';
+import { completedRuns, monitorBaseline } from './detection';
 
 /*
  * Read shapes for the monitor pages. Plain serialisable data: every timestamp is epoch milliseconds.
@@ -72,6 +75,8 @@ export interface MonitorEvent {
   /** ChangeDetail, ServedModelDetail or RunFailedDetail (./alerts), by kind. */
   detail: Record<string, unknown> | null;
   createdAt: number;
+  /** The channels this event's alert did not reach. */
+  failedDeliveries: FailedDelivery[];
 }
 
 export interface SampleView {
@@ -99,7 +104,10 @@ export interface PromptView {
   checks: Check[];
   /** Valid samples (n) and passes (k) in the latest finished run; null if the prompt was not in it. */
   latest: { n: number; k: number } | null;
-  /** The same over the baseline: up to the last 60 completed runs since the baseline reset, before the latest. */
+  /**
+   * The same over the baseline: the runs the latest reading was compared with, so the prompts add up
+   * to its baseline figure. Null when it was compared with none (calibrating, or a reset since).
+   */
   baseline: { n: number; k: number } | null;
 }
 
@@ -110,6 +118,8 @@ export interface MonitorDetail extends Omit<MonitorSummary, 'latestRun' | 'recen
   system: string | null;
   maxOutputTokens: number;
   baselineResetAt: number | null;
+  /** Runs in the baseline the next run will be compared with; while calibrating, how far it has got. */
+  baselineRunCount: number;
   createdAt: number;
   updatedAt: number;
   /** Active prompts in display order. */
@@ -216,23 +226,16 @@ export async function getMonitor(db: Db, userId: string, monitorId: string): Pro
       .limit(1),
   ]);
 
-  // Baseline counts come from the per-run counts, which outlive pruned sample rows.
-  const baselineRuns = await db
-    .select({ counts: monitorRuns.counts })
-    .from(monitorRuns)
-    .where(
-      and(
-        eq(monitorRuns.monitorId, m.id),
-        eq(monitorRuns.status, 'complete'),
-        gte(monitorRuns.startedAt, m.baselineResetAt ?? new Date(0)),
-        ...(latest ? [ne(monitorRuns.id, latest.id)] : []),
-      ),
-    )
-    .orderBy(desc(monitorRuns.startedAt))
-    .limit(monitorDetectConfig.maxBaseline);
+  const points = recentRuns.reverse().map(runPoint);
+  const resetAt = ms(m.baselineResetAt);
+  // Baseline counts come from the per-run counts, which outlive pruned sample rows. One run more than
+  // the detector reads: the latest reading was judged against the runs before it.
+  const [history, undelivered] = await Promise.all([
+    completedRuns(db, m, monitorRunConfig.historyRuns + 1),
+    failedDeliveries(db, events.map((e) => e.id)),
+  ]);
+  const baseline = monitorBaseline(m.sensitivity, history, readingSince(points, resetAt));
   const samples = latest ? await db.select().from(monitorSamples).where(eq(monitorSamples.runId, latest.id)).orderBy(asc(monitorSamples.rep)) : [];
-  const baselineCounts = new Map<string, { n: number; k: number }>();
-  for (const r of baselineRuns) for (const [promptId, c] of Object.entries(r.counts?.items ?? {})) tally(baselineCounts, promptId, c.n, c.k);
   const latestCounts = new Map<string, { n: number; k: number }>();
   for (const s of samples) tally(latestCounts, s.promptId, s.ok ? 1 : 0, s.passed ? 1 : 0);
 
@@ -261,7 +264,8 @@ export async function getMonitor(db: Db, userId: string, monitorId: string): Pro
     keyLast4: row.keyLast4,
     system: m.system,
     maxOutputTokens: m.maxOutputTokens,
-    baselineResetAt: ms(m.baselineResetAt),
+    baselineResetAt: resetAt,
+    baselineRunCount: baseline.runCount,
     createdAt: m.createdAt.getTime(),
     updatedAt: m.updatedAt.getTime(),
     prompts: prompts.map((p) => ({
@@ -271,9 +275,9 @@ export async function getMonitor(db: Db, userId: string, monitorId: string): Pro
       prompt: p.prompt,
       checks: p.checks as Check[],
       latest: latestCounts.get(p.id) ?? null,
-      baseline: baselineCounts.get(p.id) ?? null,
+      baseline: baseline.comparedWith?.get(p.id) ?? null,
     })),
-    runs: recentRuns.reverse().map(runPoint),
+    runs: points,
     events: events.map((e) => ({
       id: e.id,
       runId: e.runId,
@@ -287,6 +291,7 @@ export async function getMonitor(db: Db, userId: string, monitorId: string): Pro
       pValue: e.pValue,
       detail: e.detail,
       createdAt: e.createdAt.getTime(),
+      failedDeliveries: undelivered.get(e.id) ?? [],
     })),
     latestSamples: latest ? { runId: latest.id, byPrompt } : null,
   };

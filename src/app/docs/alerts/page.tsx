@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { monitorRunConfig } from '@/config/monitoring';
+import { monitorDetectConfig, monitorRunConfig, monitorSensitivity } from '@/config/monitoring';
 import { site } from '@/config/site';
 import { formatDay } from '@/components/format';
 import { breadcrumbLd, JsonLd } from '@/components/read/JsonLd';
 import { ReadPage, type TocEntry } from '@/components/read/ReadPage';
 import { PAGE_DATES } from '@/content/dates';
+import { fmt } from '@/content/numbers';
 import { slackBody, webhookBody } from '@/server/alerts/deliver';
 import { alertFor, type ChangeDetail } from '@/server/monitors/alerts';
 import { pageMetadata } from '../../_lib/seo';
@@ -86,9 +87,12 @@ export default function AlertsPage() {
             variation allows at your sensitivity. The alert gives the estimated start.
           </li>
           <li>
-            <strong>Single-run anomaly.</strong> One run scored far outside the usual range. If later runs are back to
-            normal, it was a one-off, such as a provider incident. When a sharp drop lasts, you usually get this alert
-            for its first run and a sustained-change alert a few runs later.
+            <strong>Single-run anomaly.</strong> One run scored far outside the usual range: at medium sensitivity, the
+            bar is set so that a model which never changes raises this alert about once in{' '}
+            {fmt(monitorDetectConfig.periodsPerBudget / monitorSensitivity.medium)} runs. If later runs are back to
+            normal, it was a one-off, such as a provider incident. The first run of a sharp drop raises it only if that
+            run alone clears the bar, which is easier with more requests in a run and more earlier runs to compare with.
+            A small or new monitor may hear nothing until the sustained-change alert, a few runs into the drop.
           </li>
           <li>
             <strong>Different served model.</strong> The provider reported a different model behind your model name
@@ -114,7 +118,7 @@ export default function AlertsPage() {
         </p>
         <p>
           This example was produced by the same code that writes real alerts, from invented values: a monitor called
-          &ldquo;Support replies&rdquo; whose pass rate fell from 93% to 81%.
+          &ldquo;Support replies&rdquo; whose pass rate fell from 93.0% to 81.0%.
         </p>
         <blockquote>
           <p>

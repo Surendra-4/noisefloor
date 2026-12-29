@@ -123,7 +123,7 @@ async function MonitorList() {
         <tbody>
           {monitors.map((m, i) => {
             const d = details[i];
-            return d ? <Row key={m.id} monitor={m} runs={d.runs} events={d.events} now={now} /> : null;
+            return d ? <Row key={m.id} monitor={m} detail={d} now={now} /> : null;
           })}
         </tbody>
       </DataTable>
@@ -145,8 +145,9 @@ const EVENT_WORDS = {
  * pass rate | state | last run | schedule | chevron. Phones stack it like the home results: name and
  * state; model and pass rate; the trace across the row; then when it last ran.
  */
-function Row({ monitor: m, runs, events, now }: { monitor: MonitorSummary; runs: Detail['runs']; events: Detail['events']; now: number }) {
-  const status = monitorStatus(runs, events, now);
+function Row({ monitor: m, detail, now }: { monitor: MonitorSummary; detail: Detail; now: number }) {
+  const { runs, events, baselineResetAt } = detail;
+  const status = monitorStatus(runs, events, now, baselineResetAt);
   const latest = latestReading(runs);
   const trace = runs
     .filter((r) => r.status === 'complete' && r.passRate !== null)

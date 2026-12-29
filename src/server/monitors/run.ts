@@ -1,11 +1,10 @@
 import 'server-only';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNull, lt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { monitorEvents, monitorPrompts, monitorRuns, monitorSamples, monitors } from '@/db/schema';
-import { monitorDetectConfig, monitorRunConfig, monitorSensitivity, runConfig } from '@/config/monitoring';
+import { monitorRunConfig, runConfig } from '@/config/monitoring';
 import type { Complete } from '@/core/providers';
-import { thresholdsForBudget } from '@/core/stats/cusum';
-import { detectStream, type DetectedEvent, type Period, type PeriodState } from '@/core/stats/detector';
+import type { DetectedEvent, PeriodState } from '@/core/stats/detector';
 import { evaluateChecks, type Check } from '@/core/suite/checks';
 import type { CompletionErrorKind } from '@/core/types';
 import { decryptKeyForUser } from '@/server/accounts/keys';
@@ -13,6 +12,7 @@ import { UserError } from '@/server/accounts/result';
 import { mapLimit } from '@/server/pool';
 import { consumeRateLimit } from '@/server/rate-limit';
 import { notify, type ChangeDetail, type RunFailedDetail, type ServedModelDetail } from './alerts';
+import { completedRuns, detectRuns, toPeriod, type RunCounts } from './detection';
 import { pruneMonitor } from './retention';
 import { nextRunAt } from './schedule';
 import { getOwnedMonitor, type MonitorRow } from './service';
@@ -235,12 +235,6 @@ async function fail(db: Db, monitor: MonitorRow, runId: string, error: string, n
   return { runId, status: 'failed', error, passRate: null, state: null, anomaly: false, events: ['run_failed'] };
 }
 
-type RunCounts = NonNullable<(typeof monitorRuns.$inferSelect)['counts']>;
-
-/** A run with too few valid samples is a gap for the detector, not a measurement. */
-const toPeriod = (id: string, run: RunCounts | null): Period =>
-  run && run.valid > 0 && run.valid >= runConfig.minValidShare * run.planned ? { id, obs: { kind: 'rate', counts: run.items } } : { id, obs: { kind: 'missing' } };
-
 /** The served-model id most samples reported, or null when the provider reports none. */
 function modalServedModel(models: Array<string | null | undefined>): string | null {
   const tally = new Map<string, number>();
@@ -263,35 +257,8 @@ async function detect(db: Db, monitor: MonitorRow, runId: string, samples: Sampl
   }
   const served = modalServedModel(samples.map((s) => (s.ok ? s.servedModel : null)));
 
-  const history = await db
-    .select({ id: monitorRuns.id, startedAt: monitorRuns.startedAt, counts: monitorRuns.counts, servedModel: monitorRuns.servedModel })
-    .from(monitorRuns)
-    .where(
-      and(
-        eq(monitorRuns.monitorId, monitor.id),
-        eq(monitorRuns.status, 'complete'),
-        gte(monitorRuns.startedAt, monitor.baselineResetAt ?? new Date(0)),
-      ),
-    )
-    .orderBy(desc(monitorRuns.startedAt))
-    .limit(monitorRunConfig.historyRuns);
-  history.reverse();
-
-  const { k, watchShare, minBaseline, maxBaseline, periodsPerBudget } = monitorDetectConfig;
-  const { h, anomalyZ } = thresholdsForBudget({
-    streams: 1,
-    periodsPerYear: periodsPerBudget,
-    falseAlarmsPerYear: monitorSensitivity[monitor.sensitivity],
-    k,
-  });
-  const detection = detectStream([...history.map((r) => toPeriod(r.id, r.counts)), toPeriod(runId, current)], {
-    k,
-    h,
-    anomalyZ,
-    watchShare,
-    minBaseline,
-    maxBaseline,
-  });
+  const history = await completedRuns(db, monitor, monitorRunConfig.historyRuns);
+  const detection = detectRuns(monitor.sensitivity, [...history.map((r) => toPeriod(r.id, r.counts)), toPeriod(runId, current)]);
   const result = detection.periods.at(-1)!;
   await db
     .update(monitorRuns)

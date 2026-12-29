@@ -13,14 +13,15 @@ import { Callout } from '@/components/Callout';
 import { SimulatedTag } from '@/components/SimulatedTag';
 import { Stat, StatGroup } from '@/components/Stat';
 import { StateBadge } from '@/components/StateBadge';
-import { formatCount, formatDay, formatInterval, formatPercent, formatPlural } from '@/components/format';
+import { formatCount, formatInterval, formatPercent, formatPlural } from '@/components/format';
 import { Confirm } from '@/components/app/Confirm';
 import { RunChart } from '@/components/app/RunChart';
 import { When } from '@/components/app/When';
 import { SCHEDULE_LABELS, SENSITIVITY_LABELS, falseAlarmRate } from '@/components/app/monitor-labels';
 import {
   MONITOR_STATE_MEANINGS,
-  calibrationRuns,
+  baselineFigure,
+  counterCaption,
   headline,
   latestReading,
   monitorStatus,
@@ -69,8 +70,9 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
   if (!m) notFound();
 
   const now = await requestTime();
-  const status = monitorStatus(m.runs, m.events, now);
+  const status = monitorStatus(m.runs, m.events, now, m.baselineResetAt);
   const latest = latestReading(m.runs);
+  const baseline = baselineFigure(m);
   const newest = m.runs.at(-1);
   const completed = m.runs.filter((r) => r.status === 'complete').length;
   const failedRuns = m.runs.filter((r) => r.status === 'failed').length;
@@ -80,7 +82,7 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
   const sinceChange = runsSinceChange(m.runs, m.events);
   const everChanged = m.events.some((e) => e.kind === 'shift' || e.kind === 'served_model');
   const calibrationTotal = monitorDetectConfig.minBaseline;
-  const calibrationDone = Math.min(calibrationRuns(m.runs, m.baselineResetAt), calibrationTotal - 1);
+  const calibrationDone = Math.min(m.baselineRunCount, calibrationTotal);
 
   // When the next run happens, in one sentence under the answer.
   const nextRun = paused
@@ -131,7 +133,7 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
             ) : completed > 0 ? (
               <HeaderCounter
                 value={sinceChange}
-                caption={everChanged ? 'runs since last change' : 'runs, no change'}
+                caption={counterCaption(sinceChange, everChanged)}
                 label={
                   everChanged
                     ? `${formatPlural(sinceChange, 'completed run')} since the last detected change`
@@ -203,17 +205,7 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
             interval={latest?.ciLow != null && latest.ciHigh != null ? formatInterval('share', latest.ciLow, latest.ciHigh) : undefined}
             note={latest ? `${formatPlural(latest.n, 'valid sample')}` : 'No finished run yet'}
           />
-          <Stat
-            label="Baseline"
-            value={latest?.baseline != null ? formatPercent(latest.baseline) : 'Calibrating'}
-            note={
-              latest?.baseline == null
-                ? `Needs ${formatPlural(monitorDetectConfig.minBaseline, 'finished run')}`
-                : m.baselineResetAt
-                  ? `From runs since the reset on ${formatDay(m.baselineResetAt)}`
-                  : 'The normal level the latest run was compared with'
-            }
-          />
+          <Stat label="Baseline" value={baseline.level === null ? 'Calibrating' : formatPercent(baseline.level)} note={baseline.note} />
           <Stat label="Runs" value={formatCount(completed)} note={failedRuns > 0 ? `finished, plus ${failedRuns} failed` : 'finished'} />
           <Stat
             label="Last run"
