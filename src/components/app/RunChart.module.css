@@ -44,3 +44,62 @@
     display: block;
   }
 }
+
+/* The widths below are the plot's own, in rem, so they also follow the text size: a tablet with large text
+   has a plot no wider than a phone's. */
+
+/* A stamp marked close to its neighbour (RunChart.tsx) needs a plot of about 48rem beside it. */
+@container (width < 48rem) {
+  .runAxis > [data-close] {
+    display: none;
+  }
+}
+
+/* Five stamps on one line need about 32rem: under that the second and fourth go. Three or four need about
+   26rem: under that only the first and last stay. */
+@container (width < 32rem) {
+  .runAxis > :nth-child(2):nth-last-child(4),
+  .runAxis > :nth-child(4):nth-last-child(2) {
+    display: none;
+  }
+}
+
+@container (width < 26rem) {
+  .runAxis > :not(:first-child, :last-child) {
+    display: none;
+  }
+}
+
+/* The axis row grows only when a label takes two lines. Doubled class: outranks the shared .plot rule. */
+.runPlot.runPlot {
+  grid-template-rows: auto minmax(1.75rem, auto);
+}
+
+/* Two stamps need about 12rem: under that each sets its time below its day. */
+@container (width < 12rem) {
+  .runAxis > span {
+    line-height: var(--leading-tight);
+    text-align: center;
+  }
+
+  .stampComma {
+    display: none;
+  }
+
+  .stampTime {
+    display: block;
+  }
+
+  .runAxis::after {
+    content: '';
+    display: block;
+    height: calc(var(--space-2) + var(--text-xs) * var(--leading-tight) * 2);
+  }
+}
+
+/* Too narrow for two even so (large text on the smallest phones): the newest run's alone. */
+@container (width < 5.5rem) {
+  .runAxis > :first-child:not(:only-child) {
+    display: none;
+  }
+}

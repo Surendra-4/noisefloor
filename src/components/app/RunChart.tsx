@@ -80,6 +80,7 @@ export function RunChart({ runs, events, height = 260 }: { runs: RunPoint[]; eve
   const bandBars = isolatedIndices(runs.map((r) => usable(r) && r.ciLow !== null && r.ciHigh !== null));
   const runPoints = dottedIndices(runs.map(usable)).filter((i) => runs[i] !== latest);
   const xTicks = tickIndices(runs.length);
+  const xClose = closeTicks(xTicks, runs.length);
 
   const hover: HoverPoint[] = runs.map((r, i) => ({
     x: (x(i) / W) * 100,
@@ -114,7 +115,7 @@ export function RunChart({ runs, events, height = 260 }: { runs: RunPoint[]; eve
         ) : null}
       </figcaption>
 
-      <div className={chart.plot}>
+      <div className={`${chart.plot} ${styles.runPlot}`}>
         <div className={chart.yAxis} aria-hidden="true" style={{ height }}>
           {yTicks.map((t) => (
             <span key={t} className={chart.yTick} style={{ top: pctY(y(t)) }}>
@@ -208,11 +209,16 @@ export function RunChart({ runs, events, height = 260 }: { runs: RunPoint[]; eve
         </div>
 
         <div className={`${chart.xAxis} ${styles.runAxis}`} aria-hidden="true">
-          {xTicks.map((i) => (
-            <span key={i} className={chart.xTick} style={edgeSafeStyle(x(i) / W)}>
-              {formatStamp(runs[i].startedAt).replace(' UTC', '')}
-            </span>
-          ))}
+          {xTicks.map((i) => {
+            // In two parts, so a narrow plot can set the time under the day.
+            const [day, time] = formatStamp(runs[i].startedAt).replace(' UTC', '').split(', ');
+            return (
+              <span key={i} className={chart.xTick} style={edgeSafeStyle(x(i) / W)} data-close={xClose.has(i) || undefined}>
+                {day}
+                <span className={styles.stampComma}>,</span> <span className={styles.stampTime}>{time}</span>
+              </span>
+            );
+          })}
         </div>
       </div>
 
@@ -313,4 +319,19 @@ function stretches(flags: boolean[]): Array<[number, number]> {
 function tickIndices(n: number): number[] {
   if (n <= 5) return Array.from({ length: n }, (_, i) => i);
   return [...new Set(Array.from({ length: 5 }, (_, k) => Math.round((k * (n - 1)) / 4)))];
+}
+
+/**
+ * Of the labelled runs between the first and last, those less than a sixth of the plot from a neighbour
+ * that stays (with seven or eight runs, five labels put some a single run apart). That is less than a date
+ * and time is wide on a tablet, so a narrower plot leaves them out.
+ */
+function closeTicks(ticks: number[], n: number): Set<number> {
+  const close = new Set<number>();
+  let kept = ticks[0];
+  for (const i of ticks.slice(1, -1)) {
+    if (i - kept < n / 6 || ticks[ticks.length - 1] - i < n / 6) close.add(i);
+    else kept = i;
+  }
+  return close;
 }

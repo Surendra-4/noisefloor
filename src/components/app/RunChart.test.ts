@@ -51,3 +51,24 @@ describe('RunChart’s baseline', () => {
     expect(shortLevelLines(html)).toHaveLength(0);
   });
 });
+
+describe('RunChart’s axis labels', () => {
+  it('reads as a run’s day and time, with the time in a part of its own so a narrow plot can set it below', () => {
+    const html = draw(calibrating);
+    // The first and last of the seven hourly runs, as text.
+    const text = html.replace(/<[^>]*>/g, '');
+    expect(text).toContain('28 Dec, 00:00');
+    expect(text).toContain('28 Dec, 06:00');
+    expect(html).toMatch(/<span[^>]*>06:00<\/span>/);
+  });
+
+  it('marks the labels that sit a single run from a neighbour, which a narrow plot leaves out', () => {
+    // The hours of the labels carrying the mark: each run is an hour after the one before.
+    const marked = (n: number) =>
+      [...draw(Array.from({ length: n }, (_, i) => run(i, null))).matchAll(/data-close="true">.*?<span[^>]*>(\d\d):00<\/span>/g)].map(([, hour]) => Number(hour));
+    expect(marked(6)).toEqual([]);
+    expect(marked(7)).toEqual([3, 5]);
+    expect(marked(8)).toEqual([5]);
+    expect(marked(20)).toEqual([]);
+  });
+});
