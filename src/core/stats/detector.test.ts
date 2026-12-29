@@ -174,8 +174,10 @@ describe('detectStream: a suite that passes everything', () => {
     const clean = Array.from({ length: 9 }, (_, d) => run(`d${d}`, 4, 3, () => 0));
     const other: Period = { id: 'other', obs: { kind: 'rate', counts: { x0: { n: 3, k: 3 } } } };
     const { periods } = detectStream([...clean, other], monitorOptions);
-    expect(periods[8]).toMatchObject({ state: 'stable', z: 0, baseline: 1 });
-    expect(periods[9]).toMatchObject({ state: 'stable', z: 0, baseline: null });
+    expect(periods[8]).toMatchObject({ state: 'stable', baseline: 1 });
+    expect(periods[9]).toMatchObject({ state: 'stable', baseline: null });
+    // The exact test's z for "nothing to compare" can be a negative zero, which is still no deviation.
+    expect(periods.slice(8).map((p) => Math.abs(p.z!))).toEqual([0, 0]);
   });
 });
 
