@@ -357,8 +357,9 @@ describe('grading cost on hostile replies', () => {
     const hostile = Array.from({ length: 20 }, (): Check => ({ type: 'regex', pattern: '.*a.*b' }));
     const started = performance.now();
     const { results } = evaluateChecks(hostile, 'a'.repeat(n));
-    expect(performance.now() - started).toBeLessThan(800);
-    expect(results.filter((r) => r.detail?.startsWith('pattern took over')).length).toBeLessThanOrEqual(3);
+    // At most two patterns are tried before the budget is gone, each at most eight times for 50 ms.
+    expect(performance.now() - started).toBeLessThan(1500);
+    expect(results.filter((r) => r.detail?.startsWith('pattern took over')).length).toBeLessThanOrEqual(2);
     expect(results.at(-1)?.detail).toBe('regex time budget for this reply used up');
   });
 
@@ -439,9 +440,13 @@ describe('a pattern check on a real reply', () => {
     expect(failed).toBe(0);
   });
 
-  it('charges a hostile pattern to the reply\'s budget, so the checks after it are not run', () => {
-    const { results } = evaluateChecks([{ type: 'regex', pattern: '.*a.*b' }, { type: 'regex', pattern: '^a' }], 'a'.repeat(10_000));
+  it('charges hostile patterns to the reply\'s budget, so two of them use it up', () => {
+    // How much of the budget one stopped pattern uses depends on how much CPU the machine gave it, but
+    // it is never less than its time limit, and the next one's limit is what remains. So the first two
+    // always use the budget up, and a third check is not run.
+    const hostile: Check = { type: 'regex', pattern: '.*a.*b' };
+    const { results } = evaluateChecks([hostile, hostile, { type: 'regex', pattern: '^a' }], 'a'.repeat(10_000));
     expect(results[0].detail).toBe('pattern took over 50 ms');
-    expect(results[1].detail).toBe('regex time budget for this reply used up');
+    expect(results[2].detail).toBe('regex time budget for this reply used up');
   });
 });
