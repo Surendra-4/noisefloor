@@ -90,7 +90,7 @@ type Tally = { n: number; k: number };
  * - `runCount`: the runs in the baseline the next run will be compared with.
  * - `comparedWith`: passes and valid samples per prompt over the baseline that `reading` was compared
  *   with, or null when it was compared with none or they cannot be named. Their rate over all prompts
- *   is the reading's stored baseline.
+ *   is the reading's stored baseline; for a run that confirmed a change, the level before the change.
  */
 export function monitorBaseline(
   sensitivity: Sensitivity,
@@ -111,6 +111,12 @@ export function monitorBaseline(
   // behind it cannot be named, and other runs would not add up to it.
   if (!then) return { runCount, comparedWith: null };
   const members = new Set(baselineRunIds(then.periods.slice(0, at), then.events));
+  // A run that confirmed a change was judged against the runs before the change began. Runs made since
+  // may have joined the baseline before the change was seen; the event's "before" leaves them out, and
+  // so does this, so that the prompts add up to the level the event and the alert give.
+  const confirmed = then.events.find((e) => e.kind === 'shift' && e.detectedId === reading.id);
+  const onset = confirmed ? runs.findIndex((r) => r.id === confirmed.onsetId) : -1;
+  if (onset >= 0) for (const r of runs.slice(onset)) members.delete(r.id);
 
   const comparedWith = new Map<string, Tally>();
   for (const r of runs) {

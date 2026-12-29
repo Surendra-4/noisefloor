@@ -5,6 +5,7 @@ import { monitorDetectConfig, monitorRunConfig } from '@/config/monitoring';
 import type { Complete } from '@/core/providers';
 import { UserError } from '@/server/accounts/result';
 import { alertFor } from './alerts';
+import { baselineFigure } from '@/components/app/monitor-state';
 import { getMonitor, listMonitors } from './queries';
 import { runMonitor, runMonitorNow } from './run';
 import { createMonitor, deleteMonitor, resetBaseline, setMonitorStatus } from './service';
@@ -148,7 +149,9 @@ describe('runMonitor', async () => {
       const m = (await getMonitor(db, 'u1', id))!;
       const counts = m.prompts.map((p) => p.baseline);
       return {
-        headline: m.runs.at(-1)!.baseline,
+        headline: baselineFigure(m).level,
+        stored: m.runs.at(-1)!.baseline,
+        before: m.events.find((e) => e.kind === 'shift' && e.runId === m.runs.at(-1)!.id)?.before ?? null,
         fromPrompts: counts.every((c) => c !== null) ? counts.reduce((sum, c) => sum + c!.k / c!.n, 0) / counts.length : null,
         valid: counts.reduce((sum, c) => sum + (c?.n ?? 0), 0),
         runCount: m.baselineRunCount,
@@ -171,6 +174,10 @@ describe('runMonitor', async () => {
     const alarm = seen.findIndex((f) => f.state === 'alarm');
     expect(alarm).toBeGreaterThanOrEqual(12);
     expect(seen[alarm].headline).toBeGreaterThan(0.85);
+    // The run that confirmed it is shown against the level its event gives, which the prompts add up to
+    // (checked above). The figure stored with the run is lower: a changed run had joined the baseline.
+    expect(seen[alarm].headline).toBe(seen[alarm].before);
+    expect(seen[alarm].stored).toBeLessThan(seen[alarm].headline!);
     expect(seen[alarm].valid).toBeLessThan(alarm * 8 * 3);
     // A change starts the baseline again from its own runs: fewer than needed, so nothing is compared yet.
     expect(seen[alarm].runCount).toBeLessThan(monitorDetectConfig.minBaseline);
@@ -181,6 +188,25 @@ describe('runMonitor', async () => {
     expect(await figures()).toMatchObject({ runCount: 0, nulls: true });
     await runMonitor(db, id, { trigger: 'schedule', complete, now: at(25) });
     expect(await figures()).toMatchObject({ runCount: 1, nulls: true });
+    await deleteMonitor(db, 'u1', id);
+  });
+
+  test('the list stops showing a change once a baseline reset has accepted it, but still shows a failed run', async () => {
+    const { id } = await createMonitor(db, 'u1', monitorInput(key1), at(0)());
+    const row = (h: number, status: 'complete' | 'failed') => ({ id: `${id}-r${h}`, monitorId: id, trigger: 'schedule' as const, status, startedAt: at(h)(), finishedAt: at(h)() });
+    await db.insert(monitorRuns).values([row(1, 'complete'), row(2, 'complete')]);
+    await db.insert(monitorEvents).values({ id: `${id}-e2`, monitorId: id, runId: `${id}-r2`, kind: 'shift', direction: 'down', createdAt: at(2)() });
+    const listed = async () => (await listMonitors(db, 'u1', at(10)())).find((m) => m.id === id)!.recentEvent;
+    expect(await listed()).toMatchObject({ kind: 'shift', direction: 'down' });
+    await resetBaseline(db, 'u1', id, at(3)());
+    expect(await listed()).toBeNull();
+    // A change flagged by a run made since the reset shows again, and so does a failed run from before it.
+    await db.insert(monitorRuns).values(row(4, 'complete'));
+    await db.insert(monitorEvents).values({ id: `${id}-e4`, monitorId: id, runId: `${id}-r4`, kind: 'anomaly', direction: 'down', createdAt: at(4)() });
+    expect(await listed()).toMatchObject({ kind: 'anomaly' });
+    await db.delete(monitorEvents).where(eq(monitorEvents.id, `${id}-e4`));
+    await db.insert(monitorEvents).values({ id: `${id}-e1`, monitorId: id, runId: `${id}-r1`, kind: 'run_failed', createdAt: at(1)() });
+    expect(await listed()).toMatchObject({ kind: 'run_failed' });
     await deleteMonitor(db, 'u1', id);
   });
 

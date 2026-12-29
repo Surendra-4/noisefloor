@@ -94,9 +94,15 @@ function baselineStart({ runs, events, baselineResetAt }: Learning): 'change' | 
 
 /** The "Baseline" figure: the level the latest run was compared with, or else how far the next one has got. */
 export function baselineFigure(learning: Learning): { level: number | null; note: string } {
-  const { runs, baselineResetAt, baselineRunCount } = learning;
-  const level = readingSince(runs, baselineResetAt)?.baseline ?? null;
+  const { runs, events, baselineResetAt, baselineRunCount } = learning;
+  const latest = readingSince(runs, baselineResetAt);
   const reset = baselineResetAt === null ? '' : ` since the reset on ${formatDay(baselineResetAt)}`;
+  // The run that confirmed a change is shown against the level before the change began, as its event and
+  // its alert are. The figure stored with the run can be lower or higher: changed runs made before the
+  // change was seen had joined the baseline by then.
+  const before = latest ? (events.find((e) => e.kind === 'shift' && e.runId === latest.id)?.before ?? null) : null;
+  if (before !== null) return { level: before, note: 'The level before the change' };
+  const level = latest?.baseline ?? null;
   if (level !== null) return { level, note: reset ? `From runs${reset}` : 'The normal level the latest run was compared with' };
 
   const total = monitorDetectConfig.minBaseline;

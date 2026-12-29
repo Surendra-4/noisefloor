@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { monitorEvents, monitorPrompts, monitorRuns, monitorSamples, monitors, providerKeys } from '@/db/schema';
 import { monitorRunConfig } from '@/config/monitoring';
@@ -57,7 +57,7 @@ export interface MonitorSummary {
   lastRunAt: number | null;
   nextRunAt: number | null;
   latestRun: RunPoint | null;
-  /** Newest event of the last 7 days, if any. */
+  /** Newest event of the last 7 days, if any. A change flagged by a run from before the last baseline reset does not count: the reset accepted it. */
   recentEvent: { kind: EventKind; direction: 'up' | 'down' | null; createdAt: number } | null;
 }
 
@@ -188,7 +188,15 @@ export async function listMonitors(db: Db, userId: string, now = new Date()): Pr
         db
           .select({ kind: monitorEvents.kind, direction: monitorEvents.direction, createdAt: monitorEvents.createdAt })
           .from(monitorEvents)
-          .where(and(eq(monitorEvents.monitorId, m.id), gte(monitorEvents.createdAt, new Date(now.getTime() - RECENT_EVENT_MS))))
+          .innerJoin(monitorRuns, eq(monitorRuns.id, monitorEvents.runId))
+          .where(
+            and(
+              eq(monitorEvents.monitorId, m.id),
+              gte(monitorEvents.createdAt, new Date(now.getTime() - RECENT_EVENT_MS)),
+              // A failed run is news whatever the baseline; a change is not once a reset has accepted it.
+              or(eq(monitorEvents.kind, 'run_failed'), gte(monitorRuns.startedAt, m.baselineResetAt ?? new Date(0))),
+            ),
+          )
           .orderBy(desc(monitorEvents.createdAt))
           .limit(1),
       ]);

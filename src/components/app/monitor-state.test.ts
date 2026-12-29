@@ -62,6 +62,17 @@ describe('a flagged change', () => {
   });
 });
 
+describe('the run that confirms a change', () => {
+  it('is shown against the level before the change, not the figure stored with the run', () => {
+    // Runs made after the change began had joined the baseline before it was confirmed, so the level this
+    // run was first scored against is lower than the one its event and its alert give.
+    const confirming = { ...run(3, 'alarm'), baseline: 0.922 };
+    expect(page([run(1), run(2), confirming], [shift(3)], null, 2).figure).toEqual({ level: 0.975, note: 'The level before the change' });
+    // The run before it is still shown against what it was compared with.
+    expect(page([run(1), run(2)], [], null, 2).figure).toEqual({ level: 0.975, note: 'The normal level the latest run was compared with' });
+  });
+});
+
 describe('after a baseline reset', () => {
   const runs = [run(1), run(2, 'alarm'), run(3, 'calibrating')];
   const resetAt = T0 + 3.5 * HOUR;
@@ -85,7 +96,7 @@ describe('after a baseline reset', () => {
   it('flags a change found after the reset as before', () => {
     expect(page([...runs, run(4, 'alarm')], [shift(4), shift(2)], resetAt, 2)).toMatchObject({
       status: 'changed',
-      figure: { level: 0.975, note: 'From runs since the reset on 28 Dec 2026' },
+      figure: { level: 0.975, note: 'The level before the change' },
     });
   });
 });
