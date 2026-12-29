@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { scaleLinear, scaleUtc } from 'd3-scale';
 import { area, curveStepAfter, line } from 'd3-shape';
 import { METRICS, type MetricKey } from '@/config/metrics';
+import { detectConfig } from '@/config/monitoring';
 import type { ChangeKind, MetricPoint } from '@/db/read-models';
 import { DataTable } from '../DataTable';
 import { EmptyState } from '../EmptyState';
@@ -67,6 +68,14 @@ export function TimeSeriesChart({
 }: TimeSeriesChartProps) {
   const info = METRICS[metric];
   const fmt = (v: number | null) => formatMetric(metric, v);
+  // The detector tests only some metrics. The others have no baseline and no state: they are shown as measured.
+  const judged = (detectConfig.alarmedMetrics as readonly string[]).includes(metric);
+  const about = (
+    <>
+      {description ?? info.description}
+      {judged ? null : ' This figure is for reference and is not checked for change.'}
+    </>
+  );
 
   if (points.length === 0) {
     return (
@@ -76,7 +85,7 @@ export function TimeSeriesChart({
             <span className={styles.title}>{title}</span>
             {simulated ? <SimulatedTag /> : null}
           </span>
-          <span className={styles.description}>{description ?? info.description}</span>
+          <span className={styles.description}>{about}</span>
         </figcaption>
         {/* In the place the plot would occupy, as tall as it, so a pair of charts stays aligned. */}
         <div className={styles.emptyPlot} style={{ minHeight: height }}>
@@ -105,7 +114,8 @@ export function TimeSeriesChart({
   // A narrow axis has no room for all of them: which labels each of its widths can hold.
   const atWidths = Object.entries(AXIS_BANDS).map(([band, width]) => ({ band, shown: labelsThatFit(xLabels, width) }));
 
-  const usable = (p: MetricPoint) => p.state !== 'insufficient';
+  // A day with too few valid samples to test is left off the line, where there is a test.
+  const usable = (p: MetricPoint) => !judged || p.state !== 'insufficient';
   const valuePath = line<MetricPoint>()
     .defined(usable)
     .x((p) => xDay(p.day))
@@ -123,7 +133,7 @@ export function TimeSeriesChart({
     .y((p) => y(p.baseline!))(points);
 
   const calibrating = runs(points, (p) => p.state === 'calibrating');
-  const insufficient = points.filter((p) => p.state === 'insufficient');
+  const insufficient = points.filter((p) => !usable(p));
   const anomalies = points.filter((p) => p.anomaly && usable(p));
   const inWindow = (day: string) => toMs(day) >= first && toMs(day) <= last;
   const events = changes.filter((c) => inWindow(c.detectedDay) || inWindow(c.onsetDay));
@@ -145,7 +155,7 @@ export function TimeSeriesChart({
     rows: [
       { label: info.label, value: usable(p) ? fmt(p.value) : 'Too few samples' },
       { label: '95% interval', value: formatInterval(metric, p.ciLow, p.ciHigh) },
-      { label: 'Baseline', value: p.baseline == null ? 'Calibrating' : fmt(p.baseline) },
+      ...(judged ? [{ label: 'Baseline', value: p.baseline == null ? 'Calibrating' : fmt(p.baseline) }] : []),
       { label: 'Samples', value: formatCount(p.n) },
       ...(p.anomaly ? [{ label: 'Flag', value: 'One-day anomaly' }] : []),
     ],
@@ -158,7 +168,7 @@ export function TimeSeriesChart({
           <span className={styles.title}>{title}</span>
           {simulated ? <SimulatedTag /> : null}
         </span>
-        <span className={styles.description}>{description ?? info.description}</span>
+        <span className={styles.description}>{about}</span>
         <span className={styles.readout}>
           Latest {fmt(latest.value)} on {formatDay(latest.day)}
           {latestBaseline != null ? `, baseline ${fmt(latestBaseline)}` : ''}.
@@ -362,13 +372,15 @@ export function TimeSeriesChart({
               <th scope="col" data-num>
                 95% interval
               </th>
-              <th scope="col" data-num>
-                Baseline
-              </th>
+              {judged ? (
+                <th scope="col" data-num>
+                  Baseline
+                </th>
+              ) : null}
               <th scope="col" data-num>
                 Samples
               </th>
-              <th scope="col">State</th>
+              {judged ? <th scope="col">State</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -379,12 +391,14 @@ export function TimeSeriesChart({
                 </th>
                 <td data-num>{fmt(p.value)}</td>
                 <td data-num>{formatInterval(metric, p.ciLow, p.ciHigh)}</td>
-                <td data-num>{fmt(p.baseline)}</td>
+                {judged ? <td data-num>{fmt(p.baseline)}</td> : null}
                 <td data-num>{formatCount(p.n)}</td>
-                <td className={styles.tableState}>
-                  {STATE_WORDS[p.state]}
-                  {p.anomaly ? ', one-day anomaly' : ''}
-                </td>
+                {judged ? (
+                  <td className={styles.tableState}>
+                    {STATE_WORDS[p.state]}
+                    {p.anomaly ? ', one-day anomaly' : ''}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>

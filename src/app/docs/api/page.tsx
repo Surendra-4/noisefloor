@@ -221,9 +221,9 @@ export default function ApiDocsPage() {
             ['value', "The day's value in the metric's unit."],
             ['ciLow, ciHigh', '95% interval for rate metrics; null otherwise.'],
             ['n', 'Valid samples behind the value.'],
-            ['baseline', 'The level the day was compared with; null while calibrating.'],
+            ['baseline', 'The level the day was compared with; null while calibrating, and always for cost and error_rate.'],
             ['z', "The day's score against its baseline, after allowing for extra day-to-day variation."],
-            ['state', 'calibrating, stable, watching, alarm or insufficient (too few valid samples).'],
+            ['state', 'calibrating, stable, watching, alarm or insufficient (too few valid samples). cost and error_rate are not checked for change: theirs is only stable or insufficient.'],
             ['anomaly', 'True when the day was flagged as a one-day anomaly.'],
           ]}
         />
