@@ -179,9 +179,11 @@
   box-shadow: 0 0 0 2px var(--color-bg);
 }
 
+/* The word for a shaded zone sits just above the plot, over its zone: inside the plot it ran into change
+   flags, and with large text into the readings. The gap under the caption is its room. */
 .zoneLabel {
   position: absolute;
-  top: var(--space-1);
+  bottom: 100%;
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   line-height: 1.4;
@@ -191,7 +193,7 @@
 }
 
 /* On a plot too narrow for it (a phone with large text), a word that would have to start far along the axis
-   runs off the page or over the change marks: it goes, and the shading and the key still name the zone. */
+   runs off the page: it goes, and the shading and the key still name the zone. */
 @container (width < 14rem) {
   .zoneLabel[data-late] {
     display: none;
