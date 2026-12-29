@@ -26,16 +26,19 @@ function history(seed: number, length: number): Array<{ id: string; counts: RunC
   });
 }
 
+const SENSITIVITIES = ['low', 'medium', 'high'] as const;
+
 describe('baselineRunIds', () => {
   test('lists the runs the detector compares the next run with, at every step', () => {
-    const seen = { watching: 0, anomaly: 0, alarm: 0, insufficient: 0, trimmed: 0, compared: 0 };
+    const seen = { watching: 0, anomaly: 0, anomalyLeftStable: 0, alarm: 0, insufficient: 0, trimmed: 0, compared: 0 };
     for (let seed = 1; seed <= 12; seed++) {
       const runs = history(seed, 110);
       const periods = runs.map((r) => toPeriod(r.id, r.counts));
-      const { periods: results, events } = detectRuns(seed % 2 ? 'medium' : 'high', periods);
+      const { periods: results, events } = detectRuns(SENSITIVITIES[seed % 3], periods);
       for (const r of results) {
         if (r.state === 'watching' || r.state === 'alarm' || r.state === 'insufficient') seen[r.state]++;
         if (r.anomaly) seen.anomaly++;
+        if (r.anomaly && r.state === 'stable') seen.anomalyLeftStable++;
       }
       for (let end = 1; end < runs.length; end++) {
         const members = new Set(baselineRunIds(results.slice(0, end), events));
@@ -44,7 +47,7 @@ describe('baselineRunIds', () => {
         // it with a next run of that prompt alone.
         for (const prompt of PROMPTS) {
           const probe: Period = { id: 'probe', obs: { kind: 'rate', counts: { [prompt]: { n: 1, k: 0 } } } };
-          const level = detectRuns(seed % 2 ? 'medium' : 'high', [...periods.slice(0, end), probe]).periods.at(-1)!.baseline;
+          const level = detectRuns(SENSITIVITIES[seed % 3], [...periods.slice(0, end), probe]).periods.at(-1)!.baseline;
           if (level === null) {
             expect(members.size).toBeLessThan(monitorDetectConfig.minBaseline);
             continue;

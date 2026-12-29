@@ -122,6 +122,23 @@ describe('runMonitor', async () => {
     await deleteMonitor(db, 'u1', id);
   });
 
+  test('the page counts every run, past the ones its chart lists', async () => {
+    const { id } = await createMonitor(db, 'u1', monitorInput(key1), at(0)());
+    const row = (h: number, status: 'complete' | 'failed') => ({ id: `${id}-r${h}`, monitorId: id, trigger: 'schedule' as const, status, startedAt: at(h)(), finishedAt: at(h)() });
+    await db.insert(monitorRuns).values([...Array.from({ length: 230 }, (_, i) => row(i + 1, 'complete')), row(231, 'failed'), row(232, 'failed')]);
+    expect((await getMonitor(db, 'u1', id))!.runTotals).toEqual({ completed: 230, failed: 2, everChanged: false, completedSinceChange: 230 });
+
+    // A one-run anomaly is not a change in behaviour. A shift is, and the count starts again after its run.
+    await db.insert(monitorEvents).values([
+      { id: `${id}-e1`, monitorId: id, runId: `${id}-r30`, kind: 'anomaly', createdAt: at(30)() },
+      { id: `${id}-e2`, monitorId: id, runId: `${id}-r20`, kind: 'shift', direction: 'down', createdAt: at(20)() },
+    ]);
+    const m = (await getMonitor(db, 'u1', id))!;
+    expect(m.runs.length).toBeLessThan(232);
+    expect(m.runTotals).toEqual({ completed: 230, failed: 2, everChanged: true, completedSinceChange: 210 });
+    await deleteMonitor(db, 'u1', id);
+  });
+
   test('the prompts’ baseline is made of the same runs as the page’s baseline figure, before and after a change', async () => {
     const { id } = await createMonitor(db, 'u1', monitorInput(key1), at(0)());
     let degraded = false;

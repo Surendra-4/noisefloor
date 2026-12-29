@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChangeLog } from '@/components/changes/ChangeLog';
 import { CopyLink } from '@/components/changes/CopyLink';
-import { changeTitle, describeChange, isBehaviourChange, KIND_LABELS } from '@/components/changes/describe';
+import { changeTitle, describeChange, isBehaviourChange, KIND_LABELS, labelledChangeTitle } from '@/components/changes/describe';
 import { MoversTable } from '@/components/changes/MoversTable';
 import { otherChangesOnChart, OtherChangesNote } from '@/components/changes/OtherChanges';
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
@@ -79,7 +79,7 @@ export default async function ChangePage({ params }: PageProps<'/changes/[id]'>)
 
   return (
     <div className="page">
-      <JsonLd data={breadcrumbLd([{ href: '/changes', label: 'Changes' }], { label: changeTitle(c), path: `/changes/${c.id}` })} />
+      <JsonLd data={breadcrumbLd([{ href: '/changes', label: 'Changes' }], { label: labelledChangeTitle(c), path: `/changes/${c.id}` })} />
 
       <PageHeader
         breadcrumbs={[{ href: '/changes', label: 'Changes' }]}

@@ -25,7 +25,6 @@ import {
   headline,
   latestReading,
   monitorStatus,
-  runsSinceChange,
 } from '@/components/app/monitor-state';
 import { requestTime } from '@/components/app/time';
 import { monitorDetectConfig, monitorSensitivity } from '@/config/monitoring';
@@ -74,13 +73,10 @@ async function MonitorView({ params }: Pick<PageProps<'/monitors/[id]'>, 'params
   const latest = latestReading(m.runs);
   const baseline = baselineFigure(m);
   const newest = m.runs.at(-1);
-  const completed = m.runs.filter((r) => r.status === 'complete').length;
-  const failedRuns = m.runs.filter((r) => r.status === 'failed').length;
+  const { completed, failed: failedRuns, everChanged, completedSinceChange: sinceChange } = m.runTotals;
   const paused = m.status === 'paused';
   const pausedByFailures = paused && (m.events.find((e) => e.kind === 'run_failed')?.detail as RunFailedDetail | null)?.paused;
   const requests = m.prompts.length * m.samplesPerPrompt;
-  const sinceChange = runsSinceChange(m.runs, m.events);
-  const everChanged = m.events.some((e) => e.kind === 'shift' || e.kind === 'served_model');
   const calibrationTotal = monitorDetectConfig.minBaseline;
   const calibrationDone = Math.min(m.baselineRunCount, calibrationTotal);
 

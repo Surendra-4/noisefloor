@@ -41,8 +41,12 @@ const shift = (h: number): MonitorEvent => ({
   failedDeliveries: [],
 });
 
+/** What the database counts: completed runs after the run that flagged the newest change (`events` is newest first). */
+const completedSinceChange = (runs: RunPoint[], events: MonitorEvent[]) =>
+  runs.slice(events.length > 0 ? runs.findIndex((r) => r.id === events[0].runId) + 1 : 0).filter((r) => r.status === 'complete').length;
+
 const page = (runs: RunPoint[], events: MonitorEvent[], baselineResetAt: number | null, baselineRunCount: number) => {
-  const learning = { runs, events, baselineResetAt, baselineRunCount };
+  const learning = { runs, events, baselineResetAt, baselineRunCount, runTotals: { completedSinceChange: completedSinceChange(runs, events) } };
   const status = monitorStatus(runs, events, NOW, baselineResetAt);
   return { status, headline: headline(status, learning), figure: baselineFigure(learning) };
 };
@@ -52,7 +56,7 @@ describe('a flagged change', () => {
     const runs = [run(1), run(2, 'alarm'), run(3, 'calibrating')];
     expect(page(runs, [shift(2)], null, 3)).toEqual({
       status: 'changed',
-      headline: 'Pass rate fell from 98% to 50%, flagged 1 run ago.',
+      headline: 'Pass rate fell from 97.5% to 50.0%, flagged 1 run ago.',
       figure: { level: null, note: `3 of ${total} runs counted since the change` },
     });
   });
@@ -97,6 +101,22 @@ describe('a monitor’s first runs', () => {
       headline: 'The baseline is learned: the next run is the first compared with it.',
       figure: { note: `${total} runs counted: the next run is compared with them` },
     });
+  });
+});
+
+describe('a monitor past its first runs', () => {
+  it('gives its rates as the figures beside the sentence do, to one decimal', () => {
+    expect(page([run(1), run(2, 'watching')], [], null, 2)).toMatchObject({
+      status: 'watching',
+      headline: 'Pass rate 50.0% is drifting from its usual 97.5%, not yet past the alert threshold.',
+    });
+  });
+
+  it('counts the runs since the last change, or all of them when there was none', () => {
+    expect(page([run(1), run(2)], [], null, 2)).toMatchObject({ status: 'stable', headline: 'No change detected in 2 runs.' });
+    // The change is older than the days it keeps a monitor marked "Changed".
+    const old = { ...shift(2), createdAt: NOW - 30 * 24 * HOUR };
+    expect(page([run(1), run(2), run(3)], [old], null, 3)).toMatchObject({ status: 'stable', headline: 'No change detected in 1 run.' });
   });
 });
 

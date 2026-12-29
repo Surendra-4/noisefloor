@@ -75,7 +75,8 @@ export function ChannelItem({ id, kind, label, destination, lastFailure }: Chann
       </ItemMeta>
       {lastFailure ? (
         <ItemMeta help>
-          The last alert sent here failed on {formatDay(lastFailure.at, { time: true })}. {lastFailure.reason}
+          The last alert from a monitor did not arrive here ({formatDay(lastFailure.at, { time: true })}). {lastFailure.reason} This note
+          stays until an alert from a monitor arrives; a test alert does not clear it.
         </ItemMeta>
       ) : null}
     </Item>

@@ -6,7 +6,7 @@ import { monitorDetectConfig } from '@/config/monitoring';
 import type { ModelStatus } from '@/db/read-models';
 import type { ServedModelDetail } from '@/server/monitors/alerts';
 import type { MonitorEvent, RunPoint } from '@/server/monitors/queries';
-import { formatDay, formatPercent, formatPlural } from '../format';
+import { formatDay, formatPercent, formatPlural, pluralWord } from '../format';
 
 /** A change in the model's behaviour (as opposed to a one-run blip or a failed run). */
 const isChange = (kind: MonitorEvent['kind']) => kind === 'shift' || kind === 'served_model';
@@ -67,23 +67,12 @@ export function monitorStatus(runs: RunPoint[], events: MonitorEvent[], now: num
   return 'stable';
 }
 
-/** Completed runs after the run that raised `event`, or after the start when there is none. */
-function completedAfter(runs: RunPoint[], runId: string | null): number {
-  const from = runId === null ? 0 : runs.findIndex((r) => r.id === runId) + 1;
-  return runs.slice(from).filter((r) => r.status === 'complete').length;
-}
-
 /** Newest change event; `events` is newest first. */
 const lastChange = (events: MonitorEvent[]) => events.find((e) => isChange(e.kind)) ?? null;
 
-/** Completed runs since the last detected change (all completed runs when there was none). */
-export function runsSinceChange(runs: RunPoint[], events: MonitorEvent[]): number {
-  return completedAfter(runs, lastChange(events)?.runId ?? null);
-}
-
 /** The caption beside the header's count of runs; the header prints the number itself. */
 export function counterCaption(count: number, everChanged: boolean): string {
-  const noun = count === 1 ? 'run' : 'runs';
+  const noun = pluralWord(count, 'run');
   return everChanged ? `${noun} since last change` : `${noun}, no change`;
 }
 
@@ -93,6 +82,8 @@ interface Learning {
   baselineResetAt: number | null;
   /** Runs in the baseline the next run will be compared with (`MonitorDetail.baselineRunCount`). */
   baselineRunCount: number;
+  /** Completed runs since the last detected change, over every run (`MonitorDetail.runTotals`). */
+  runTotals: { completedSinceChange: number };
 }
 
 /** What set the present baseline going: a confirmed change, a reset, or else the monitor's first runs. */
@@ -119,20 +110,20 @@ const ago = (n: number) => (n === 0 ? 'on the latest run' : `${formatPlural(n, '
 
 /** The monitor's answer in one sentence. */
 export function headline(status: ModelStatus, learning: Learning): string {
-  const { runs, events, baselineRunCount } = learning;
+  const { runs, events, baselineRunCount, runTotals } = learning;
   const latest = latestReading(runs);
   if (status === 'no_data') {
     return runs.length === 0 ? 'Not run yet.' : `No run has finished yet: ${runs.length === 1 ? 'the only run' : `all ${formatPlural(runs.length, 'run')}`} failed.`;
   }
   if (status === 'changed') {
     const change = lastChange(events);
-    const since = ago(completedAfter(runs, change?.runId ?? null));
+    const since = ago(runTotals.completedSinceChange);
     if (change?.kind === 'served_model') {
       const d = change.detail as ServedModelDetail | null;
       return `The provider started answering with a different model${d?.before && d.after ? ` (${d.before} → ${d.after})` : ''}, flagged ${since}.`;
     }
     if (change && change.before !== null && change.after !== null) {
-      return `Pass rate ${change.after < change.before ? 'fell' : 'rose'} from ${formatPercent(change.before, 0)} to ${formatPercent(change.after, 0)}, flagged ${since}.`;
+      return `Pass rate ${change.after < change.before ? 'fell' : 'rose'} from ${formatPercent(change.before)} to ${formatPercent(change.after)}, flagged ${since}.`;
     }
     return 'Pass rate moved beyond normal run-to-run variation on the latest run.';
   }
@@ -143,7 +134,7 @@ export function headline(status: ModelStatus, learning: Learning): string {
     return `Still learning what normal looks like: ${baselineRunCount} of ${total} runs done.`;
   }
   if (status === 'watching' && latest?.baseline != null) {
-    return `Pass rate ${formatPercent(latest.passRate, 0)} is drifting from its usual ${formatPercent(latest.baseline, 0)}, not yet past the alert threshold.`;
+    return `Pass rate ${formatPercent(latest.passRate)} is drifting from its usual ${formatPercent(latest.baseline)}, not yet past the alert threshold.`;
   }
-  return `No change detected in ${formatPlural(runsSinceChange(runs, events), 'run')}.`;
+  return `No change detected in ${formatPlural(runTotals.completedSinceChange, 'run')}.`;
 }

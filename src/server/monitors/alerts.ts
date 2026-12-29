@@ -71,7 +71,6 @@ export interface AlertMonitor {
  * One rule for the numbers in the text of every channel: rates as the site shows them, to one decimal,
  * and the change as the difference between the two rates as shown.
  */
-const pct = (x: number) => formatPercent(x);
 const signedPoints = (x: number) => formatPoints(x).replace(' pts', '');
 /** The site's one date form, "14 Dec 2026, 09:00 UTC" (format.ts is pure: no UI code reaches the server). */
 const utc = (ms: number) => formatDay(ms, { time: true });
@@ -123,8 +122,8 @@ export function alertFor(row: EventRow, monitor: AlertMonitor): Alert {
 
   const { detail: d, direction, before, after } = event;
   const facts = [
-    { label: event.kind === 'shift' ? 'Before' : 'Usual', value: `${pct(before)} (${formatPlural(d.nBefore, 'sample')})` },
-    { label: event.kind === 'shift' ? 'After' : 'This run', value: `${pct(after)} (${formatPlural(d.nAfter, 'sample')})` },
+    { label: event.kind === 'shift' ? 'Before' : 'Usual', value: `${formatPercent(before)} (${formatPlural(d.nBefore, 'sample')})` },
+    { label: event.kind === 'shift' ? 'After' : 'This run', value: `${formatPercent(after)} (${formatPlural(d.nAfter, 'sample')})` },
     {
       label: 'Change',
       value: `${signedPoints(shownDifference(before, after))} points (95% interval ${signedPoints(event.ciLow)} to ${signedPoints(event.ciHigh)})`,
@@ -136,14 +135,14 @@ export function alertFor(row: EventRow, monitor: AlertMonitor): Alert {
 
   if (event.kind === 'anomaly') {
     return {
-      title: `One run of ${name} scored ${pct(after)}, against a usual ${pct(before)}`,
+      title: `One run of ${name} scored ${formatPercent(after)}, against a usual ${formatPercent(before)}`,
       summary: `A single run was far outside normal run-to-run variation.${movedPrompts(d, direction)} If the next runs are back to normal it was a one-off, such as a provider incident; open the monitor to read that run's replies.`,
       facts,
       url,
     };
   }
   return {
-    title: `Pass rate ${direction === 'down' ? 'fell' : 'rose'} from ${pct(before)} to ${pct(after)} on ${name}`,
+    title: `Pass rate ${direction === 'down' ? 'fell' : 'rose'} from ${formatPercent(before)} to ${formatPercent(after)} on ${name}`,
     summary: `The change started around ${utc(d.onsetAt)} and is bigger than normal run-to-run variation.${movedPrompts(d, direction)} Open the monitor to read the replies${direction === 'down' ? ' that failed' : ''}; if nothing changed on your side, the model's behaviour did.`,
     facts,
     url,

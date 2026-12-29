@@ -167,7 +167,7 @@ export function buildFaq(coverage: PublicCoverage, testedApis: number): FaqGroup
           question: 'What do alerts look like?',
           answer: [
             'An alert states the change in plain words and gives the numbers behind it: the pass rate before and after with sample sizes, the change with its 95% interval, how many runs were compared, and the p-value.',
-            `Alerts go to email, Slack or an HTTPS webhook on the standard port; redirects are never followed. They are sent for a sustained change, a single run far outside normal, the provider reporting a different model behind your model name, and runs that fail. A sharp drop that lasts usually brings a single-run alert first and a sustained-change alert a few runs later. A monitor whose runs fail ${monitorRunConfig.failuresBeforePause} times in a row is paused, with one more alert. The [alerts docs](/docs/alerts) show the exact webhook payload.`,
+            `Alerts go to email, Slack or an HTTPS webhook on the standard port; redirects are never followed. They are sent for a sustained change, a single run far outside normal, the provider reporting a different model behind your model name, and runs that fail. A sharp drop that lasts brings a sustained-change alert a few runs in. Its first run brings a single-run alert as well only when that run alone is far enough outside normal, which a small or new monitor may not reach. A monitor whose runs fail ${monitorRunConfig.failuresBeforePause} times in a row is paused, with one more alert. The [alerts docs](/docs/alerts) show the exact webhook payload.`,
           ],
         },
         {

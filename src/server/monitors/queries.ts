@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { monitorEvents, monitorPrompts, monitorRuns, monitorSamples, monitors, providerKeys } from '@/db/schema';
 import { monitorRunConfig } from '@/config/monitoring';
@@ -120,6 +120,15 @@ export interface MonitorDetail extends Omit<MonitorSummary, 'latestRun' | 'recen
   baselineResetAt: number | null;
   /** Runs in the baseline the next run will be compared with; while calibrating, how far it has got. */
   baselineRunCount: number;
+  /** Counted over every run and event of the monitor, not only the recent ones in `runs` and `events`. */
+  runTotals: {
+    completed: number;
+    failed: number;
+    /** Whether a change in behaviour (a shift, or a different model answering) was ever flagged. */
+    everChanged: boolean;
+    /** Completed runs started after the run that flagged the newest such change; all of them when there is none. */
+    completedSinceChange: number;
+  };
   createdAt: number;
   updatedAt: number;
   /** Active prompts in display order. */
@@ -201,6 +210,28 @@ function tally(into: Map<string, { n: number; k: number }>, promptId: string, n:
   into.set(promptId, t);
 }
 
+/** A monitor's run counts, from the database: the page's lists stop at the most recent runs and events. */
+async function runTotals(db: Db, monitorId: string): Promise<MonitorDetail['runTotals']> {
+  const [byStatus, [change]] = await Promise.all([
+    db.select({ status: monitorRuns.status, runs: count() }).from(monitorRuns).where(eq(monitorRuns.monitorId, monitorId)).groupBy(monitorRuns.status),
+    db
+      .select({ runStartedAt: monitorRuns.startedAt })
+      .from(monitorEvents)
+      .innerJoin(monitorRuns, eq(monitorRuns.id, monitorEvents.runId))
+      .where(and(eq(monitorEvents.monitorId, monitorId), inArray(monitorEvents.kind, ['shift', 'served_model'])))
+      .orderBy(desc(monitorEvents.createdAt))
+      .limit(1),
+  ]);
+  const runs = (status: 'complete' | 'failed') => byStatus.find((s) => s.status === status)?.runs ?? 0;
+  const completed = runs('complete');
+  if (!change) return { completed, failed: runs('failed'), everChanged: false, completedSinceChange: completed };
+  const [since] = await db
+    .select({ runs: count() })
+    .from(monitorRuns)
+    .where(and(eq(monitorRuns.monitorId, monitorId), eq(monitorRuns.status, 'complete'), gt(monitorRuns.startedAt, change.runStartedAt)));
+  return { completed, failed: runs('failed'), everChanged: true, completedSinceChange: since.runs };
+}
+
 export async function getMonitor(db: Db, userId: string, monitorId: string): Promise<MonitorDetail | null> {
   const [row] = await db
     .select({ monitor: monitors, keyLabel: providerKeys.label, keyLast4: providerKeys.last4 })
@@ -230,9 +261,10 @@ export async function getMonitor(db: Db, userId: string, monitorId: string): Pro
   const resetAt = ms(m.baselineResetAt);
   // Baseline counts come from the per-run counts, which outlive pruned sample rows. One run more than
   // the detector reads: the latest reading was judged against the runs before it.
-  const [history, undelivered] = await Promise.all([
+  const [history, undelivered, totals] = await Promise.all([
     completedRuns(db, m, monitorRunConfig.historyRuns + 1),
     failedDeliveries(db, events.map((e) => e.id)),
+    runTotals(db, m.id),
   ]);
   const baseline = monitorBaseline(m.sensitivity, history, readingSince(points, resetAt));
   const samples = latest ? await db.select().from(monitorSamples).where(eq(monitorSamples.runId, latest.id)).orderBy(asc(monitorSamples.rep)) : [];
@@ -266,6 +298,7 @@ export async function getMonitor(db: Db, userId: string, monitorId: string): Pro
     maxOutputTokens: m.maxOutputTokens,
     baselineResetAt: resetAt,
     baselineRunCount: baseline.runCount,
+    runTotals: totals,
     createdAt: m.createdAt.getTime(),
     updatedAt: m.updatedAt.getTime(),
     prompts: prompts.map((p) => ({

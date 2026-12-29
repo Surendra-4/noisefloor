@@ -89,7 +89,8 @@ type Tally = { n: number; k: number };
  * What a monitor holds as normal.
  * - `runCount`: the runs in the baseline the next run will be compared with.
  * - `comparedWith`: passes and valid samples per prompt over the baseline that `reading` was compared
- *   with, or null when it was compared with none. Its suite rate is the reading's stored baseline.
+ *   with, or null when it was compared with none or they cannot be named. Their rate over all prompts
+ *   is the reading's stored baseline.
  */
 export function monitorBaseline(
   sensitivity: Sensitivity,
@@ -105,9 +106,10 @@ export function monitorBaseline(
   // The reading's stored baseline was worked out at the sensitivity in force when it ran, which may
   // have been changed since: take the one that gives that figure.
   const same = (d: typeof current) => Math.abs((d.periods[at].baseline ?? -1) - reading.baseline!) < 1e-9;
-  const then = same(current)
-    ? current
-    : ((Object.keys(monitorSensitivity) as Sensitivity[]).map((s) => detectRuns(s, periods)).find(same) ?? current);
+  const then = same(current) ? current : (Object.keys(monitorSensitivity) as Sensitivity[]).map((s) => detectRuns(s, periods)).find(same);
+  // No sensitivity gives the stored figure (the detector's settings changed since that run): the runs
+  // behind it cannot be named, and other runs would not add up to it.
+  if (!then) return { runCount, comparedWith: null };
   const members = new Set(baselineRunIds(then.periods.slice(0, at), then.events));
 
   const comparedWith = new Map<string, Tally>();
