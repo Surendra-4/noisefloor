@@ -5,6 +5,7 @@ import { ChangeLog } from '@/components/changes/ChangeLog';
 import { CopyLink } from '@/components/changes/CopyLink';
 import { changeTitle, describeChange, isBehaviourChange, KIND_LABELS } from '@/components/changes/describe';
 import { MoversTable } from '@/components/changes/MoversTable';
+import { otherChangesOnChart, OtherChangesNote } from '@/components/changes/OtherChanges';
 import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
 import { formatChangeSize, formatCount, formatDay, formatInterval, formatMetric, formatNumber, formatPValue, metricLabel, toMetricKey } from '@/components/format';
 import { changePageDescription, changePageTitle } from '@/components/models/reading';
@@ -62,7 +63,11 @@ export default async function ChangePage({ params }: PageProps<'/changes/[id]'>)
   const metric = toMetricKey(c.metric);
   const isAlias = c.kind === 'alias';
   const shift = c.partOfShift ? await loadChange(c.partOfShift) : null;
-  const parts = c.kind === 'shift' ? (await loadChanges({ modelId: c.modelId })).filter((p) => p.partOfShift === c.id) : [];
+  const modelChanges = await loadChanges({ modelId: c.modelId });
+  const parts = c.kind === 'shift' ? modelChanges.filter((p) => p.partOfShift === c.id) : [];
+  // The chart marks this change (an anomaly: the shift it became part of), then any other that falls on it.
+  const marked = c.kind === 'anomaly' ? (shift ? [shift] : []) : [c];
+  const others = otherChangesOnChart(modelChanges, c, c.series, marked);
   const t = publicThresholds();
   const movers = (c.evidence.movers ?? []).map((m) => ({
     ...m,
@@ -147,11 +152,12 @@ export default async function ChangePage({ params }: PageProps<'/changes/[id]'>)
           <h2 id="chart-title" className="section-title">
             Around the change
           </h2>
+          <OtherChangesNote change={c} others={others} lastDay={c.series.at(-1)?.day} />
           <TimeSeriesChart
             metric={metric}
             points={c.series}
             title={`${c.modelName}: ${metricLabel(c.metric).toLowerCase()} by day`}
-            changes={c.kind === 'anomaly' ? (shift ? [shift] : []) : [c]}
+            changes={[...marked, ...others]}
             simulated={c.simulated}
             height={280}
           />

@@ -8,6 +8,7 @@ import { EmptyState } from '../EmptyState';
 import { formatCount, formatDay, formatInterval, formatMetric, formatPlural } from '../format';
 import { InlineDisclosure } from '../InlineDisclosure';
 import { CHANGE_BADGES } from '../StateBadge';
+import { flagSide } from './flags';
 import { SimulatedTag } from '../SimulatedTag';
 import { ChartHover, type HoverPoint } from './ChartHover';
 import { dottedIndices, edgeSafeStyle, isolatedIndices, yDomain, zoneLabelStyle } from './domain';
@@ -218,12 +219,12 @@ export function TimeSeriesChart({
 
           {events.map((c) => {
             const xd = xDay(c.detectedDay);
-            const right = xd / W > 0.6;
+            const side = flagSide(xd / W, events.map((e) => xDay(e.detectedDay) / W));
             return (
               <span
                 key={`f-${c.id}`}
                 className={styles.flag}
-                data-side={right ? 'left' : 'right'}
+                data-side={side}
                 style={{ left: pctX(xd) }}
                 aria-hidden="true"
               >
