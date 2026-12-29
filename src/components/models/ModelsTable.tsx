@@ -8,7 +8,7 @@ import type { ModelSummary } from '@/db/read-models';
 import { Badge } from '../Badge';
 import { RECORD_KEY_MARKS, RecordKey, RecordLine, RecordScale, type RecordKeyMark } from '../charts/RecordLine';
 import { DataTable } from '../DataTable';
-import { daysBetween, formatCount, formatDay, formatDays, formatInterval, formatPercent } from '../format';
+import { formatCount, formatDay, formatDays, formatInterval, formatPercent, trackedDays } from '../format';
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon } from '../icons';
 import { LinkPending } from '../LinkPending';
 import { SimulatedTag } from '../SimulatedTag';
@@ -135,7 +135,7 @@ export function presentMarks(models: readonly ModelSummary[], outcomes?: Readonl
   return RECORD_KEY_MARKS.filter((k) => seen.has(k));
 }
 
-type DaysFields = Pick<ModelSummary, 'daysSinceChange' | 'neverChanged' | 'lastChange'>;
+type DaysFields = Pick<ModelSummary, 'daysSinceChange' | 'neverChanged' | 'lastChange' | 'firstDay' | 'lastDay'>;
 
 /**
  * Days since change as words first for a model that has never changed ("No change yet", then
@@ -144,8 +144,7 @@ type DaysFields = Pick<ModelSummary, 'daysSinceChange' | 'neverChanged' | 'lastC
  */
 export function daysCell(m: DaysFields): { value: string; note: string } {
   if (m.daysSinceChange == null) return { value: '–', note: 'no reading yet' };
-  // For a model that never changed the count runs from its first tracked day, which itself counts.
-  if (m.neverChanged) return { value: 'No change yet', note: `tracked ${formatDays(m.daysSinceChange + 1)}` };
+  if (m.neverChanged) return { value: 'No change yet', note: `tracked ${formatDays(trackedDays(m))}` };
   return {
     value: `${formatDays(m.daysSinceChange)} since change`,
     note: m.lastChange ? `changed ${formatDay(m.lastChange.detectedDay, { year: false })}` : '',
@@ -427,7 +426,7 @@ export function InactiveModelsTable({ models }: { models: ModelSummary[] }) {
             </th>
             <td>
               {m.firstDay ? `${formatDay(m.firstDay)} to ${formatDay(m.lastDay)}` : 'No readings'}
-              {m.firstDay && m.lastDay ? ` (${formatDays(daysBetween(m.firstDay, m.lastDay) + 1)})` : ''}
+              {m.firstDay && m.lastDay ? ` (${formatDays(trackedDays(m))})` : ''}
             </td>
             <td data-num="">{formatPercent(m.latest.quality?.value)}</td>
             <td data-chevron="" aria-hidden="true">

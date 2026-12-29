@@ -70,7 +70,12 @@ export function formatCount(n: number | null | undefined): string {
  */
 export function formatPlural(n: number | null | undefined, singular: string, plural = `${singular}s`): string {
   if (n == null || !Number.isFinite(n)) return DASH;
-  return `${formatNumber(n)} ${n === 1 ? singular : plural}`;
+  return `${formatNumber(n)} ${pluralWord(n, singular, plural)}`;
+}
+
+/** The noun alone, for a number shown apart from it: 1 → "day"; 0 or 12 → "days". */
+export function pluralWord(n: number, singular: string, plural = `${singular}s`): string {
+  return n === 1 ? singular : plural;
 }
 
 /** A count of repetitions in words: 1 → "once", 2 → "twice", 3 → "3 times". */
@@ -143,6 +148,16 @@ export function formatTime(at: Instant | null | undefined): string {
 /** Whole days from `from` to `to` (both `Day` strings, UTC). */
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * How many days a model has been tracked: the calendar days from its first run to its latest, both
+ * counted, so a model first tested today has been tracked for 1 day. Null before the first run. Every
+ * "tracked N days" on the site comes from here; "days since a change" is `daysBetween`, which is 0 on
+ * the day itself.
+ */
+export function trackedDays(model: { firstDay: string | null; lastDay: string | null }): number | null {
+  return model.firstDay && model.lastDay ? daysBetween(model.firstDay, model.lastDay) + 1 : null;
 }
 
 /** Format one value in a metric's own unit. */

@@ -18,7 +18,7 @@ export function NoChangeSection() {
   const others = harnessNumbers.byModel.size - harnessNumbers.sharedBy;
   const caught = (r: NonNullable<typeof small>) =>
     r.detectionProbability > 0 && r.delay.median !== null
-      ? `was flagged in ${share(r.detectionProbability)} of runs within ${pub!.followUpPeriods} days, after a median of ${r.delay.median} days`
+      ? `was flagged in ${share(r.detectionProbability)} of runs within ${pub!.followUpPeriods} days, after a median of ${formatPlural(r.delay.median, 'day')}`
       : `was not flagged within ${pub!.followUpPeriods} days in any run`;
   return (
     <>

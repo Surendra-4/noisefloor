@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
-import { formatDay, formatDays } from '@/components/format';
-import { modelAnswer } from '@/components/models/answer';
+import { formatCount, formatDay } from '@/components/format';
+import { dayCounter, modelAnswer } from '@/components/models/answer';
 import { servedBy } from '@/components/models/ModelsTable';
 import { STATUS_BADGES } from '@/components/StateBadge';
 import { site } from '@/config/site';
@@ -35,10 +35,8 @@ export default async function Image({ params }: { params: Promise<{ provider: st
 
 /** The page header's day count in words; none while calibrating or before the first run. */
 function daysNote(s: ModelSummary): string | undefined {
-  const days = s.daysSinceChange;
-  if (days == null || s.status === 'calibrating' || s.status === 'no_data') return undefined;
-  const count = formatDays(days);
-  return s.neverChanged ? `${count} tracked, no change` : `${count} since last change`;
+  const counter = s.status === 'calibrating' || s.status === 'no_data' ? null : dayCounter(s);
+  return counter ? `${formatCount(counter.value)} ${counter.caption}` : undefined;
 }
 
 /** "Google" or "Google · served by Cloudflare Workers AI": the same model name can come from two hosts. */

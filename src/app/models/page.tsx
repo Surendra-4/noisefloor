@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { LinkButton } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
-import { formatDay, formatPlural, formatTimes } from '@/components/format';
+import { formatDay, formatPlural, formatTimes, pluralWord } from '@/components/format';
 import {
   DEFAULT_SORT,
   InactiveModelsTable,
@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const active = models.filter((m) => m.active);
   const description =
     active.length > 0
-      ? `Daily quality, refusals, speed and cost for ${active.length} AI model APIs${lastRunDay ? `, last measured ${formatDay(lastRunDay)}` : ''}. Each with its 95% interval and the days since its last detected change.`
+      ? `Daily quality, refusals, speed and cost for ${formatPlural(active.length, 'AI model API')}${lastRunDay ? `, last measured ${formatDay(lastRunDay)}` : ''}. Each with its 95% interval and the days since its last detected change.`
       : `Daily quality, refusals, speed and cost for AI model APIs, each with its 95% interval. First readings appear after the first daily run.`;
   return pageMetadata({ title: PAGE.title, description, path: '/models' });
 }
@@ -141,7 +141,7 @@ function ModelsList({ active, inactive, records, latestDay, query, sort }: ListP
           {words.length > 0 && found > 0 ? (
             <div className={styles.matches}>
               <p role="status">
-                {found} of {formatPlural(total, 'model matches', 'models match')} &ldquo;{query}&rdquo;
+                {found} of {formatPlural(total, 'model')} {pluralWord(found, 'matches', 'match')} &ldquo;{query}&rdquo;
               </p>
               <LinkButton variant="quiet" href={clearHref} scroll={false}>
                 Clear

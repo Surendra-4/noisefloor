@@ -120,7 +120,8 @@ describe('modelDescription', () => {
 
   it('states each detector state in a few words', () => {
     const q = { quality: point('2026-12-25', 0.9, { ciLow: 0.85, ciHigh: 0.94, n: 120 }) };
-    expect(modelDescription(model({ name: 'GLM-4.5-Flash', status: 'stable', daysSinceChange: 12, latest: q }))).toContain('No change detected in 12 days of tracking.');
+    const stable = model({ name: 'GLM-4.5-Flash', status: 'stable', firstDay: '2026-12-14', daysSinceChange: 11, latest: q });
+    expect(modelDescription(stable)).toContain('No change detected in 12 days of tracking.');
     const change = { id: 'c1', detectedDay: '2026-12-20', kind: 'shift', metric: 'quality' } as ChangeSummary;
     expect(modelDescription(model({ name: 'GLM-4.5-Flash', status: 'changed', lastChange: change, neverChanged: false, latest: q }))).toContain(
       'Change flagged on 20 Dec 2026.',

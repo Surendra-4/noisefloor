@@ -11,6 +11,8 @@ import {
   formatPoints,
   formatTime,
   formatUsd,
+  pluralWord,
+  trackedDays,
 } from './format';
 import { formatStamp } from './app/time';
 
@@ -122,5 +124,32 @@ describe('formatUsd', () => {
     expect(formatUsd(0.0042)).toBe('$0.0042');
     expect(formatUsd(0)).toBe('$0');
     expect(formatUsd(null)).toBe('–');
+  });
+});
+
+describe('trackedDays: the one count behind "tracked N days"', () => {
+  const tracked = (firstDay: string | null, lastDay: string | null) => trackedDays({ firstDay, lastDay });
+
+  it('counts both ends, so a model first tested today has been tracked for 1 day', () => {
+    expect(tracked('2026-12-28', '2026-12-28')).toBe(1);
+    expect(tracked('2026-12-27', '2026-12-28')).toBe(2);
+  });
+
+  it('counts every calendar day across months and a year end', () => {
+    // 22 days of October, 30 of November and 28 of December: one more than the days between the two.
+    expect(tracked('2026-10-10', '2026-12-28')).toBe(80);
+    expect(tracked('2026-12-31', '2027-01-01')).toBe(2);
+  });
+
+  it('has no count before the first run', () => {
+    expect(tracked(null, null)).toBeNull();
+  });
+});
+
+describe('pluralWord: the noun for a number shown on its own', () => {
+  it('is singular only for 1', () => {
+    expect([0, 1, 2].map((n) => pluralWord(n, 'day'))).toEqual(['days', 'day', 'days']);
+    expect(pluralWord(1, 'is', 'are')).toBe('is');
+    expect(pluralWord(4, 'is', 'are')).toBe('are');
   });
 });

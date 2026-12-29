@@ -10,7 +10,7 @@ import { TimeSeriesChart } from '@/components/charts/TimeSeriesChart';
 import { EmptyState } from '@/components/EmptyState';
 import { formatCount, formatDay, formatDays, formatPlural, formatTimes } from '@/components/format';
 import { HeaderCounter } from '@/components/HeaderCounter';
-import { modelAnswer, retiredAnswer } from '@/components/models/answer';
+import { dayCounter, modelAnswer, retiredAnswer } from '@/components/models/answer';
 import { CategoryMultiples } from '@/components/models/CategoryMultiples';
 import { itemRowId, ItemsTable } from '@/components/models/ItemsTable';
 import { presentMarks, servedBy } from '@/components/models/ModelsTable';
@@ -129,6 +129,7 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
   // Calibration: valid quality days measured, of the days the detector needs before it can flag.
   const needed = detectConfig.minBaselineRate;
   const measured = Math.min(needed, detail.series.quality.filter((p) => p.state !== 'insufficient').length);
+  const counter = dayCounter(s);
 
   return (
     <div className="page">
@@ -176,16 +177,8 @@ export default async function ModelPage({ params }: PageProps<'/models/[provider
               <StateBadge status={s.status} />
               {s.status === 'calibrating' ? (
                 <CalibrationProgress done={measured} total={needed} />
-              ) : s.daysSinceChange != null ? (
-                <HeaderCounter
-                  value={s.daysSinceChange}
-                  caption={s.neverChanged ? 'days tracked, no change' : 'days since last change'}
-                  label={
-                    s.neverChanged
-                      ? `${formatDays(s.daysSinceChange)} tracked with no change in behaviour detected.`
-                      : `${formatDays(s.daysSinceChange)} since the last detected change in behaviour.`
-                  }
-                />
+              ) : counter ? (
+                <HeaderCounter {...counter} />
               ) : null}
             </>
           )

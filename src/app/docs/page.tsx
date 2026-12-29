@@ -171,7 +171,7 @@ export default function DocsPage() {
           Higher sensitivity flags real changes sooner and raises more false alarms. Medium is a reasonable start; pick
           low if a false alarm would wake someone up, high if a missed change costs more than a wasted look.
           {tenPoints && tenPoints.delay.median !== null
-            ? ` In the detector's simulation audit, a small simulated monitor on medium sensitivity${tenPoints.startsAfter ? `, with ${tenPoints.startsAfter} runs of history,` : ''} flagged a sustained 10-point drop in ${share(tenPoints.detectionProbability)} of trials within ${monitorPower!.followUpPeriods} runs, after a median of ${tenPoints.delay.median} runs.`
+            ? ` In the detector's simulation audit, a small simulated monitor on medium sensitivity${tenPoints.startsAfter ? `, with ${tenPoints.startsAfter} runs of history,` : ''} flagged a sustained 10-point drop in ${share(tenPoints.detectionProbability)} of trials within ${monitorPower!.followUpPeriods} runs, after a median of ${formatPlural(tenPoints.delay.median, 'run')}.`
             : ''}{' '}
           Smaller changes take longer, and a monitor with few prompts and samples cannot see small changes at all.
           Detection is slowest early in a baseline, including right after a reset or a flagged

@@ -3,9 +3,9 @@
  * "No change detected" always travels with the detection limit; it never becomes "did not change".
  */
 import { detectConfig } from '@/config/monitoring';
-import type { ChangeEvidence, DetectionPower, ModelDetail } from '@/db/read-models';
+import type { ChangeEvidence, DetectionPower, ModelDetail, ModelSummary } from '@/db/read-models';
 import { describeChange } from '../changes/describe';
-import { formatDay, formatDays, formatPlural, metricLabel } from '../format';
+import { formatDay, formatDays, formatPlural, metricLabel, pluralWord, trackedDays } from '../format';
 
 export interface ModelAnswer {
   /** The finding, one sentence. */
@@ -30,11 +30,28 @@ export function detectionLimit(power: DetectionPower | null): string | null {
   return `${first}${second}; in simulations the detector is slower, especially soon after a change. Smaller or briefer changes can go unseen.`;
 }
 
+/**
+ * The day count shown beside a model's state, on its page and its share image: days tracked while
+ * nothing has ever been flagged (counted as the models table counts them), days since the last change
+ * once something has. The caption agrees with the number; the label is the same fact for screen readers.
+ * Null before the first run.
+ */
+export function dayCounter(
+  s: Pick<ModelSummary, 'daysSinceChange' | 'neverChanged' | 'firstDay' | 'lastDay'>,
+): { value: number; caption: string; label: string } | null {
+  const value = s.neverChanged ? trackedDays(s) : s.daysSinceChange;
+  if (value == null) return null;
+  const days = pluralWord(value, 'day');
+  return s.neverChanged
+    ? { value, caption: `${days} tracked, no change`, label: `${formatDays(value)} tracked with no change in behaviour detected.` }
+    : { value, caption: `${days} since last change`, label: `${formatDays(value)} since the last detected change in behaviour.` };
+}
+
 /** The counter's meaning in words, so a listed speed change never reads as a contradiction. */
 export function counterPhrase(d: ModelDetail): string | null {
   const s = d.summary;
   if (s.daysSinceChange == null) return null;
-  if (s.neverChanged || !s.lastChange) return `in ${formatDays(s.daysSinceChange)} of tracking`;
+  if (s.neverChanged || !s.lastChange) return `in ${formatDays(trackedDays(s))} of tracking`;
   const what = s.lastChange.kind === 'alias' ? 'alias re-point' : `${metricLabel(s.lastChange.metric).toLowerCase()} shift`;
   return `in the ${formatDays(s.daysSinceChange)} since the ${what} detected on ${formatDay(s.lastChange.detectedDay)}`;
 }
@@ -49,7 +66,7 @@ export function modelAnswer(d: ModelDetail, lastChangeEvidence?: ChangeEvidence)
     return {
       headline: 'Still calibrating: no change can be flagged yet.',
       detail: [
-        `The detector first learns this model’s normal day-to-day variation. ${valid} of the ${detectConfig.minBaselineRate} valid days it needs are measured.`,
+        `The detector first learns this model’s normal day-to-day variation. ${valid} of the ${detectConfig.minBaselineRate} valid days it needs ${pluralWord(valid, 'is', 'are')} measured.`,
       ],
     };
   }

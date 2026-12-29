@@ -3,8 +3,11 @@ import type { ModelSummary } from '@/db/read-models';
 import { daysCell, daysNote, DEFAULT_SORT, matchesSearch, modelsHref, parseSort, searchWords, sortModels } from './ModelsTable';
 
 const change = (detectedDay: string) => ({ detectedDay }) as ModelSummary['lastChange'];
-const neverChanged = (days: number) => ({ daysSinceChange: days, neverChanged: true, lastChange: null });
-const changedAgo = (days: number, detectedDay = '2026-12-12') => ({ daysSinceChange: days, neverChanged: false, lastChange: change(detectedDay) });
+/** First run 1 Dec, latest run `days` days later, so the days since the first one are `days`. */
+const span = (days: number) => ({ firstDay: '2026-12-01', lastDay: `2026-12-${String(1 + days).padStart(2, '0')}` });
+const neverChanged = (days: number) => ({ ...span(days), daysSinceChange: days, neverChanged: true, lastChange: null });
+const changedAgo = (days: number, detectedDay = '2026-12-12') => ({ ...span(20), daysSinceChange: days, neverChanged: false, lastChange: change(detectedDay) });
+const unread = { firstDay: null, lastDay: null, daysSinceChange: null, neverChanged: false, lastChange: null };
 
 describe('daysCell', () => {
   it('leads with words for a model that never changed, never a bare 0', () => {
@@ -18,7 +21,7 @@ describe('daysCell', () => {
   });
 
   it('says there is no reading yet without data', () => {
-    expect(daysCell({ daysSinceChange: null, neverChanged: false, lastChange: null })).toEqual({ value: '–', note: 'no reading yet' });
+    expect(daysCell(unread)).toEqual({ value: '–', note: 'no reading yet' });
   });
 
   it('gives the line under the state the same reading, and none on the day of a change', () => {
@@ -26,7 +29,7 @@ describe('daysCell', () => {
     expect(daysNote(changedAgo(12))).toBe('12 days since change');
     expect(daysNote(changedAgo(1))).toBe('1 day since change');
     expect(daysNote(changedAgo(0, '2026-12-24'))).toBeNull();
-    expect(daysNote({ daysSinceChange: null, neverChanged: false, lastChange: null })).toBeNull();
+    expect(daysNote(unread)).toBeNull();
   });
 });
 
