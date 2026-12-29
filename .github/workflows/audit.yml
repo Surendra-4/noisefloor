@@ -1,0 +1,65 @@
+name: Detector audit
+
+# The methodology page shows the numbers in src/core/stats/audit-report.json: how often the detector
+# raises a false alarm and how fast it finds a real change, from simulated streams. This workflow runs
+# that simulation again (scripts/audit-detector.ts, about half an hour here) whenever the statistics or
+# their settings change, and fails when the committed report no longer matches what the code computes.
+# To bring the report up to date, download this run's artifact and commit it in place of the old file.
+#
+# Every simulated stream has its own seed, so the same code always gives the same report apart from the
+# date and the running time, which the comparison leaves out.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/core/stats/**
+      - src/config/monitoring.ts
+      - scripts/audit-detector.ts
+      - .github/workflows/audit.yml
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6 # version from package.json "packageManager"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run the audit
+        run: |
+          cp src/core/stats/audit-report.json "$RUNNER_TEMP/committed.json"
+          pnpm audit:detector
+
+      - name: Keep the new report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: audit-report
+          path: src/core/stats/audit-report.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: The committed report matches
+        run: |
+          strip() { jq -S 'del(.generatedAt, .runtimeSeconds)' "$1"; }
+          if diff <(strip "$RUNNER_TEMP/committed.json") <(strip src/core/stats/audit-report.json) > "$RUNNER_TEMP/audit.diff"; then
+            echo "The committed report matches what the code computes."
+          else
+            echo "::error::src/core/stats/audit-report.json is out of date. Download the audit-report artifact of this run and commit it."
+            head -c 20000 "$RUNNER_TEMP/audit.diff"
+            exit 1
+          fi
