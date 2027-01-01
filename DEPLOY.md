@@ -293,6 +293,7 @@ On the **Secrets** tab, click **New repository secret** for each row (name exact
 | `ENCRYPTION_KEY` | same as in Vercel | Monitors |
 | `BACKUP_PASSPHRASE` | from step 5 | Daily: encrypts the backup. Without it the run prints a warning and makes none |
 | `OPS_WEBHOOK_URL` | the address of a Slack-compatible incoming webhook | Daily, Monitors (optional): a message to you when a job crashes. Without it, Monitors opens a GitHub issue about new errors |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | a Telegram bot's token from BotFather, and the id of your chat with that bot | Daily (optional): one message to you after each run with the valid answers, the models short of a full day, the changes flagged and the day's API cost. Write to the bot once first; a bot cannot start a chat |
 | `ANTHROPIC_API_KEY` | your key (paid) | Daily: the seven tracked `anthropic/*` models |
 | `OPENAI_API_KEY` | your key | Daily: `openai/gpt-6.3-astra`, `openai/gpt-6-luna` |
 | `GEMINI_API_KEY` | your key (the name is `GEMINI_`, not `GOOGLE_`) | Daily: four of the tracked models, `google/gemini-3.5-flash-lite`, `google/gemini-3.1-flash-lite`, `google/gemma-4-26b-a4b-it`, `google/gemma-4-31b-it`. Untracked: `google/gemini-4-carbon` and four more (paid key) |

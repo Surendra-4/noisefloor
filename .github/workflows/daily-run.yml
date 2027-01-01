@@ -124,6 +124,17 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # One Telegram message to the owner with the day's counts. Skipped without the two secrets; never fails the job.
+      - name: Send the owner a summary
+        if: always() && steps.daily.outcome != 'skipped'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: pnpm run:summary --outcome "${{ steps.daily.outcome }}"
+
       # The run is the day's only large write, so the copy is taken after it, whatever its result.
       # A backup that fails turns the job red, and the last step tells the owner. DEPLOY.md, "Backups and restoring".
       - name: Back up the database
