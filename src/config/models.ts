@@ -125,6 +125,10 @@ export const TRACKED_MODELS: ModelSpec[] = [
   // Z.ai's own API. Its pricing page lists both models as "Free" in every column. The account's rate-limit page
   // gives only a cap on requests in flight: 1 for GLM-4.7-Flash, 2 for GLM-4.5-Flash (2026-12-24). Both think
   // by default; `thinking: { type: 'disabled' }` stops it.
+  // From 2026-12-30 Z.ai answered many calls with HTTP 429, code 1305 ("The service may be temporarily
+  // overloaded"), for minutes at a time, also when no run was going. A refusal returns in about 0.3 s, so an
+  // unpaced run spent every item's attempts inside one such spell and kept 94 to 107 of 144 answers a day.
+  // Two requests a minute spread the items over about 72 minutes, so a spell costs the few items sent in it.
   // GLM-4.7-Flash has open weights (MIT, https://huggingface.co/zai-org/GLM-4.7-Flash); no weights were found
   // for GLM-4.5-Flash. Z.ai publishes no dated snapshot ids.
   {
@@ -132,6 +136,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     provider: 'zai',
     apiModel: 'glm-4.7-flash',
     concurrency: 1,
+    requestsPerMinute: 2,
     name: 'GLM-4.7-Flash',
     vendor: 'Z.ai',
     extraBody: { thinking: { type: 'disabled' } },
@@ -143,6 +148,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     provider: 'zai',
     apiModel: 'glm-4.5-flash',
     concurrency: 2,
+    requestsPerMinute: 2,
     name: 'GLM-4.5-Flash',
     vendor: 'Z.ai',
     extraBody: { thinking: { type: 'disabled' } },
