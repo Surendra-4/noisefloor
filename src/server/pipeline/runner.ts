@@ -217,3 +217,28 @@ async function insertSamples(db: Db, rows: SampleRow[]): Promise<void> {
       ),
     });
 }
+
+/**
+ * Whether another pass is worth sending after `outcome`. A paid model is never repeated (a second pass
+ * spends money the owner did not plan), nor is one stopped on its key or model id, nor one whose provider
+ * answered too little of the pass just sent.
+ */
+export function shouldRepeat(spec: ModelSpec, outcome: RunOutcome): boolean {
+  if (spec.paidKey || outcome.stopped !== null || outcome.sent === 0) return false;
+  const missing = outcome.planned - outcome.ok;
+  if (missing <= 0) return false;
+  const gained = outcome.sent - missing;
+  return gained / outcome.sent >= runConfig.repeatMinGainShare;
+}
+
+/** `runModel`, then up to `runConfig.repeatPasses` further passes while `shouldRepeat` says so. `sent` is the total over the passes. */
+export async function runModelPasses(db: Db, input: RunModelInput, sleep: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<RunOutcome> {
+  let outcome = await runModel(db, input);
+  let sent = outcome.sent;
+  for (let pass = 0; pass < runConfig.repeatPasses && shouldRepeat(input.spec, outcome); pass++) {
+    await sleep(runConfig.repeatPauseMs);
+    outcome = await runModel(db, input);
+    sent += outcome.sent;
+  }
+  return { ...outcome, sent };
+}

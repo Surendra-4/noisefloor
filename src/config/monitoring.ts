@@ -33,6 +33,15 @@ export const runConfig = {
   probeCalls: 3,
   /** Samples per database insert: few round-trips, while a crash loses at most this many paid calls. */
   insertBatch: 100,
+  /**
+   * Further passes over a model that is still short of its plan after the first, each sending only what is
+   * missing. Only for models on a free tier, and only while the last pass got an answer to at least
+   * `repeatMinGainShare` of what it sent: a provider that refuses nearly everything is left alone.
+   */
+  repeatPasses: int('RUN_REPEAT_PASSES', 2),
+  repeatMinGainShare: 0.25,
+  /** Wait before a further pass, so it does not land in the same busy spell. */
+  repeatPauseMs: int('RUN_REPEAT_PAUSE_MS', 5 * 60_000),
 } as const;
 
 /**

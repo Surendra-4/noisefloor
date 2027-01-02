@@ -10,7 +10,7 @@ import type { CompletionErrorKind, ModelSpec } from '@/core/types';
 import type { Db } from '@/db/client';
 import { models, runs, samples } from '@/db/schema';
 import { createTestDb } from '@/db/testing';
-import { harnessVersion, runModel, syncModels } from './runner';
+import { harnessVersion, runModel, runModelPasses, shouldRepeat, syncModels, type RunOutcome } from './runner';
 
 const DAY = '2026-12-01';
 const spec = DEMO_MODELS.find((m) => m.id === 'mock/halcyon-2')!;
@@ -120,5 +120,42 @@ describe('runModel', () => {
     const outcome = await run(db, slow, 2);
     expect(outcome.sent).toBe(items * 2);
     expect(await db.$count(samples)).toBe(items * 2);
+  });
+});
+
+describe('repeat passes', () => {
+  const outcome = (over: Partial<RunOutcome>): RunOutcome => ({ modelId: spec.id, runId: 'r', suiteVersion: 'v', planned: 144, sent: 144, ok: 72, errors: 72, passRate: null, stopped: null, ...over });
+
+  it('repeats a free model that is short and whose provider answered enough of the last pass', () => {
+    expect(shouldRepeat(spec, outcome({}))).toBe(true);
+    expect(shouldRepeat(spec, outcome({ sent: 72, ok: 108, errors: 36 }))).toBe(true);
+  });
+
+  it('leaves alone a full model, a paid one, a stopped one and a provider that refused nearly everything', () => {
+    expect(shouldRepeat(spec, outcome({ ok: 144, errors: 0 }))).toBe(false);
+    expect(shouldRepeat({ ...spec, paidKey: true }, outcome({}))).toBe(false);
+    expect(shouldRepeat(spec, outcome({ stopped: 'first 3 calls failed (auth)' }))).toBe(false);
+    expect(shouldRepeat(spec, outcome({ ok: 30, errors: 114 }))).toBe(false);
+    expect(shouldRepeat(spec, outcome({ sent: 0 }))).toBe(false);
+  });
+
+  it('sends only what is missing on each further pass, pauses before it and stops at the limit', async () => {
+    const good = mock();
+    let calls = 0;
+    const flaky: Complete = async (req) => (++calls % 2 === 0 ? failing('rate_limit')(req) : good(req));
+    const pauses: number[] = [];
+    const result = await runModelPasses(db, { spec, complete: flaky, apiKey: 'k', day: DAY, reps: 1, trigger: 'schedule' }, async (ms) => void pauses.push(ms));
+    expect(pauses).toEqual(Array(runConfig.repeatPasses).fill(runConfig.repeatPauseMs));
+    expect(result.sent).toBeGreaterThan(items);
+    expect(result.sent).toBeLessThan(items * 2);
+    expect(result.ok).toBeGreaterThan(items / 2);
+    expect(await db.$count(samples)).toBe(items);
+  });
+
+  it('a full first pass is the only pass', async () => {
+    const pauses: number[] = [];
+    const result = await runModelPasses(db, { spec, complete: mock(), apiKey: 'k', day: DAY, reps: 1, trigger: 'schedule' }, async (ms) => void pauses.push(ms));
+    expect(pauses).toEqual([]);
+    expect(result).toMatchObject({ sent: items, ok: items });
   });
 });

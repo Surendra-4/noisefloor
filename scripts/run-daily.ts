@@ -19,7 +19,7 @@ import { runs } from '../src/db/schema';
 import { pruneAuthRows } from '../src/server/auth/prune';
 import { reportError } from '../src/server/ops/errors';
 import { rebuildMetrics } from '../src/server/pipeline/metrics';
-import { runModel, syncModels, type RunOutcome } from '../src/server/pipeline/runner';
+import { runModelPasses, syncModels, type RunOutcome } from '../src/server/pipeline/runner';
 import { safeErrorSummary } from '../src/server/safe-error';
 
 const { values } = parseArgs({ options: { model: { type: 'string', multiple: true }, reps: { type: 'string' } } });
@@ -60,7 +60,7 @@ const jobs: Array<Promise<RunOutcome | null>> = selected.map(async (spec) => {
     return null;
   }
   try {
-    return await runModel(db, { spec, complete, apiKey, day, reps, trigger, harnessRef: process.env.GITHUB_SHA ?? null });
+    return await runModelPasses(db, { spec, complete, apiKey, day, reps, trigger, harnessRef: process.env.GITHUB_SHA ?? null });
   } catch (error) {
     fail(`Run failed for ${spec.id}`, error);
     lines.set(spec.id, 'harness error (see above)');
