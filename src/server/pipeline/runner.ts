@@ -118,6 +118,7 @@ export async function runModel(db: Db, input: RunModelInput): Promise<RunOutcome
       maxOutputTokens: item.maxOutputTokens ?? runConfig.maxOutputTokens,
       timeoutMs: runConfig.timeoutMs,
       extraBody: spec.extraBody,
+      retryDelayMs: spec.retryDelayMs,
     });
     return toRow(result, item, spec, { runId: run.id, modelId: spec.id, suiteVersion, day, itemId: item.id, category: item.category, rep, createdAt: new Date(now()) });
   };

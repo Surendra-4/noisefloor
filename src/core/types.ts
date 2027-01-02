@@ -38,6 +38,11 @@ export interface ModelSpec {
   requestsPerMinute?: number;
   /** Most requests in flight at once, where the provider allows fewer than the run's default. */
   concurrency?: number;
+  /**
+   * Wait before the second attempt of a failed request, in place of the default of about a second; it doubles
+   * before the third. For a provider whose refusals last longer than the default waits.
+   */
+  retryDelayMs?: number;
   /** True for simulated models served by the mock provider. Always labelled as simulated in the UI. */
   simulated?: boolean;
   /** True when the daily run pays the provider for this model's requests; the other tracked models run on a free tier. */
@@ -54,6 +59,8 @@ export interface CompletionRequest {
   maxOutputTokens: number;
   timeoutMs: number;
   extraBody?: Record<string, unknown>;
+  /** Base wait between attempts when the provider names none; see `ModelSpec.retryDelayMs`. */
+  retryDelayMs?: number;
   signal?: AbortSignal;
 }
 

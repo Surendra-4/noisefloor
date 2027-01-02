@@ -284,6 +284,18 @@ describe('complete: errors and retries', () => {
     expect(waits[1]).toBeLessThanOrEqual(2000);
   });
 
+  it('a request can set a longer base wait between attempts', async () => {
+    const h = harness();
+    for (let i = 0; i < MAX_ATTEMPTS; i++) h.responses.push(h.json(429, { error: { message: 'busy', code: '1305' } }));
+    const r = await complete({ ...req(), retryDelayMs: 20_000 }, h.deps);
+    expect(r).toMatchObject({ ok: false, attempts: MAX_ATTEMPTS });
+    const waits = h.sleep.mock.calls.map(([ms]) => ms);
+    expect(waits[0]).toBeGreaterThanOrEqual(10_000);
+    expect(waits[0]).toBeLessThanOrEqual(20_000);
+    expect(waits[1]).toBeGreaterThanOrEqual(20_000);
+    expect(waits[1]).toBeLessThanOrEqual(40_000);
+  });
+
   it('529 and 503 are overloaded and retried', async () => {
     const h = harness();
     h.responses.push(h.json(529, { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } }));

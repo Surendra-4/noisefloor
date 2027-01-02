@@ -66,7 +66,7 @@ export async function complete(req: CompletionRequest, deps: Partial<CompleteDep
   for (let attempts = 1; ; attempts++) {
     const r = await attempt(wire, info, req, d);
     if (r.ok) return { ...r.result, attempts };
-    const wait = r.retryAfterMs ?? backoff(attempts);
+    const wait = r.retryAfterMs ?? backoff(attempts, req.retryDelayMs);
     if (!r.error.retryable || attempts === MAX_ATTEMPTS || wait > MAX_RETRY_DELAY_MS) {
       return { ok: false, error: r.error, latencyMs: r.latencyMs, attempts };
     }
@@ -75,7 +75,7 @@ export async function complete(req: CompletionRequest, deps: Partial<CompleteDep
 }
 
 /** Exponential backoff with jitter, so parallel workers that failed together do not retry together. */
-const backoff = (attempt: number) => BASE_DELAY_MS * 2 ** (attempt - 1) * (0.5 + Math.random() / 2);
+const backoff = (attempt: number, base = BASE_DELAY_MS) => base * 2 ** (attempt - 1) * (0.5 + Math.random() / 2);
 
 async function attempt(wire: Wire, info: ProviderInfo, req: CompletionRequest, d: CompleteDeps): Promise<Attempt> {
   const { url, headers, body } = wire.request(info, req);

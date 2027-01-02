@@ -129,6 +129,9 @@ export const TRACKED_MODELS: ModelSpec[] = [
   // overloaded"), for minutes at a time, also when no run was going. A refusal returns in about 0.3 s, so an
   // unpaced run spent every item's attempts inside one such spell and kept 94 to 107 of 144 answers a day.
   // Two requests a minute spread the items over about 72 minutes, so a spell costs the few items sent in it.
+  // On 2027-01-02 the paced run still kept only 72 and 93 of 144: Z.ai refused a third to two thirds of the
+  // calls in every ten minutes of it, and the default waits of one and two seconds let all three attempts for
+  // an item fail together. The waits are now about 15 and 30 seconds.
   // GLM-4.7-Flash has open weights (MIT, https://huggingface.co/zai-org/GLM-4.7-Flash); no weights were found
   // for GLM-4.5-Flash. Z.ai publishes no dated snapshot ids.
   {
@@ -137,6 +140,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     apiModel: 'glm-4.7-flash',
     concurrency: 1,
     requestsPerMinute: 2,
+    retryDelayMs: 20_000,
     name: 'GLM-4.7-Flash',
     vendor: 'Z.ai',
     extraBody: { thinking: { type: 'disabled' } },
@@ -149,6 +153,7 @@ export const TRACKED_MODELS: ModelSpec[] = [
     apiModel: 'glm-4.5-flash',
     concurrency: 2,
     requestsPerMinute: 2,
+    retryDelayMs: 20_000,
     name: 'GLM-4.5-Flash',
     vendor: 'Z.ai',
     extraBody: { thinking: { type: 'disabled' } },
